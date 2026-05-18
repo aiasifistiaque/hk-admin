@@ -72,9 +72,19 @@ const TableMenu: FC<TableMenuProps> = ({
 
 					switch (item.type) {
 						case 'custom-redirect':
+							let finalHref = '#';
+							if (typeof item?.href === 'function') {
+								finalHref = item.href(doc);
+							} else if (typeof item?.href === 'string') {
+								finalHref = item.href;
+								if (item?.hrefKey && item?.hrefParam) {
+									const paramValue = doc[item.hrefKey];
+									finalHref += `?${item.hrefParam}=${paramValue}`;
+								}
+							}
 							return (
 								<MenuItem
-									href={item?.href(doc) || '#'}
+									href={finalHref}
 									key={i}>
 									{item?.title}
 								</MenuItem>
