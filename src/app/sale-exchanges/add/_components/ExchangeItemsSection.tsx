@@ -55,7 +55,7 @@ const ExchangeItemsSection = ({
 			skip: !searchTerm || searchTerm.length < 2,
 		},
 	);
-
+	// console.log('sotck data:', stockData);
 	const handleSearch = () => {
 		if (searchTerm.length >= 2) {
 			setIsSearching(true);
@@ -68,14 +68,18 @@ const ExchangeItemsSection = ({
 			item =>
 				item._id === stock._id ||
 				item.stockId === stock._id ||
-				(item.product === (stock.item?._id || stock.item) && item.variant === stock.variant),
+				(item.product === (stock.item?._id || stock.item) &&
+					item.variant === stock.variant),
 		);
 
 		if (existingIndex >= 0) {
 			// Increase quantity
 			const updated = [...exchangeItems];
 			const maxQty = updated[existingIndex].stock || stock.quantity || 999;
-			const nextQty = Math.min((updated[existingIndex].quantity || 0) + 1, maxQty);
+			const nextQty = Math.min(
+				(updated[existingIndex].quantity || 0) + 1,
+				maxQty,
+			);
 			updated[existingIndex] = {
 				...updated[existingIndex],
 				quantity: nextQty,
@@ -91,7 +95,8 @@ const ExchangeItemsSection = ({
 				product: stock.item?._id || stock.item,
 				item: stock.item?._id || stock.item,
 				name: stock.variantName || stock.item?.name || stock.name || 'N/A',
-				productName: stock.item?.name || stock.variantName || stock.name || 'N/A',
+				productName:
+					stock.item?.name || stock.variantName || stock.name || 'N/A',
 				variantName: stock.variantName || stock.name || 'N/A',
 				variant: stock.variant || '',
 				variantShortName: stock.variantShortName || '',
@@ -241,12 +246,18 @@ const ExchangeItemsSection = ({
 								<Tr key={index} bg='white' _dark={{ bg: 'gray.800' }}>
 									<Td>
 										<Text fontWeight='bold'>
-											{item?.productName || item?.variantName || item?.name || 'N/A'}
+											{item?.productName ||
+												item?.variantName ||
+												item?.name ||
+												'N/A'}
 										</Text>
 									</Td>
 									<Td>
 										<Badge colorScheme='gray'>
-											{item?.variantShortName || item?.variantName || item?.variant || 'N/A'}
+											{item?.variantShortName ||
+												item?.variantName ||
+												item?.variant ||
+												'N/A'}
 										</Badge>
 									</Td>
 									<Td>
@@ -271,13 +282,19 @@ const ExchangeItemsSection = ({
 										</NumberInput>
 									</Td>
 									<Td isNumeric>
-										<Text>৳{Number(item.unitPrice || item.price || 0).toLocaleString()}</Text>
+										<Text>
+											৳
+											{Number(
+												item.unitPrice || item.price || 0,
+											).toLocaleString()}
+										</Text>
 									</Td>
 									<Td isNumeric>
 										<Text fontWeight='bold'>
 											৳
 											{(
-												(item.quantity || 0) * (item.unitPrice || item.price || 0)
+												(item.quantity || 0) *
+												(item.unitPrice || item.price || 0)
 											).toLocaleString()}
 										</Text>
 									</Td>
