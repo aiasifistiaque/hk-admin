@@ -26,6 +26,7 @@ interface FormSectionProps {
 }
 
 const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormSectionProps) => {
+	console.log('sale data:', saleData)
 	return (
 		<Box w='full'>
 			{/* Sale Information */}
@@ -44,7 +45,7 @@ const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormS
 					</GridItem>
 					<GridItem>
 						<Label>Sale Date</Label>
-						<Text>{new Date(saleData?.date).toLocaleDateString()}</Text>
+						<Text>{new Date(saleData?.orderDate).toLocaleDateString()}</Text>
 					</GridItem>
 					<GridItem>
 						<Label>Original Amount</Label>

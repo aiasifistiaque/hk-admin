@@ -221,7 +221,8 @@ const CreateSaleExchange = () => {
 								variant='outline'
 								size='sm'
 								onClick={handleClearSale}
-								mb={4}>
+								mx={4}
+								my={4}>
 								← Search Different Invoice
 							</Button>
 
