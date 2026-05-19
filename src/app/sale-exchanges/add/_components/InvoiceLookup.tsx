@@ -15,6 +15,7 @@ import {
 	Spinner,
 	Flex,
 	Text,
+	useColorModeValue,
 } from '@chakra-ui/react';
 import { Section, Label, useGetQuery } from '@/components/library';
 
@@ -25,6 +26,11 @@ interface InvoiceLookupProps {
 const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 	const [invoice, setInvoice] = useState('');
 	const [searchInvoice, setSearchInvoice] = useState('');
+	const focusBorderColor = useColorModeValue('#171717', 'whitesmoke');
+	const buttonBg = useColorModeValue('#000000', 'whitesmoke');
+	const buttonColor = useColorModeValue('white', '#171717');
+	const buttonHoverBg = useColorModeValue('#171717', 'gray.200');
+	const resultBorderColor = useColorModeValue('#171717', 'whitesmoke');
 
 	const { data, isFetching, isError, error } = useGetQuery(
 		{
@@ -68,10 +74,26 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 						onKeyPress={handleKeyPress}
 						flex={1}
 						bg='white'
+						borderColor='gray.200'
+						focusBorderColor={focusBorderColor}
+						_focus={{
+							borderColor: focusBorderColor,
+							boxShadow: `0 0 0 1px ${focusBorderColor}`,
+						}}
+						_focusVisible={{
+							borderColor: focusBorderColor,
+							boxShadow: `0 0 0 1px ${focusBorderColor}`,
+						}}
 						_dark={{ bg: 'gray.800' }}
 					/>
 					<Button
-						colorScheme='blue'
+						bg={buttonBg}
+						color={buttonColor}
+						_hover={{ bg: buttonHoverBg }}
+						_active={{ bg: buttonHoverBg }}
+						_focusVisible={{
+							boxShadow: `0 0 0 2px ${focusBorderColor}`,
+						}}
 						onClick={handleSearch}
 						isLoading={isFetching}>
 						Search
@@ -99,7 +121,7 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 				{sale && !isFetching && (
 					<Card
 						variant='outline'
-						borderColor='green.300'>
+						borderColor={resultBorderColor}>
 						<CardBody>
 							<Grid
 								templateColumns={{ base: '1fr', md: 'repeat(4, 1fr)' }}
@@ -144,7 +166,13 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 							</Grid>
 
 							<Button
-								colorScheme='green'
+								bg={buttonBg}
+								color={buttonColor}
+								_hover={{ bg: buttonHoverBg }}
+								_active={{ bg: buttonHoverBg }}
+								_focusVisible={{
+									boxShadow: `0 0 0 2px ${focusBorderColor}`,
+								}}
 								onClick={handleSelect}
 								w='full'>
 								Proceed with Exchange
