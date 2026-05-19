@@ -45,7 +45,7 @@ const ExchangeItemsSection = ({
 	const { data: stockData, isFetching } = useGetAllQuery(
 		{
 			path: 'stocks',
-			limit: 20,
+			limit: 100,
 			filters: {
 				search: searchTerm,
 				quantity_gte: 1, // Only show items in stock

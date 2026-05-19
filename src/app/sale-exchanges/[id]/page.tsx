@@ -47,6 +47,7 @@ const SaleExchangeDetailPage = () => {
 			skip: !id,
 		},
 	);
+	const customerOwes = Number(data?.priceDifference || 0) > 0;
 
 	return (
 		<Layout
@@ -213,10 +214,10 @@ const SaleExchangeDetailPage = () => {
 								fontWeight='bold'>
 								<Text>Price Difference</Text>
 								<Badge
-									colorScheme={data?.customerOwes ? 'red' : 'green'}
+									colorScheme={customerOwes ? 'red' : 'green'}
 									fontSize='md'
 									p={2}>
-									{data?.customerOwes ? 'Customer Paid: ' : 'Refunded: '}৳
+									{customerOwes ? 'Customer Paid: ' : 'Refunded: '}৳
 									{Math.abs(Number(data?.priceDifference || 0)).toLocaleString()}
 								</Badge>
 							</Flex>
