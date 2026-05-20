@@ -85,13 +85,25 @@ const CreateSaleExchange = () => {
 		if (sale.warehouse) {
 			setFormData(prev => ({
 				...prev,
-				warehouse: typeof sale.warehouse === 'object' ? sale.warehouse._id : sale.warehouse,
+				warehouse:
+					typeof sale.warehouse === 'object'
+						? sale.warehouse._id
+						: sale.warehouse,
 			}));
 		}
 		// Initialize return items from sale items
 		const initialItems =
 			sale.items?.map((item: any) => ({
 				...item,
+				variant:
+					item.variant ||
+					item.variantShortName ||
+					item.variantName ||
+					item.variantId ||
+					'',
+				variantName:
+					item.variantName || item.variant || item.variantShortName || '',
+				variantShortName: item.variantShortName || item.variant || '',
 				quantity: item.qty || item.quantity || 0,
 				price: item.unitPrice || item.price || 0,
 				returnQty: 0,
@@ -102,7 +114,9 @@ const CreateSaleExchange = () => {
 	const [fetchSaleByInvoice, { isFetching: isLoadingSale }] = useLazyGetQuery();
 
 	useEffect(() => {
-		setInvoiceFromUrl(new URLSearchParams(window.location.search).get('invoice'));
+		setInvoiceFromUrl(
+			new URLSearchParams(window.location.search).get('invoice'),
+		);
 	}, []);
 
 	useEffect(() => {
@@ -113,7 +127,7 @@ const CreateSaleExchange = () => {
 			.unwrap()
 			.then((response: any) => {
 				const sale = response?.data || response?.doc || response;
-
+				console.log('sale:', sale);
 				if (!sale) {
 					throw new Error('No sale found with this invoice');
 				}
@@ -232,8 +246,12 @@ const CreateSaleExchange = () => {
 			returnTotal: exchangeTotals.returnTotal,
 			exchangeTotal: exchangeTotals.exchangeTotal,
 			priceDifference: exchangeTotals.priceDifference,
-			amountPaid: exchangeTotals.customerOwes ? exchangeTotals.priceDifference : 0,
-			amountRefunded: exchangeTotals.customerOwes ? 0 : Math.abs(exchangeTotals.priceDifference),
+			amountPaid: exchangeTotals.customerOwes
+				? exchangeTotals.priceDifference
+				: 0,
+			amountRefunded: exchangeTotals.customerOwes
+				? 0
+				: Math.abs(exchangeTotals.priceDifference),
 			reason: normalizeReason(formData.reason),
 			reasonNote: formData.reasonNote,
 			condition: normalizeCondition(formData.condition),
@@ -249,7 +267,7 @@ const CreateSaleExchange = () => {
 			body: createBody,
 		});
 	};
-
+	console.log('sale data:', saleData);
 	return (
 		<CreateBody>
 			<form onSubmit={handleSubmit}>
@@ -259,9 +277,7 @@ const CreateSaleExchange = () => {
 					isLoading={result?.isLoading || isLoadingSale}
 				/>
 
-				<Column
-					gap={6}
-					py={4}>
+				<Column gap={6} py={4}>
 					{/* Invoice Lookup Section */}
 					{!saleData ? (
 						<InvoiceLookup onSaleFound={handleSaleFound} />
@@ -272,7 +288,8 @@ const CreateSaleExchange = () => {
 								size='sm'
 								onClick={handleClearSale}
 								mx={4}
-								my={4}>
+								my={4}
+							>
 								← Search Different Invoice
 							</Button>
 
@@ -300,11 +317,13 @@ const CreateSaleExchange = () => {
 							/>
 
 							{/* Summary Alert */}
-							{(exchangeTotals.totalReturnItems > 0 || exchangeTotals.totalExchangeItems > 0) && (
+							{(exchangeTotals.totalReturnItems > 0 ||
+								exchangeTotals.totalExchangeItems > 0) && (
 								<Alert
 									status={exchangeTotals.customerOwes ? 'warning' : 'success'}
 									borderRadius='md'
-									mt={4}>
+									mt={4}
+								>
 									<AlertIcon />
 									{exchangeTotals.customerOwes
 										? `Customer needs to pay additional ৳${Math.abs(

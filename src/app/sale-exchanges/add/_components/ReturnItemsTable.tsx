@@ -70,16 +70,13 @@ const ReturnItemsTable = ({
 				w='full'
 				bg='white'
 				_dark={{ bg: 'gray.800' }}
-				borderRadius='md'>
-				<Table
-					variant='simple'
-					size={isMobile ? 'sm' : 'md'}>
+				borderRadius='md'
+			>
+				<Table variant='simple' size={isMobile ? 'sm' : 'md'}>
 					<Thead>
 						<Tr>
 							{headings.map(h => (
-								<Th
-									key={h.key}
-									w={h.w}>
+								<Th key={h.key} w={h.w}>
 									{h.label}
 								</Th>
 							))}
@@ -93,11 +90,14 @@ const ReturnItemsTable = ({
 								<Tr
 									key={index}
 									bg={isSelected ? 'red.50' : undefined}
-									_dark={isSelected ? { bg: 'red.900' } : undefined}>
+									_dark={isSelected ? { bg: 'red.900' } : undefined}
+								>
 									<Td>
 										<Checkbox
 											isChecked={isSelected}
-											onChange={e => handleCheckboxChange(index, e.target.checked)}
+											onChange={e =>
+												handleCheckboxChange(index, e.target.checked)
+											}
 											colorScheme='red'
 										/>
 									</Td>
@@ -107,10 +107,20 @@ const ReturnItemsTable = ({
 										</Text>
 									</Td>
 									<Td>
-										<Badge>{item.variant || 'N/A'}</Badge>
+										<Badge>
+											{item.variantShortName ||
+												item.variant ||
+												item.variantName ||
+												originalItem?.variantShortName ||
+												originalItem?.variant ||
+												originalItem?.variantName ||
+												'N/A'}
+										</Badge>
 									</Td>
 									<Td>
-										<Text>{originalItem?.qty || originalItem?.quantity || 0}</Text>
+										<Text>
+											{originalItem?.qty || originalItem?.quantity || 0}
+										</Text>
 									</Td>
 									<Td>
 										<NumberInput
@@ -122,7 +132,8 @@ const ReturnItemsTable = ({
 											isDisabled={!isSelected}
 											w='100px'
 											bg='white'
-											_dark={{ bg: 'gray.700' }}>
+											_dark={{ bg: 'gray.700' }}
+										>
 											<NumberInputField />
 											<NumberInputStepper>
 												<NumberIncrementStepper />
@@ -131,13 +142,19 @@ const ReturnItemsTable = ({
 										</NumberInput>
 									</Td>
 									<Td isNumeric>
-										<Text>৳{Number(item.unitPrice || item.price || 0).toLocaleString()}</Text>
+										<Text>
+											৳
+											{Number(
+												item.unitPrice || item.price || 0,
+											).toLocaleString()}
+										</Text>
 									</Td>
 									<Td isNumeric>
 										<Text fontWeight='bold'>
 											৳
 											{(
-												(item.returnQty || 0) * (item.unitPrice || item.price || 0)
+												(item.returnQty || 0) *
+												(item.unitPrice || item.price || 0)
 											).toLocaleString()}
 										</Text>
 									</Td>

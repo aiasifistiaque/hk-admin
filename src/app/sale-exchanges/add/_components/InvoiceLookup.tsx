@@ -52,7 +52,7 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 			handleSearch();
 		}
 	};
-
+	// console.log('data sale:', data);
 	const handleSelect = () => {
 		if (data?.data) {
 			onSaleFound(data.data);
@@ -64,9 +64,7 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 	return (
 		<Section heading='Find Sale Invoice'>
 			<Box w='full'>
-				<Flex
-					gap={2}
-					mb={4}>
+				<Flex gap={2} mb={4}>
 					<Input
 						placeholder='Enter sale invoice number (e.g., INV-0001)'
 						value={invoice}
@@ -95,23 +93,20 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 							boxShadow: `0 0 0 2px ${focusBorderColor}`,
 						}}
 						onClick={handleSearch}
-						isLoading={isFetching}>
+						isLoading={isFetching}
+					>
 						Search
 					</Button>
 				</Flex>
 
 				{isFetching && (
-					<Flex
-						justify='center'
-						py={4}>
+					<Flex justify='center' py={4}>
 						<Spinner />
 					</Flex>
 				)}
 
 				{isError && searchInvoice && (
-					<Alert
-						status='error'
-						borderRadius='md'>
+					<Alert status='error' borderRadius='md'>
 						<AlertIcon />
 						{(error as any)?.data?.message ||
 							'Sale invoice not found. Please check the invoice number and try again.'}
@@ -119,14 +114,13 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 				)}
 
 				{sale && !isFetching && (
-					<Card
-						variant='outline'
-						borderColor={resultBorderColor}>
+					<Card variant='outline' borderColor={resultBorderColor}>
 						<CardBody>
 							<Grid
 								templateColumns={{ base: '1fr', md: 'repeat(4, 1fr)' }}
 								gap={4}
-								mb={4}>
+								mb={4}
+							>
 								<GridItem>
 									<Label>Invoice</Label>
 									<Text fontWeight='bold'>{sale.invoice}</Text>
@@ -137,11 +131,19 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 								</GridItem>
 								<GridItem>
 									<Label>Date</Label>
-									<Text>{new Date(sale.orderDate || sale.date || sale.createdAt).toLocaleDateString()}</Text>
+									<Text>
+										{new Date(
+											sale.orderDate || sale.date || sale.createdAt,
+										).toLocaleDateString()}
+									</Text>
 								</GridItem>
 								<GridItem>
 									<Label>Status</Label>
-									<Badge colorScheme={sale.status === 'completed' ? 'green' : 'yellow'}>
+									<Badge
+										colorScheme={
+											sale.status === 'completed' ? 'green' : 'yellow'
+										}
+									>
 										{sale.status}
 									</Badge>
 								</GridItem>
@@ -151,7 +153,9 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 								</GridItem>
 								<GridItem>
 									<Label>Total Amount</Label>
-									<Text fontWeight='bold'>৳{Number(sale.total || 0).toLocaleString()}</Text>
+									<Text fontWeight='bold'>
+										৳{Number(sale.total || 0).toLocaleString()}
+									</Text>
 								</GridItem>
 								<GridItem>
 									<Label>Warehouse</Label>
@@ -159,7 +163,11 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 								</GridItem>
 								<GridItem>
 									<Label>Payment Status</Label>
-									<Badge colorScheme={sale.paymentStatus === 'paid' ? 'green' : 'orange'}>
+									<Badge
+										colorScheme={
+											sale.paymentStatus === 'paid' ? 'green' : 'orange'
+										}
+									>
 										{sale.paymentStatus || 'N/A'}
 									</Badge>
 								</GridItem>
@@ -174,7 +182,8 @@ const InvoiceLookup = ({ onSaleFound }: InvoiceLookupProps) => {
 									boxShadow: `0 0 0 2px ${focusBorderColor}`,
 								}}
 								onClick={handleSelect}
-								w='full'>
+								w='full'
+							>
 								Proceed with Exchange
 							</Button>
 						</CardBody>
