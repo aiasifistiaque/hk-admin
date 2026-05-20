@@ -92,29 +92,6 @@ const SaleExchangeDetailPage = () => {
 					</Grid>
 				</Section>
 
-				{/* Exchange Reason Section */}
-				<Section heading='Exchange Details'>
-					<Grid
-						templateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}
-						gap={4}
-						w='full'>
-						<GridItem>
-							<Label>Reason</Label>
-							<Text textTransform='capitalize'>{data?.reason?.replace(/_/g, ' ')}</Text>
-						</GridItem>
-						<GridItem>
-							<Label>Item Condition</Label>
-							<Text textTransform='capitalize'>{data?.condition}</Text>
-						</GridItem>
-						{data?.reasonNote && (
-							<GridItem colSpan={{ base: 1, md: 3 }}>
-								<Label>Reason Note</Label>
-								<Text>{data?.reasonNote}</Text>
-							</GridItem>
-						)}
-					</Grid>
-				</Section>
-
 				{/* Return Items Table */}
 				<Section heading='Items Returned'>
 					<Box

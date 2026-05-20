@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
 	useIsMobile,
 	Column,
 	useRedirect,
 	usePostMutation,
+	useLazyGetQuery,
 	useCustomToast,
 	CreateNav,
 	CreateBody,
@@ -32,11 +33,13 @@ type FormType = {
 const CreateSaleExchange = () => {
 	const isMobile = useIsMobile();
 	const toast = useToast();
+	const hasAutoSearched = useRef(false);
 
 	const [saleData, setSaleData] = useState<any>(null);
+	const [invoiceFromUrl, setInvoiceFromUrl] = useState<string | null>(null);
 	const [formData, setFormData] = useState<FormType>({
 		exchangeDate: new Date().toISOString(),
-		reason: '',
+		reason: 'other',
 		condition: 'unopened',
 		reasonNote: '',
 		note: '',
@@ -75,6 +78,41 @@ const CreateSaleExchange = () => {
 		setReturnItems(initialItems);
 	};
 
+	const [fetchSaleByInvoice, { isFetching: isLoadingSale }] = useLazyGetQuery();
+
+	useEffect(() => {
+		setInvoiceFromUrl(new URLSearchParams(window.location.search).get('invoice'));
+	}, []);
+
+	useEffect(() => {
+		if (!invoiceFromUrl || saleData || hasAutoSearched.current) return;
+
+		hasAutoSearched.current = true;
+		fetchSaleByInvoice({ path: `sales/invoice/${invoiceFromUrl}` })
+			.unwrap()
+			.then((response: any) => {
+				const sale = response?.data || response?.doc || response;
+
+				if (!sale) {
+					throw new Error('No sale found with this invoice');
+				}
+
+				handleSaleFound(sale);
+			})
+			.catch(() => {
+				hasAutoSearched.current = false;
+				toast({
+					title: 'Error',
+					description: `Failed to load sale with invoice #${invoiceFromUrl}`,
+					status: 'error',
+					duration: 5000,
+					isClosable: true,
+					position: 'top-right',
+				});
+				window.history.replaceState({}, '', '/sale-exchanges/add');
+			});
+	}, [invoiceFromUrl, saleData, fetchSaleByInvoice, toast]);
+
 	const handleReturnItemChange = (items: any[]) => {
 		setReturnItems(items);
 	};
@@ -89,12 +127,14 @@ const CreateSaleExchange = () => {
 		setExchangeItems([]);
 		setFormData({
 			exchangeDate: new Date().toISOString(),
-			reason: '',
+			reason: 'other',
 			condition: 'unopened',
 			reasonNote: '',
 			note: '',
 			warehouse: '',
 		});
+		hasAutoSearched.current = false;
+		window.history.replaceState({}, '', '/sale-exchanges/add');
 	};
 
 	const [trigger, result] = usePostMutation();
@@ -150,18 +190,6 @@ const CreateSaleExchange = () => {
 			return;
 		}
 
-		if (!formData.reason) {
-			toast({
-				title: 'Error',
-				description: 'Please select an exchange reason',
-				status: 'error',
-				duration: 5000,
-				isClosable: true,
-				position: 'top-right',
-			});
-			return;
-		}
-
 		if (!formData.warehouse) {
 			toast({
 				title: 'Error',
@@ -185,9 +213,9 @@ const CreateSaleExchange = () => {
 			priceDifference: exchangeTotals.priceDifference,
 			amountPaid: exchangeTotals.customerOwes ? exchangeTotals.priceDifference : 0,
 			amountRefunded: exchangeTotals.customerOwes ? 0 : Math.abs(exchangeTotals.priceDifference),
-			reason: formData.reason,
-			reasonNote: formData.reasonNote,
-			condition: formData.condition,
+			reason: 'other',
+			reasonNote: '',
+			condition: 'unopened',
 			warehouse: formData.warehouse,
 			exchangeDate: formData.exchangeDate,
 			note: formData.note,
@@ -207,7 +235,7 @@ const CreateSaleExchange = () => {
 				<CreateNav
 					path='sale-exchanges'
 					title='Create Sale Exchange'
-					isLoading={result?.isLoading}
+					isLoading={result?.isLoading || isLoadingSale}
 				/>
 
 				<Column
