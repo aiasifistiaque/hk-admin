@@ -48,6 +48,10 @@ const SaleExchangeDetailPage = () => {
 		},
 	);
 	const customerOwes = Number(data?.priceDifference || 0) > 0;
+	const getItemQty = (item: any) => item?.qty || item?.quantity || 0;
+	const getItemPrice = (item: any) => item?.unitPrice || item?.price || 0;
+	const getItemTotal = (item: any) =>
+		item?.totalPrice || item?.total || getItemQty(item) * getItemPrice(item);
 
 	return (
 		<Layout
@@ -126,7 +130,6 @@ const SaleExchangeDetailPage = () => {
 							<Thead>
 								<Tr>
 									<Th>Product</Th>
-									<Th>Variant</Th>
 									<Th isNumeric>Quantity</Th>
 									<Th isNumeric>Unit Price</Th>
 									<Th isNumeric>Total</Th>
@@ -139,12 +142,9 @@ const SaleExchangeDetailPage = () => {
 										bg='red.50'
 										_dark={{ bg: 'red.900' }}>
 										<Td>{item.name || item.product?.name || 'N/A'}</Td>
-										<Td>
-											<Badge colorScheme='red'>{item.variant || 'N/A'}</Badge>
-										</Td>
-										<Td isNumeric>{item.quantity}</Td>
-										<Td isNumeric>৳{Number(item.price || 0).toLocaleString()}</Td>
-										<Td isNumeric>৳{Number(item.total || 0).toLocaleString()}</Td>
+										<Td isNumeric>{getItemQty(item)}</Td>
+										<Td isNumeric>৳{Number(getItemPrice(item)).toLocaleString()}</Td>
+										<Td isNumeric>৳{Number(getItemTotal(item)).toLocaleString()}</Td>
 									</Tr>
 								))}
 							</Tbody>
@@ -161,7 +161,6 @@ const SaleExchangeDetailPage = () => {
 							<Thead>
 								<Tr>
 									<Th>Product</Th>
-									<Th>Variant</Th>
 									<Th isNumeric>Quantity</Th>
 									<Th isNumeric>Unit Price</Th>
 									<Th isNumeric>Total</Th>
@@ -174,13 +173,10 @@ const SaleExchangeDetailPage = () => {
 										bg='green.50'
 										_dark={{ bg: 'green.900' }}>
 										<Td>{item.name || item.product?.name || 'N/A'}</Td>
-										<Td>
-											<Badge colorScheme='green'>{item.variant || 'N/A'}</Badge>
-										</Td>
-										<Td isNumeric>{item.quantity}</Td>
-										<Td isNumeric>৳{Number(item.price || 0).toLocaleString()}</Td>
+										<Td isNumeric>{getItemQty(item)}</Td>
+										<Td isNumeric>৳{Number(getItemPrice(item)).toLocaleString()}</Td>
 										<Td isNumeric>
-											৳{((item.quantity || 0) * (item.price || 0)).toLocaleString()}
+											৳{Number(getItemTotal(item)).toLocaleString()}
 										</Td>
 									</Tr>
 								))}
