@@ -88,7 +88,11 @@ const TableMenu: FC<TableMenuProps> = ({
 
 							return (
 								<MenuItem href={customHref} key={i}>
-									{item?.icon === 'exchange' ? <TbArrowsExchange /> : <GiReturnArrow />}
+									{item?.icon === 'exchange' ? (
+										<TbArrowsExchange />
+									) : (
+										<GiReturnArrow />
+									)}
 									{item?.title}
 								</MenuItem>
 							);
@@ -158,7 +162,11 @@ const TableMenu: FC<TableMenuProps> = ({
 
 						case 'view':
 							return (
-								<MenuItem icon='arrow-angle' key={i} href={`/${path}/${id}`}>
+								<MenuItem
+									icon='arrow-angle'
+									key={i}
+									href={`/${item?.path || path}/${id}`}
+								>
 									{item?.title}
 								</MenuItem>
 							);
