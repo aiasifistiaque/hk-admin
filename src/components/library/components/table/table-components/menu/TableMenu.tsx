@@ -17,6 +17,7 @@ import {
 } from '../../../..';
 import PrintInvoiceMenuItem from './PrintInvoiceMenuItem';
 import { GiReturnArrow } from 'react-icons/gi';
+import { TbArrowsExchange } from 'react-icons/tb';
 
 type TableMenuProps = {
 	data: any;
@@ -87,7 +88,7 @@ const TableMenu: FC<TableMenuProps> = ({
 
 							return (
 								<MenuItem href={customHref} key={i}>
-									<GiReturnArrow />
+									{item?.icon === 'exchange' ? <TbArrowsExchange /> : <GiReturnArrow />}
 									{item?.title}
 								</MenuItem>
 							);

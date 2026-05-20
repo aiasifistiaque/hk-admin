@@ -5,6 +5,7 @@ import {
 	Box,
 	Grid,
 	GridItem,
+	Select,
 	Input,
 	Textarea,
 	Card,
@@ -15,6 +16,7 @@ import {
 	Text,
 } from '@chakra-ui/react';
 import { Section, Label, VDataMenu } from '@/components/library';
+import { reasonOptions, conditionOptions } from './options';
 
 interface FormSectionProps {
 	handleChange: (e: any) => void;
@@ -82,6 +84,52 @@ const FormSection = ({
 							name='exchangeDate'
 							value={formData.exchangeDate?.split('T')[0] || ''}
 							onChange={handleChange}
+							bg='white'
+							_dark={{ bg: 'gray.800' }}
+						/>
+					</GridItem>
+					<GridItem>
+						<Label>Exchange Reason</Label>
+						<Select
+							name='reason'
+							value={formData.reason}
+							onChange={handleChange}
+							placeholder='Select reason'
+							bg='white'
+							_dark={{ bg: 'gray.800' }}
+						>
+							{reasonOptions.map((option: { label: string; value: string }) => (
+								<option key={option.value} value={option.value}>
+									{option.label}
+								</option>
+							))}
+						</Select>
+					</GridItem>
+					<GridItem>
+						<Label>Item Condition</Label>
+						<Select
+							name='condition'
+							value={formData.condition}
+							onChange={handleChange}
+							bg='white'
+							_dark={{ bg: 'gray.800' }}
+						>
+							{conditionOptions.map(
+								(option: { label: string; value: string }) => (
+									<option key={option.value} value={option.value}>
+										{option.label}
+									</option>
+								),
+							)}
+						</Select>
+					</GridItem>
+					<GridItem colSpan={{ base: 1, md: 2 }}>
+						<Label>Reason Note</Label>
+						<Textarea
+							name='reasonNote'
+							value={formData.reasonNote}
+							onChange={handleChange}
+							placeholder='Additional details about the exchange reason...'
 							bg='white'
 							_dark={{ bg: 'gray.800' }}
 						/>

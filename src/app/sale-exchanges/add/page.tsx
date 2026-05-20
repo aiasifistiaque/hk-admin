@@ -39,7 +39,7 @@ const CreateSaleExchange = () => {
 	const [invoiceFromUrl, setInvoiceFromUrl] = useState<string | null>(null);
 	const [formData, setFormData] = useState<FormType>({
 		exchangeDate: new Date().toISOString(),
-		reason: 'other',
+		reason: '',
 		condition: 'unopened',
 		reasonNote: '',
 		note: '',
@@ -127,7 +127,7 @@ const CreateSaleExchange = () => {
 		setExchangeItems([]);
 		setFormData({
 			exchangeDate: new Date().toISOString(),
-			reason: 'other',
+			reason: '',
 			condition: 'unopened',
 			reasonNote: '',
 			note: '',
@@ -213,9 +213,9 @@ const CreateSaleExchange = () => {
 			priceDifference: exchangeTotals.priceDifference,
 			amountPaid: exchangeTotals.customerOwes ? exchangeTotals.priceDifference : 0,
 			amountRefunded: exchangeTotals.customerOwes ? 0 : Math.abs(exchangeTotals.priceDifference),
-			reason: 'other',
-			reasonNote: '',
-			condition: 'unopened',
+			reason: formData.reason || undefined,
+			reasonNote: formData.reasonNote,
+			condition: formData.condition || undefined,
 			warehouse: formData.warehouse,
 			exchangeDate: formData.exchangeDate,
 			note: formData.note,
