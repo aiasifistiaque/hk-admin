@@ -47,6 +47,7 @@ const SaleExchangeDetailPage = () => {
 			skip: !id,
 		},
 	);
+	const customerOwes = Number(data?.priceDifference || 0) > 0;
 
 	return (
 		<Layout
@@ -99,11 +100,13 @@ const SaleExchangeDetailPage = () => {
 						w='full'>
 						<GridItem>
 							<Label>Reason</Label>
-							<Text textTransform='capitalize'>{data?.reason?.replace(/_/g, ' ')}</Text>
+							<Text textTransform='capitalize'>
+								{data?.reason?.replace(/-/g, ' ') || 'N/A'}
+							</Text>
 						</GridItem>
 						<GridItem>
 							<Label>Item Condition</Label>
-							<Text textTransform='capitalize'>{data?.condition}</Text>
+							<Text textTransform='capitalize'>{data?.condition || 'N/A'}</Text>
 						</GridItem>
 						{data?.reasonNote && (
 							<GridItem colSpan={{ base: 1, md: 3 }}>
@@ -213,10 +216,10 @@ const SaleExchangeDetailPage = () => {
 								fontWeight='bold'>
 								<Text>Price Difference</Text>
 								<Badge
-									colorScheme={data?.customerOwes ? 'red' : 'green'}
+									colorScheme={customerOwes ? 'red' : 'green'}
 									fontSize='md'
 									p={2}>
-									{data?.customerOwes ? 'Customer Paid: ' : 'Refunded: '}৳
+									{customerOwes ? 'Customer Paid: ' : 'Refunded: '}৳
 									{Math.abs(Number(data?.priceDifference || 0)).toLocaleString()}
 								</Badge>
 							</Flex>

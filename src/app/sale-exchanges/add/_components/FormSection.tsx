@@ -25,7 +25,12 @@ interface FormSectionProps {
 	saleData: any;
 }
 
-const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormSectionProps) => {
+const FormSection = ({
+	handleChange,
+	formData,
+	exchangeTotals,
+	saleData,
+}: FormSectionProps) => {
 	return (
 		<Box w='full'>
 			{/* Sale Information */}
@@ -33,7 +38,8 @@ const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormS
 				<Grid
 					templateColumns={{ base: '1fr', md: 'repeat(4, 1fr)' }}
 					gap={4}
-					w='full'>
+					w='full'
+				>
 					<GridItem>
 						<Label>Sale Invoice</Label>
 						<Text fontWeight='bold'>{saleData?.invoice}</Text>
@@ -44,11 +50,13 @@ const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormS
 					</GridItem>
 					<GridItem>
 						<Label>Sale Date</Label>
-						<Text>{new Date(saleData?.date).toLocaleDateString()}</Text>
+						<Text>{new Date(saleData?.orderDate).toLocaleDateString()}</Text>
 					</GridItem>
 					<GridItem>
 						<Label>Original Amount</Label>
-						<Text fontWeight='bold'>৳{Number(saleData?.total || 0).toLocaleString()}</Text>
+						<Text fontWeight='bold'>
+							৳{Number(saleData?.total || 0).toLocaleString()}
+						</Text>
 					</GridItem>
 				</Grid>
 			</Section>
@@ -58,7 +66,8 @@ const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormS
 				<Grid
 					templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
 					gap={4}
-					w='full'>
+					w='full'
+				>
 					<GridItem>
 						<Label>Warehouse for Restocking</Label>
 						<VDataMenu
@@ -87,11 +96,10 @@ const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormS
 							onChange={handleChange}
 							placeholder='Select reason'
 							bg='white'
-							_dark={{ bg: 'gray.800' }}>
+							_dark={{ bg: 'gray.800' }}
+						>
 							{reasonOptions.map((option: { label: string; value: string }) => (
-								<option
-									key={option.value}
-									value={option.value}>
+								<option key={option.value} value={option.value}>
 									{option.label}
 								</option>
 							))}
@@ -104,14 +112,15 @@ const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormS
 							value={formData.condition}
 							onChange={handleChange}
 							bg='white'
-							_dark={{ bg: 'gray.800' }}>
-							{conditionOptions.map((option: { label: string; value: string }) => (
-								<option
-									key={option.value}
-									value={option.value}>
-									{option.label}
-								</option>
-							))}
+							_dark={{ bg: 'gray.800' }}
+						>
+							{conditionOptions.map(
+								(option: { label: string; value: string }) => (
+									<option key={option.value} value={option.value}>
+										{option.label}
+									</option>
+								),
+							)}
 						</Select>
 					</GridItem>
 					<GridItem colSpan={{ base: 1, md: 2 }}>
@@ -141,60 +150,51 @@ const FormSection = ({ handleChange, formData, exchangeTotals, saleData }: FormS
 
 			{/* Exchange Summary */}
 			<Section heading='Exchange Summary'>
-				<Card
-					variant='outline'
-					w='full'
-					bg='white'
-					_dark={{ bg: 'gray.800' }}>
+				<Card variant='outline' w='full' bg='white' _dark={{ bg: 'gray.800' }}>
 					<CardBody>
 						<Grid
 							templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
-							gap={4}>
+							gap={4}
+						>
 							<GridItem>
 								<Label>Items Being Returned</Label>
-								<Text
-									fontSize='lg'
-									fontWeight='bold'>
+								<Text fontSize='lg' fontWeight='bold'>
 									{exchangeTotals.totalReturnItems} item(s)
 								</Text>
 							</GridItem>
 							<GridItem>
 								<Label>Items Being Exchanged</Label>
-								<Text
-									fontSize='lg'
-									fontWeight='bold'>
+								<Text fontSize='lg' fontWeight='bold'>
 									{exchangeTotals.totalExchangeItems} item(s)
 								</Text>
 							</GridItem>
 						</Grid>
 						<Divider my={4} />
-						<Flex
-							justify='space-between'
-							align='center'
-							py={2}>
+						<Flex justify='space-between' align='center' py={2}>
 							<Text>Return Value</Text>
-							<Text fontWeight='bold'>৳{exchangeTotals.returnTotal.toLocaleString()}</Text>
+							<Text fontWeight='bold'>
+								৳{exchangeTotals.returnTotal.toLocaleString()}
+							</Text>
 						</Flex>
-						<Flex
-							justify='space-between'
-							align='center'
-							py={2}>
+						<Flex justify='space-between' align='center' py={2}>
 							<Text>New Items Value</Text>
-							<Text fontWeight='bold'>৳{exchangeTotals.exchangeTotal.toLocaleString()}</Text>
+							<Text fontWeight='bold'>
+								৳{exchangeTotals.exchangeTotal.toLocaleString()}
+							</Text>
 						</Flex>
 						<Divider my={2} />
-						<Flex
-							justify='space-between'
-							align='center'
-							py={2}>
+						<Flex justify='space-between' align='center' py={2}>
 							<Text fontWeight='bold'>Price Difference</Text>
 							<Box>
 								<Badge
 									colorScheme={exchangeTotals.customerOwes ? 'red' : 'green'}
 									fontSize='md'
-									p={2}>
-									{exchangeTotals.customerOwes ? 'Customer Pays: ' : 'Refund to Customer: '}৳
-									{Math.abs(exchangeTotals.priceDifference).toLocaleString()}
+									p={2}
+								>
+									{exchangeTotals.customerOwes
+										? 'Customer Pays: '
+										: 'Refund to Customer: '}
+									৳{Math.abs(exchangeTotals.priceDifference).toLocaleString()}
 								</Badge>
 							</Box>
 						</Flex>
