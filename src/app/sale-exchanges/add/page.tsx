@@ -30,6 +30,27 @@ type FormType = {
 	warehouse: string;
 };
 
+const normalizeReason = (reason: string) => {
+	const reasonMap: Record<string, string> = {
+		wrong_size: 'size-change',
+		wrong_color: 'color-change',
+		wrong_item: 'wrong-item',
+		preference: 'other',
+		better_option: 'upgrade',
+	};
+
+	return reasonMap[reason] || reason || undefined;
+};
+
+const normalizeCondition = (condition: string) => {
+	const conditionMap: Record<string, string> = {
+		like_new: 'opened',
+		used_good: 'used',
+	};
+
+	return conditionMap[condition] || condition || undefined;
+};
+
 const CreateSaleExchange = () => {
 	const isMobile = useIsMobile();
 	const toast = useToast();
@@ -213,9 +234,9 @@ const CreateSaleExchange = () => {
 			priceDifference: exchangeTotals.priceDifference,
 			amountPaid: exchangeTotals.customerOwes ? exchangeTotals.priceDifference : 0,
 			amountRefunded: exchangeTotals.customerOwes ? 0 : Math.abs(exchangeTotals.priceDifference),
-			reason: formData.reason || undefined,
+			reason: normalizeReason(formData.reason),
 			reasonNote: formData.reasonNote,
-			condition: formData.condition || undefined,
+			condition: normalizeCondition(formData.condition),
 			warehouse: formData.warehouse,
 			exchangeDate: formData.exchangeDate,
 			note: formData.note,

@@ -1,16 +1,16 @@
 export const reasonOptions = [
-	{ label: 'Wrong Size', value: 'wrong_size' },
-	{ label: 'Wrong Color', value: 'wrong_color' },
-	{ label: 'Wrong Item', value: 'wrong_item' },
+	{ label: 'Size Change', value: 'size-change' },
+	{ label: 'Color Change', value: 'color-change' },
+	{ label: 'Wrong Item', value: 'wrong-item' },
 	{ label: 'Defective Item', value: 'defective' },
-	{ label: 'Customer Preference', value: 'preference' },
-	{ label: 'Better Option Available', value: 'better_option' },
+	{ label: 'Upgrade', value: 'upgrade' },
+	{ label: 'Downgrade', value: 'downgrade' },
 	{ label: 'Other', value: 'other' },
 ];
 
 export const conditionOptions = [
 	{ label: 'Unopened', value: 'unopened' },
-	{ label: 'Like New', value: 'like_new' },
-	{ label: 'Used - Good', value: 'used_good' },
+	{ label: 'Opened', value: 'opened' },
+	{ label: 'Used', value: 'used' },
 	{ label: 'Damaged', value: 'damaged' },
 ];
