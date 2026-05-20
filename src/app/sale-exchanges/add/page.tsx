@@ -95,15 +95,6 @@ const CreateSaleExchange = () => {
 		const initialItems =
 			sale.items?.map((item: any) => ({
 				...item,
-				variant:
-					item.variant ||
-					item.variantShortName ||
-					item.variantName ||
-					item.variantId ||
-					'',
-				variantName:
-					item.variantName || item.variant || item.variantShortName || '',
-				variantShortName: item.variantShortName || item.variant || '',
 				quantity: item.qty || item.quantity || 0,
 				price: item.unitPrice || item.price || 0,
 				returnQty: 0,
@@ -127,7 +118,7 @@ const CreateSaleExchange = () => {
 			.unwrap()
 			.then((response: any) => {
 				const sale = response?.data || response?.doc || response;
-				console.log('sale:', sale);
+				// console.log('sale:', sale);
 				if (!sale) {
 					throw new Error('No sale found with this invoice');
 				}
@@ -267,7 +258,7 @@ const CreateSaleExchange = () => {
 			body: createBody,
 		});
 	};
-	console.log('sale data:', saleData);
+	// console.log('sale data:', saleData);
 	return (
 		<CreateBody>
 			<form onSubmit={handleSubmit}>

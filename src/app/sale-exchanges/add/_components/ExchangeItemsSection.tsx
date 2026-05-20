@@ -15,7 +15,6 @@ import {
 	NumberInputStepper,
 	NumberIncrementStepper,
 	NumberDecrementStepper,
-	Badge,
 	Flex,
 	Input,
 	Alert,
@@ -251,14 +250,6 @@ const ExchangeItemsSection = ({
 												item?.name ||
 												'N/A'}
 										</Text>
-									</Td>
-									<Td>
-										<Badge colorScheme='gray'>
-											{item?.variantShortName ||
-												item?.variantName ||
-												item?.variant ||
-												'N/A'}
-										</Badge>
 									</Td>
 									<Td>
 										<Text>{item?.stock}</Text>

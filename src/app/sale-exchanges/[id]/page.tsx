@@ -48,8 +48,6 @@ const SaleExchangeDetailPage = () => {
 		},
 	);
 	const customerOwes = Number(data?.priceDifference || 0) > 0;
-	const getItemVariant = (item: any) =>
-		item?.variantShortName || item?.variant || item?.variantName || 'N/A';
 	const getItemQty = (item: any) => item?.qty || item?.quantity || 0;
 	const getItemPrice = (item: any) => item?.unitPrice || item?.price || 0;
 	const getItemTotal = (item: any) =>
@@ -132,7 +130,6 @@ const SaleExchangeDetailPage = () => {
 							<Thead>
 								<Tr>
 									<Th>Product</Th>
-									<Th>Variant</Th>
 									<Th isNumeric>Quantity</Th>
 									<Th isNumeric>Unit Price</Th>
 									<Th isNumeric>Total</Th>
@@ -145,9 +142,6 @@ const SaleExchangeDetailPage = () => {
 										bg='red.50'
 										_dark={{ bg: 'red.900' }}>
 										<Td>{item.name || item.product?.name || 'N/A'}</Td>
-										<Td>
-											<Badge colorScheme='red'>{getItemVariant(item)}</Badge>
-										</Td>
 										<Td isNumeric>{getItemQty(item)}</Td>
 										<Td isNumeric>৳{Number(getItemPrice(item)).toLocaleString()}</Td>
 										<Td isNumeric>৳{Number(getItemTotal(item)).toLocaleString()}</Td>
@@ -167,7 +161,6 @@ const SaleExchangeDetailPage = () => {
 							<Thead>
 								<Tr>
 									<Th>Product</Th>
-									<Th>Variant</Th>
 									<Th isNumeric>Quantity</Th>
 									<Th isNumeric>Unit Price</Th>
 									<Th isNumeric>Total</Th>
@@ -180,9 +173,6 @@ const SaleExchangeDetailPage = () => {
 										bg='green.50'
 										_dark={{ bg: 'green.900' }}>
 										<Td>{item.name || item.product?.name || 'N/A'}</Td>
-										<Td>
-											<Badge colorScheme='green'>{getItemVariant(item)}</Badge>
-										</Td>
 										<Td isNumeric>{getItemQty(item)}</Td>
 										<Td isNumeric>৳{Number(getItemPrice(item)).toLocaleString()}</Td>
 										<Td isNumeric>

@@ -15,7 +15,6 @@ import {
 	NumberInputStepper,
 	NumberIncrementStepper,
 	NumberDecrementStepper,
-	Badge,
 	Text,
 } from '@chakra-ui/react';
 import { Section } from '@/components/library';
@@ -105,17 +104,6 @@ const ReturnItemsTable = ({
 										<Text fontWeight={isSelected ? 'bold' : 'normal'}>
 											{item.name || originalItem?.product?.name || 'N/A'}
 										</Text>
-									</Td>
-									<Td>
-										<Badge>
-											{item.variantShortName ||
-												item.variant ||
-												item.variantName ||
-												originalItem?.variantShortName ||
-												originalItem?.variant ||
-												originalItem?.variantName ||
-												'N/A'}
-										</Badge>
 									</Td>
 									<Td>
 										<Text>
