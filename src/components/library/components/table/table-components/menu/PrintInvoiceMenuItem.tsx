@@ -8,12 +8,14 @@ const URL = process.env.NEXT_PUBLIC_BACKEND || 'http://localhost:5000';
 
 type PrintInvoiceMenuItemProps = {
 	id: string;
+	path: string;
 	title: string;
 	index: number;
 };
 
 const PrintInvoiceMenuItem: FC<PrintInvoiceMenuItemProps> = ({
 	id,
+	path,
 	title,
 	index,
 }) => {
@@ -23,7 +25,9 @@ const PrintInvoiceMenuItem: FC<PrintInvoiceMenuItemProps> = ({
 	const handlePrint = async () => {
 		setLoading(true);
 		try {
-			const res = await fetch(`${URL}/sales/export/invoice/dl`, {
+			const isCustomOrder = path === 'custom-order';
+			const exportPath = isCustomOrder ? 'custom-order' : 'sales';
+			const res = await fetch(`${URL}/${exportPath}/export/invoice/dl`, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
@@ -36,7 +40,17 @@ const PrintInvoiceMenuItem: FC<PrintInvoiceMenuItemProps> = ({
 
 			const blob = await res.blob();
 			const blobUrl = window.URL.createObjectURL(blob);
-			window.open(blobUrl, '_blank');
+			if (isCustomOrder) {
+				const link = document.createElement('a');
+				link.href = blobUrl;
+				link.download = `Invoice_${id}.pdf`;
+				document.body.appendChild(link);
+				link.click();
+				link.remove();
+				window.URL.revokeObjectURL(blobUrl);
+			} else {
+				window.open(blobUrl, '_blank');
+			}
 		} catch (err) {
 			console.error('Print invoice error:', err);
 		} finally {

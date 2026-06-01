@@ -1,5 +1,5 @@
 'use client';
-import React from 'react';
+import React, { useState } from 'react';
 import {
 	Layout,
 	useGetByIdQuery,
@@ -9,10 +9,10 @@ import {
 	OrderListGrid,
 	convertToFormFields,
 	CreateModal,
-	useExportMutation,
 } from '@/components/library';
 import { useParams } from 'next/navigation';
 import { Button, ButtonGroup, Flex } from '@chakra-ui/react';
+import { useSelector } from 'react-redux';
 import {
 	LeftSection,
 	BasicDetails,
@@ -47,10 +47,13 @@ const updateForm = convertToFormFields({
 	type: 'update',
 });
 
+const URL = process.env.NEXT_PUBLIC_BACKEND || 'http://localhost:5000';
+
 const OrderDetailPage = () => {
 	const { id }: { id: string } = useParams();
 
-	const [trigger, result] = useExportMutation();
+	const [isDownloading, setIsDownloading] = useState(false);
+	const token = useSelector((state: any) => state.auth?.token);
 
 	const { data, isFetching, isLoading } = useGetByIdQuery(
 		{
@@ -63,12 +66,36 @@ const OrderDetailPage = () => {
 	);
 
 
-	const handleExport = () => {
-		trigger({
-			path: 'custom-order',
-			body: { id: data?._id },
-			type: 'invoice/dl',
-		});
+	const handleExport = async () => {
+		if (!data?._id) return;
+
+		setIsDownloading(true);
+		try {
+			const res = await fetch(`${URL}/custom-order/export/invoice/dl`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+					authorization: token || '',
+				},
+				body: JSON.stringify({ id: data._id }),
+			});
+
+			if (!res.ok) throw new Error('Failed to download invoice');
+
+			const blob = await res.blob();
+			const blobUrl = window.URL.createObjectURL(blob);
+			const link = document.createElement('a');
+			link.href = blobUrl;
+			link.download = `Invoice_${data?.invoice || data._id}.pdf`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			window.URL.revokeObjectURL(blobUrl);
+		} catch (error) {
+			console.error('Download invoice error:', error);
+		} finally {
+			setIsDownloading(false);
+		}
 	};
 
 	if (!data || isLoading)
@@ -104,7 +131,7 @@ const OrderDetailPage = () => {
 							size='xs'
 							onClick={handleExport}
 							loadingText='Preparing...'
-							isLoading={result.isLoading}>
+							isLoading={isDownloading}>
 							Download Invoice
 						</Button>
 					</Flex>

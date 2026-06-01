@@ -48,6 +48,7 @@ const CreatePurchase = ({ params }: any) => {
 	const toast = useToast();
 	const printAfterSave = useRef(false);
 	const formRef = useRef<HTMLFormElement>(null);
+	const [waitingForPrint, setWaitingForPrint] = useState(false);
 
 	const [formData, setFormData] = useState<FormType>({
 		shippingCost: 0,
@@ -130,14 +131,14 @@ const CreatePurchase = ({ params }: any) => {
 					path: 'custom-order',
 					body: { id: result.data.doc.id },
 					type: 'invoice/dl',
-				});
+				}).finally(() => setWaitingForPrint(false));
 			}
 			// Redirect after a brief delay to allow download to start
 		}
 	}, [result?.isLoading, result?.isSuccess]);
 
 	useRedirect({
-		isSuccess: result?.isSuccess,
+		isSuccess: result?.isSuccess && !waitingForPrint,
 		path: `/custom-order/${result?.data?.doc?.id}`,
 		isLoading: result?.isLoading,
 	});
@@ -166,6 +167,8 @@ const CreatePurchase = ({ params }: any) => {
 	const handleSubmit = (e: any) => {
 		e.preventDefault();
 		if (items?.length === 0) {
+			printAfterSave.current = false;
+			setWaitingForPrint(false);
 			toast({
 				title: 'Error',
 				description: 'Please add at least one product',
@@ -248,6 +251,7 @@ const CreatePurchase = ({ params }: any) => {
 						isLoading={result?.isLoading || exportResult?.isLoading}
 						onClick={() => {
 							printAfterSave.current = true;
+							setWaitingForPrint(true);
 							formRef.current?.requestSubmit();
 						}}>
 						Save &amp; Print
