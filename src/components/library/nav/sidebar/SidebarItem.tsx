@@ -1,5 +1,5 @@
 'use client';
-import { FC } from 'react';
+import { FC, useEffect, useRef } from 'react';
 import {
 	Center,
 	Flex,
@@ -35,6 +35,7 @@ type SidebarItemProps = {
 const SidebarItem: FC<SidebarItemProps> = ({ href, children, path, icon, isLoading = false }) => {
 	const { selected } = useAppSelector((state: any) => state.route);
 	const sidebarType = process.env.NEXT_PUBLIC_SIDEBAR_TYPE || 'generic';
+	const itemRef = useRef<HTMLDivElement>(null);
 
 	const dispatch = useAppDispatch();
 
@@ -50,8 +51,18 @@ const SidebarItem: FC<SidebarItemProps> = ({ href, children, path, icon, isLoadi
 	const isMobile = useIsMobile();
 	const isSelected = selected === path;
 
+	useEffect(() => {
+		if (!isSelected || isLoading) return;
+
+		itemRef.current?.scrollIntoView({
+			block: 'center',
+			inline: 'nearest',
+		});
+	}, [isLoading, isSelected]);
+
 	return (
 		<Grid
+			ref={itemRef}
 			onClick={changeRoute}
 			{...containerCss(isLoading, isSelected, href)}>
 			{isLoading ? (

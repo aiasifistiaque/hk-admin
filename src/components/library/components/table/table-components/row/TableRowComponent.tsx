@@ -33,11 +33,28 @@ const TableRowComponent: FC<TableProps> = ({
 	...props
 }) => {
 	const isMobile = useIsMobile();
+	const hasDuePayment = path === 'sales' && Number(item?.dueAmount || 0) > 0;
 
 	return (
 		// Create a TableRow for each item
 		<TableRow
 			{...(colorScheme && { bg: colorScheme(item?.status) })}
+			{...(hasDuePayment && {
+				bg: 'red.50',
+				borderColor: 'red.300',
+				borderTop: '1px solid',
+				borderBottom: '1px solid',
+				boxShadow: 'inset 3px 0 0 #e53e3e, inset -1px 0 0 #feb2b2',
+				_notLast: {
+					borderBottom: '1px solid',
+					borderBottomColor: 'red.300',
+				},
+				_dark: {
+					bg: 'rgba(229, 62, 62, 0.14)',
+					borderColor: 'red.500',
+					borderBottomColor: 'red.500',
+				},
+			})}
 			cursor={clickable ? 'pointer' : 'default'}
 			selectable={selectable}
 			id={item?._id}
@@ -62,6 +79,7 @@ const TableRowComponent: FC<TableProps> = ({
 					displayValue,
 					colorScheme,
 					colorTheme,
+					highlightWhenPositive,
 					copy,
 				} = val;
 				// Split the dataKey into keys
@@ -132,7 +150,7 @@ const TableRowComponent: FC<TableProps> = ({
 							colorScheme={colorScheme}
 							dKey={dataKey}
 							type={type}
-							item={val}
+							item={{ ...val, highlightWhenPositive }}
 							tagType={tagType}
 							imageKey={item[imageKey]}>
 							{value}

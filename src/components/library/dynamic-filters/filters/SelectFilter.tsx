@@ -72,6 +72,7 @@ const SelectFilter: FC<FilterProps> = ({ title, field, options, label }) => {
 
 	const getLabelsFromFilters = (): string => {
 		const filterValue = filters[field];
+		if (!filterValue) return '';
 		// Split the filter value into an array of strings
 		const valuesArray = filterValue.split(',');
 

@@ -269,6 +269,7 @@ const TableMenu: FC<TableMenuProps> = ({
 								<PrintInvoiceMenuItem
 									key={i}
 									id={id}
+									path={item?.path || path}
 									title={item?.title}
 									index={i}
 								/>
