@@ -41,11 +41,6 @@ const formFields = {
 		label: 'Courier',
 		type: 'select',
 	},
-	courierFee: {
-		name: 'courierFee',
-		label: 'Courier Fee',
-		type: 'number',
-	},
 	source: {
 		name: 'source',
 		label: 'Source',

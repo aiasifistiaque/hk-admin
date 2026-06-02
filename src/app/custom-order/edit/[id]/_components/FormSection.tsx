@@ -33,7 +33,6 @@ type FormSectionProps = {
 		account: string;
 		status: string;
 		courier: string;
-		courierFee: number;
 		source: string;
 		outlet: string;
 	};
@@ -195,11 +194,6 @@ const FormSection: React.FC<FormSectionProps> = ({
 					<option value='redx'>RedX</option>
 					<option value='ecourier'>ECourier</option>
 				</VSelect>
-				<VInput
-					{...formFields.courierFee}
-					value={formData.courierFee}
-					onChange={handleChange}
-				/>
 				<VSelect
 					{...formFields.source}
 					value={formData.source}

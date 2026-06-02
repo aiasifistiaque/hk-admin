@@ -35,7 +35,6 @@ type FormType = {
 	account: string;
 	status: string;
 	courier: string;
-	courierFee: number;
 	source: string;
 	outlet: string;
 };
@@ -60,7 +59,6 @@ const CreatePurchase = ({ params }: any) => {
 		discount: 0,
 		status: 'pending',
 		courier: '',
-		courierFee: 0,
 		source: '',
 		outlet: '',
 	});
@@ -139,7 +137,6 @@ const CreatePurchase = ({ params }: any) => {
 				discount: orderData?.discount || 0,
 				status: orderData?.status || 'pending',
 				courier: orderData?.courier || '',
-				courierFee: orderData?.courierFee || 0,
 				source: orderData?.source || '',
 				outlet: orderData?.outlet?._id || orderData?.outlet || '',
 			});
@@ -235,7 +232,6 @@ const CreatePurchase = ({ params }: any) => {
 				orderDate: formData?.date,
 				status: formData?.status,
 				courier: formData?.courier || undefined,
-				courierFee: Number(formData?.courierFee || 0),
 				source: formData?.source || undefined,
 				outlet: formData?.outlet || undefined,
 			},
