@@ -167,6 +167,7 @@ const OrderDetailPage = () => {
 				<OrderPayments
 					order={id}
 					invoice={data?.invoice}
+					dueAmount={data?.dueAmount}
 				/>
 			</Column>
 		</Layout>

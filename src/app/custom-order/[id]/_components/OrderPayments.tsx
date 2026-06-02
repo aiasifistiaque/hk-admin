@@ -9,36 +9,90 @@ import {
 	CreateModal,
 } from '@/components/library';
 import TableCustom from '@/components/library/sections/table/TableCustom';
-import { adjustmentSchema } from '@/models/payment/payment.model';
 import { Button, Heading } from '@chakra-ui/react';
 
-const fields = ['invoice', 'amount', 'date', 'trnxId', 'reference', 'paymentMethod'];
+const paymentSchema = {
+	invoice: {
+		label: 'Invoice',
+		type: 'read-only',
+		tableType: 'text',
+		default: true,
+		displayInTable: true,
+	},
+	due: {
+		label: 'Due',
+		type: 'read-only',
+		isExcluded: true,
+	},
+	receivedAmount: {
+		label: 'Received Amount',
+		type: 'number',
+		sort: true,
+		default: true,
+		displayInTable: true,
+		isRequired: true,
+	},
+	date: {
+		label: 'Date',
+		type: 'date',
+		sort: true,
+		default: true,
+		displayInTable: true,
+		isRequired: true,
+	},
+	method: {
+		label: 'Method',
+		type: 'select',
+		options: [
+			{ label: 'Cash', value: 'cash' },
+			{ label: 'Card', value: 'card' },
+			{ label: 'Bank', value: 'bank' },
+			{ label: 'Mfs', value: 'mfs' },
+			{ label: 'Check', value: 'check' },
+		],
+		default: true,
+		displayInTable: true,
+		isRequired: true,
+	},
+	account: {
+		label: 'Receiving Account',
+		type: 'data-menu',
+		model: 'assets',
+		tableType: 'text',
+		tableKey: 'account.name',
+		default: true,
+		displayInTable: true,
+		isRequired: true,
+	},
+	note: {
+		label: 'Note',
+		type: 'textarea',
+	},
+	attachment: {
+		label: 'Attachment',
+		type: 'file',
+	},
+};
+
+const fields = ['invoice', 'receivedAmount', 'date', 'method', 'account'];
 const viewFileds = convertToTableFields({
-	schema: adjustmentSchema,
+	schema: paymentSchema,
 	fields,
 });
 
 const formLayout: FormLayout = [
 	{
 		sectionTitle: 'Payment details',
-		fields: [
-			'invoice',
-			'due',
-			'account',
-			['amount', 'paymentMethod'],
-			'date',
-
-			['trnxId', 'reference'],
-		],
+		fields: ['invoice', 'due', 'account', ['receivedAmount', 'method'], 'date'],
 	},
 
 	{
 		sectionTitle: 'Additional Information',
-		fields: ['tags', 'note', 'attachments'],
+		fields: ['note', 'attachment'],
 	},
 ];
 
-const OrderPayments = ({ order, invoice }: { order: any; invoice: string }) => {
+const OrderPayments = ({ order, invoice, dueAmount }: { order: any; invoice: string; dueAmount: number }) => {
 	const viewAll: TableObjectProps = {
 		title: 'Order Payments',
 		path: 'payments',
@@ -56,21 +110,21 @@ const OrderPayments = ({ order, invoice }: { order: any; invoice: string }) => {
 		},
 	};
 
-	const { invoice: delInvoice, account, ...schema } = adjustmentSchema;
-
 	const extendSchema = {
+		...paymentSchema,
 		invoice: {
-			label: 'Order Id',
+			label: 'Invoice',
 			type: 'read-only',
 			isDisabled: true,
-			value: order,
+			value: invoice,
 		},
-		account: {
+		due: {
+			label: 'Due',
 			type: 'read-only',
-			value: 'credit',
-			renderCondition: () => false,
+			isDisabled: true,
+			value: dueAmount || 0,
+			isExcluded: true,
 		},
-		...schema,
 	};
 
 	const formDataModel = createFormFields({ schema: extendSchema, layout: formLayout });
@@ -81,7 +135,7 @@ const OrderPayments = ({ order, invoice }: { order: any; invoice: string }) => {
 				<Heading size='md'>Payments for Invoice #{invoice}</Heading>
 				<CreateModal
 					title={`Add Payment for Invoice #${invoice}`}
-					path='payments'
+					path={`custom-order/${order}/payments`}
 					invalidate={['payments', 'custom-order']}
 					data={formDataModel}>
 					<Button

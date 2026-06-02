@@ -62,6 +62,7 @@ const TableRowComponent: FC<TableProps> = ({
 					displayValue,
 					colorScheme,
 					colorTheme,
+					highlightWhenPositive,
 					copy,
 				} = val;
 				// Split the dataKey into keys
@@ -132,7 +133,7 @@ const TableRowComponent: FC<TableProps> = ({
 							colorScheme={colorScheme}
 							dKey={dataKey}
 							type={type}
-							item={val}
+							item={{ ...val, highlightWhenPositive }}
 							tagType={tagType}
 							imageKey={item[imageKey]}>
 							{value}
