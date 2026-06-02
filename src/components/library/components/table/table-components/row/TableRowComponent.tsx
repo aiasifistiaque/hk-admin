@@ -33,7 +33,7 @@ const TableRowComponent: FC<TableProps> = ({
 	...props
 }) => {
 	const isMobile = useIsMobile();
-	const hasDuePayment = Number(item?.dueAmount || 0) > 0;
+	const hasDuePayment = path === 'sales' && Number(item?.dueAmount || 0) > 0;
 
 	return (
 		// Create a TableRow for each item

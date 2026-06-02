@@ -92,7 +92,23 @@ const formLayout: FormLayout = [
 	},
 ];
 
-const OrderPayments = ({ order, invoice, dueAmount }: { order: any; invoice: string; dueAmount: number }) => {
+const getAccountId = (account: any) => {
+	if (!account) return '';
+	if (typeof account === 'string') return account;
+	return account?._id || account?.id || '';
+};
+
+const OrderPayments = ({
+	order,
+	invoice,
+	dueAmount,
+	account,
+}: {
+	order: any;
+	invoice: string;
+	dueAmount: number;
+	account?: any;
+}) => {
 	const viewAll: TableObjectProps = {
 		title: 'Order Payments',
 		path: 'payments',
@@ -124,6 +140,10 @@ const OrderPayments = ({ order, invoice, dueAmount }: { order: any; invoice: str
 			isDisabled: true,
 			value: dueAmount || 0,
 			isExcluded: true,
+		},
+		account: {
+			...paymentSchema.account,
+			value: getAccountId(account),
 		},
 	};
 
