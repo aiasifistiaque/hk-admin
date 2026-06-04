@@ -26,7 +26,8 @@ const PrintInvoiceMenuItem: FC<PrintInvoiceMenuItemProps> = ({
 		setLoading(true);
 		try {
 			const isCustomOrder = path === 'custom-order';
-			const exportPath = isCustomOrder ? 'custom-order' : 'sales';
+			const isQuotation = path === 'quotations';
+			const exportPath = isCustomOrder ? 'custom-order' : isQuotation ? 'quotations' : 'sales';
 			const res = await fetch(`${URL}/${exportPath}/export/invoice/dl`, {
 				method: 'POST',
 				headers: {
@@ -40,10 +41,10 @@ const PrintInvoiceMenuItem: FC<PrintInvoiceMenuItemProps> = ({
 
 			const blob = await res.blob();
 			const blobUrl = window.URL.createObjectURL(blob);
-			if (isCustomOrder) {
+			if (isCustomOrder || isQuotation) {
 				const link = document.createElement('a');
 				link.href = blobUrl;
-				link.download = `Invoice_${id}.pdf`;
+				link.download = `${isQuotation ? 'Quotation' : 'Invoice'}_${id}.pdf`;
 				document.body.appendChild(link);
 				link.click();
 				link.remove();
