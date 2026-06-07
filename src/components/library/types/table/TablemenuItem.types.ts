@@ -28,6 +28,7 @@ type BaseMenuItem = {
 	id?: any;
 	path?: string;
 	renderCondition?: (data: any) => boolean;
+	hideWhenTruthy?: string;
 	invalidate?: string[];
 	fields?: string[];
 	layout?: FormLayout;
