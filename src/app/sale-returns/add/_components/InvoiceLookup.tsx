@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, KeyboardEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import {
 	Box,
 	Button,
@@ -29,6 +30,7 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({
 	onSaleFound,
 	isDisabled,
 }) => {
+	const router = useRouter();
 	const [invoiceNumber, setInvoiceNumber] = useState('');
 	const [searchTrigger, setSearchTrigger] = useState('');
 	const focusBorderColor = useColorModeValue('#171717', 'whitesmoke');
@@ -61,8 +63,17 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({
 		}
 	};
 
+	const handleViewExistingReturn = () => {
+		if (existingSaleReturn?._id) {
+			router.push(`/sale-returns/${existingSaleReturn._id}`);
+		}
+	};
+
+	const existingSaleReturn = data?.data?.existingSaleReturn;
+	const canCreateSaleReturn = data?.data?.canCreateSaleReturn !== false;
+
 	return (
-		<Section heading='Find Sale Invoice'>
+		<Section heading='Create New Sales Return'>
 			<Column gap={4}>
 				<Box>
 					<Text
@@ -71,11 +82,11 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({
 						color='gray.600'
 						_dark={{ color: 'gray.400' }}
 					>
-						Enter the invoice number to process return
+						Sales Slip No
 					</Text>
 					<InputGroup size='md'>
 						<Input
-							placeholder='Enter invoice number (e.g., 0001)'
+							placeholder='Enter sales slip number'
 							value={invoiceNumber}
 							onChange={e => setInvoiceNumber(e.target.value)}
 							onKeyPress={handleKeyPress}
@@ -103,7 +114,7 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({
 									boxShadow: `0 0 0 2px ${focusBorderColor}`,
 								}}
 							>
-								Search
+								Go
 							</Button>
 						</InputRightElement>
 					</InputGroup>
@@ -128,6 +139,13 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({
 					<Card variant='outline' borderColor='brand.500'>
 						<CardBody>
 							<VStack align='stretch' spacing={3}>
+								{!canCreateSaleReturn && (
+									<Alert status='warning' borderRadius='md'>
+										<AlertIcon />
+										A return already exists for this invoice.
+									</Alert>
+								)}
+
 								<HStack justify='space-between'>
 									<Text fontWeight='bold'>Invoice #{data.data.invoice}</Text>
 									<Badge
@@ -189,11 +207,11 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({
 
 								<Button
 									colorScheme='brand'
-									onClick={handleSelectSale}
-									isDisabled={isDisabled}
+									onClick={canCreateSaleReturn ? handleSelectSale : handleViewExistingReturn}
+									isDisabled={isDisabled || (!canCreateSaleReturn && !existingSaleReturn?._id)}
 									mt={2}
 								>
-									Select This Invoice
+									{canCreateSaleReturn ? 'Select This Invoice' : 'View Existing Return'}
 								</Button>
 							</VStack>
 						</CardBody>

@@ -15,6 +15,7 @@ import {
 	HStack,
 	IconButton,
 	Checkbox,
+	Button,
 	useColorModeValue,
 } from '@chakra-ui/react';
 import { Icon, Section } from '@/components/library';
@@ -184,12 +185,31 @@ const ReturnItemsTable: React.FC<ReturnItemsTableProps> = ({
 		onItemChange(updatedItems);
 	};
 
+	const handleReturnAll = () => {
+		const updatedItems = items.map(item => ({
+			...item,
+			returnQty: item.qty,
+		}));
+		setItems(updatedItems);
+		onItemChange(updatedItems);
+	};
+
 	const allSelected = items.length > 0 && items.every(item => item.returnQty > 0);
 	const someSelected = items.some(item => item.returnQty > 0);
 
 	return (
 		<Section
-			heading={`Select Items to Return (${items.filter(i => i.returnQty > 0).length} selected)`}>
+			heading={`Select Items to Return (${items.filter(i => i.returnQty > 0).length} selected)`}
+			rightComponent={
+				<Button
+					size='sm'
+					colorScheme='brand'
+					onClick={handleReturnAll}
+					isDisabled={items.length === 0 || allSelected}
+				>
+					Return All
+				</Button>
+			}>
 			<Box
 				overflowX='auto'
 				border='1px solid'

@@ -252,12 +252,13 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
 	useIsMobile,
 	Column,
 	useRedirect,
 	usePostMutation,
+	useLazyGetQuery,
 	useCustomToast,
 	CreateNav,
 	CreateBody,
@@ -293,6 +294,7 @@ type FormType = {
 };
 
 const CreateSaleReturn = () => {
+	const router = useRouter();
 	const isMobile = useIsMobile();
 	const toast = useToast();
 	const searchParams = useSearchParams();
@@ -300,7 +302,9 @@ const CreateSaleReturn = () => {
 	const hasAutoSearched = useRef(false);
 
 	const [saleData, setSaleData] = useState<any>(null);
+	const [existingSaleReturn, setExistingSaleReturn] = useState<any>(null);
 	const [isLoadingSale, setIsLoadingSale] = useState(false);
+	const [fetchSaleByInvoiceQuery] = useLazyGetQuery();
 	const [formData, setFormData] = useState<FormType>({
 		returnDate: new Date().toISOString(),
 		reason: '',
@@ -331,22 +335,9 @@ const CreateSaleReturn = () => {
 	const fetchSaleByInvoice = async (invoice: string) => {
 		setIsLoadingSale(true);
 		try {
-			// Use the correct API endpoint
-			const response = await fetch(
-				`${process.env.NEXT_PUBLIC_BACKEND}/sales/invoice/${invoice}`,
-				{
-					headers: {
-						Authorization: process.env.NEXT_PUBLIC_TOKEN!,
-						'Content-Type': 'application/json',
-					},
-				},
-			);
-
-			if (!response.ok) {
-				throw new Error('Sale not found');
-			}
-
-			const data = await response.json();
+			const data = await fetchSaleByInvoiceQuery({
+				path: `sales/invoice/${invoice}`,
+			}).unwrap();
 
 			// Adjust based on your API response structure
 			const sale = data.doc || data.data || data;
@@ -379,7 +370,30 @@ const CreateSaleReturn = () => {
 	};
 
 	const handleSaleFound = (sale: any) => {
+		if (sale?.canCreateSaleReturn === false) {
+			setSaleData(null);
+			setReturnItems([]);
+			setExistingSaleReturn(sale.existingSaleReturn);
+			toast({
+				title: 'Return already exists',
+				description: `Invoice #${sale.invoice} already has a sale return.`,
+				status: 'warning',
+				duration: 5000,
+				isClosable: true,
+				position: 'top-right',
+			});
+			return;
+		}
+
+		setExistingSaleReturn(null);
 		setSaleData(sale);
+		if (sale?.invoice) {
+			window.history.replaceState(
+				{},
+				'',
+				`/sale-returns/add?invoice=${encodeURIComponent(sale.invoice)}`,
+			);
+		}
 		// Pre-populate warehouse from original sale
 		if (sale.warehouse) {
 			setFormData(prev => ({
@@ -407,6 +421,7 @@ const CreateSaleReturn = () => {
 
 	const handleClearSale = () => {
 		setSaleData(null);
+		setExistingSaleReturn(null);
 		setReturnItems([]);
 		setFormData({
 			returnDate: new Date().toISOString(),
@@ -446,6 +461,18 @@ const CreateSaleReturn = () => {
 				title: 'Error',
 				description: 'Please select a sale invoice first',
 				status: 'error',
+				duration: 5000,
+				isClosable: true,
+				position: 'top-right',
+			});
+			return;
+		}
+
+		if (saleData?.canCreateSaleReturn === false) {
+			toast({
+				title: 'Return already exists',
+				description: 'This invoice already has a sale return.',
+				status: 'warning',
 				duration: 5000,
 				isClosable: true,
 				position: 'top-right',
@@ -544,8 +571,29 @@ const CreateSaleReturn = () => {
 
 				<Column gap={6} py={4}>
 					{/* Only show InvoiceLookup if no sale data AND no invoice in URL */}
-					{!saleData && !invoiceFromUrl ? (
+					{!saleData && !existingSaleReturn ? (
 						<InvoiceLookup onSaleFound={handleSaleFound} />
+					) : existingSaleReturn ? (
+						<Alert
+							status='warning'
+							borderRadius='md'
+							alignItems='center'
+							justifyContent='space-between'
+							gap={4}
+						>
+							<AlertIcon />
+							<Box flex='1'>
+								A return already exists for invoice #{invoiceFromUrl}.
+							</Box>
+							<Button
+								size='sm'
+								onClick={() =>
+									router.push(`/sale-returns/${existingSaleReturn._id}`)
+								}
+							>
+								View Existing Return
+							</Button>
+						</Alert>
 					) : saleData ? (
 						<Box>
 							<Button
