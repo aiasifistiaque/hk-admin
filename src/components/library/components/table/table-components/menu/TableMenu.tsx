@@ -56,6 +56,7 @@ const TableMenu: FC<TableMenuProps> = ({
 					};
 
 					if (item?.renderCondition && !item?.renderCondition(doc)) return null;
+					if (item?.hideWhenTruthy && doc?.[item.hideWhenTruthy]) return null;
 
 					if (item?.condition) {
 						const docValue = doc[item?.condition?.key];
