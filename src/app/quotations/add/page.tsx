@@ -160,7 +160,6 @@ const CreateQuotation = () => {
 			customer: formData?.customer,
 			total: invoice?.total,
 			subTotal: invoice?.subTotal,
-			taxAmount: invoice?.vat,
 			discount: Number(invoice?.discount || 0),
 			items: invoice?.items,
 			quotationDate: formData?.date,

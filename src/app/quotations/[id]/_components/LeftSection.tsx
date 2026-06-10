@@ -23,12 +23,6 @@ const LeftSection = ({ totals }: { totals: any }) => {
 			/>
 			<PosInput
 				valueType='price'
-				value={totals.taxAmount}
-				label='Tax Amount'
-				isDisabled
-			/>
-			<PosInput
-				valueType='price'
 				value={totals.discount}
 				label='Discount'
 				isDisabled
