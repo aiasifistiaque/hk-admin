@@ -20,12 +20,6 @@ const formFields = {
 		label: 'Discount',
 		type: 'number',
 	},
-	vat: {
-		name: 'vat',
-		label: 'Tax Amount',
-		type: 'number',
-		isReadOnly: true,
-	},
 	subTotal: {
 		name: 'subTotal',
 		label: 'Grand Total',

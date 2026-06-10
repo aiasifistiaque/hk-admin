@@ -32,7 +32,6 @@ type FormSectionProps = {
 	};
 	invoice: {
 		subTotal: number;
-		vat: number;
 		total: number;
 		discount: number;
 	};
@@ -75,7 +74,6 @@ const FormSection: React.FC<FormSectionProps> = ({
 			variantId,
 			variantName: value?.variantName,
 			price: value?.variantPrice,
-			vat: value?.vat,
 			subTotal: value?.variantPrice,
 			qty: 1,
 			totalStock: Number.MAX_SAFE_INTEGER,
@@ -119,15 +117,10 @@ const FormSection: React.FC<FormSectionProps> = ({
 					onChange={handleSelectProduct}
 				/>
 			</Row>
-			<Row cols='1fr 1fr 1fr 1fr'>
+			<Row cols='1fr 1fr 1fr'>
 				<VInput
 					{...formFields.subTotal}
 					value={invoice.subTotal}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.vat}
-					value={invoice.vat}
 					onChange={handleChange}
 				/>
 				<VInput

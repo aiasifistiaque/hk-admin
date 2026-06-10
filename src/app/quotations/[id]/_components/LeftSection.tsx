@@ -2,7 +2,7 @@ import React from 'react';
 import { Heading, useColorModeValue } from '@chakra-ui/react';
 import { Align, PosInput } from '@/components/library';
 
-const LeftSection = ({ data }: { data: any }) => {
+const LeftSection = ({ totals }: { totals: any }) => {
 	const borderColor = useColorModeValue('#bbb', 'stroke.deepD');
 	return (
 		<>
@@ -10,31 +10,26 @@ const LeftSection = ({ data }: { data: any }) => {
 				py={3}
 				borderBottom='1px dashed'
 				borderTop='1px dashed'
-				borderColor={borderColor}>
+				borderColor={borderColor}
+			>
 				<Heading size='sm'>Quotation Summary</Heading>
 			</Align>
 
 			<PosInput
 				valueType='price'
-				value={data?.subTotal}
+				value={totals.grandTotal}
 				label='Grand Total'
 				isDisabled
 			/>
 			<PosInput
 				valueType='price'
-				value={data?.taxAmount}
-				label='Tax Amount'
-				isDisabled
-			/>
-			<PosInput
-				valueType='price'
-				value={data?.discount}
+				value={totals.discount}
 				label='Discount'
 				isDisabled
 			/>
 			<PosInput
 				valueType='price'
-				value={data?.total}
+				value={totals.netReceivable}
 				label='Net Receivable'
 				isDisabled
 			/>

@@ -1,597 +1,418 @@
-// 'use client';
-
-// import React, { useState } from 'react';
-// import {
-// 	useIsMobile,
-// 	Column,
-// 	useRedirect,
-// 	usePostMutation,
-// 	useCustomToast,
-// 	CreateNav,
-// 	CreateBody,
-// 	VSection,
-// } from '@/components/library';
-
-// import { Box, Button, Alert, AlertIcon, useToast } from '@chakra-ui/react';
-// import { InvoiceLookup, FormSection, ReturnItemsTable, getReturnTotal } from './_components';
-
-// type FormType = {
-// 	returnDate: string;
-// 	reason: string;
-// 	condition: string;
-// 	refundMethod: string;
-// 	account: string;
-// 	restockingFee: number;
-// 	reasonNote: string;
-// 	note: string;
-// 	warehouse: string;
-// };
-
-// const CreateSaleReturn = () => {
-// 	const isMobile = useIsMobile();
-// 	const toast = useToast();
-
-// 	const [saleData, setSaleData] = useState<any>(null);
-// 	const [formData, setFormData] = useState<FormType>({
-// 		returnDate: new Date().toISOString(),
-// 		reason: '',
-// 		condition: 'unopened',
-// 		refundMethod: 'cash',
-// 		account: '',
-// 		restockingFee: 0,
-// 		reasonNote: '',
-// 		note: '',
-// 		warehouse: '',
-// 	});
-
-// 	const [returnItems, setReturnItems] = useState<any[]>([]);
-
-// 	const returnTotals = getReturnTotal({
-// 		items: returnItems,
-// 		restockingFee: formData.restockingFee,
-// 	});
-
-// 	const handleChange = (e: any) => {
-// 		setFormData({ ...formData, [e.target.name]: e.target.value });
-// 	};
-
-// 	const handleSaleFound = (sale: any) => {
-// 		setSaleData(sale);
-// 		// Pre-populate warehouse from original sale
-// 		if (sale.warehouse) {
-// 			setFormData(prev => ({
-// 				...prev,
-// 				warehouse: typeof sale.warehouse === 'object' ? sale.warehouse._id : sale.warehouse,
-// 			}));
-// 		}
-// 		// Initialize return items from sale items
-// 		const initialItems =
-// 			sale.items?.map((item: any) => ({
-// 				...item,
-// 				qty: item.qty || item.quantity || 0,
-// 				unitPrice: item.unitPrice || item.price || 0,
-// 				returnQty: 0,
-// 			})) || [];
-// 		setReturnItems(initialItems);
-// 	};
-
-// 	const handleItemChange = (items: any[]) => {
-// 		setReturnItems(items);
-// 	};
-
-// 	const handleClearSale = () => {
-// 		setSaleData(null);
-// 		setReturnItems([]);
-// 		setFormData({
-// 			returnDate: new Date().toISOString(),
-// 			reason: '',
-// 			condition: 'unopened',
-// 			refundMethod: 'cash',
-// 			account: '',
-// 			restockingFee: 0,
-// 			reasonNote: '',
-// 			note: '',
-// 			warehouse: '',
-// 		});
-// 	};
-
-// 	const [trigger, result] = usePostMutation();
-
-// 	useCustomToast({
-// 		...result,
-// 		successText: 'Sale Return Created Successfully',
-// 	});
-
-// 	useRedirect({
-// 		isSuccess: result?.isSuccess,
-// 		path: `/sale-returns/${result?.data?.doc?._id}`,
-// 		isLoading: result?.isLoading,
-// 	});
-
-// 	const handleSubmit = (e: any) => {
-// 		e.preventDefault();
-
-// 		// Validation
-// 		if (!saleData) {
-// 			toast({
-// 				title: 'Error',
-// 				description: 'Please select a sale invoice first',
-// 				status: 'error',
-// 				duration: 5000,
-// 				isClosable: true,
-// 				position: 'top-right',
-// 			});
-// 			return;
-// 		}
-
-// 		if (returnTotals.items.length === 0) {
-// 			toast({
-// 				title: 'Error',
-// 				description: 'Please select at least one item to return',
-// 				status: 'error',
-// 				duration: 5000,
-// 				isClosable: true,
-// 				position: 'top-right',
-// 			});
-// 			return;
-// 		}
-
-// 		if (!formData.reason) {
-// 			toast({
-// 				title: 'Error',
-// 				description: 'Please select a return reason',
-// 				status: 'error',
-// 				duration: 5000,
-// 				isClosable: true,
-// 				position: 'top-right',
-// 			});
-// 			return;
-// 		}
-
-// 		if (!formData.warehouse) {
-// 			toast({
-// 				title: 'Error',
-// 				description: 'Please select a warehouse for restocking',
-// 				status: 'error',
-// 				duration: 5000,
-// 				isClosable: true,
-// 				position: 'top-right',
-// 			});
-// 			return;
-// 		}
-
-// 		const createBody = {
-// 			sale: saleData._id,
-// 			saleInvoice: saleData.invoice,
-// 			customer: saleData.customer?._id || saleData.customer,
-// 			items: returnTotals.items,
-// 			subTotal: returnTotals.subTotal,
-// 			total: returnTotals.total,
-// 			refundAmount: returnTotals.refundAmount,
-// 			restockingFee: Number(formData.restockingFee) || 0,
-// 			reason: formData.reason,
-// 			reasonNote: formData.reasonNote,
-// 			condition: formData.condition,
-// 			refundMethod: formData.refundMethod,
-// 			account: formData.account || undefined,
-// 			warehouse: formData.warehouse,
-// 			returnDate: formData.returnDate,
-// 			note: formData.note,
-// 			status: 'completed', // Auto-approve for now
-// 		};
-
-// 		trigger({
-// 			invalidate: ['salereturns', 'sales', 'stocks', 'customers'],
-// 			path: 'salereturns',
-// 			body: createBody,
-// 		});
-// 	};
-
-// 	return (
-// 		<CreateBody>
-// 			<form onSubmit={handleSubmit}>
-// 				<CreateNav
-// 					path='sale-returns'
-// 					title='Create Sale Return'
-// 					isLoading={result?.isLoading}
-// 				/>
-
-// 				<Column
-// 					gap={6}
-// 					py={4}>
-// 					{/* Invoice Lookup Section */}
-// 					{!saleData ? (
-// 						<InvoiceLookup onSaleFound={handleSaleFound} />
-// 					) : (
-// 						<Box>
-// 							<Button
-// 								variant='outline'
-// 								size='sm'
-// 								onClick={handleClearSale}
-// 								mb={4}>
-// 								← Search Different Invoice
-// 							</Button>
-
-// 							{/* Form Section */}
-// 							<FormSection
-// 								handleChange={handleChange}
-// 								formData={formData}
-// 								returnTotals={returnTotals}
-// 								saleData={saleData}
-// 							/>
-
-// 							{/* Items Selection Table */}
-// 							<ReturnItemsTable
-// 								saleItems={saleData.items || []}
-// 								returnItems={returnItems}
-// 								onItemChange={handleItemChange}
-// 								isMobile={isMobile}
-// 							/>
-
-// 							{/* Summary Alert */}
-// 							{returnTotals.totalItems > 0 && (
-// 								<Alert
-// 									status='info'
-// 									borderRadius='md'
-// 									mt={4}>
-// 									<AlertIcon />
-// 									Returning {returnTotals.totalItems} item(s) with total refund of ৳
-// 									{returnTotals.refundAmount.toLocaleString()}
-// 								</Alert>
-// 							)}
-// 						</Box>
-// 					)}
-// 				</Column>
-// 			</form>
-// 		</CreateBody>
-// 	);
-// };
-
-// export default CreateSaleReturn;
-
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-	useIsMobile,
-	Column,
-	useRedirect,
-	usePostMutation,
-	useCustomToast,
-	CreateNav,
 	CreateBody,
+	CreateNav,
+	InputRow as Row,
+	VDataMenu,
+	VInput,
+	VTextarea,
+	useCustomToast,
+	useGetQuery,
+	usePostMutation,
+	useRedirect,
 } from '@/components/library';
-
 import {
 	Box,
 	Button,
-	Alert,
-	AlertIcon,
+	Flex,
+	IconButton,
+	Input,
+	Select,
+	Table,
+	Tbody,
+	Td,
+	Text,
+	Th,
+	Thead,
+	Tr,
 	useToast,
-	Spinner,
-	Center,
 } from '@chakra-ui/react';
-// import { getReturnTotal } from '.';
-import {
-	InvoiceLookup,
-	FormSection,
-	ReturnItemsTable,
-	getReturnTotal,
-} from '.';
+import { DeleteIcon } from '@chakra-ui/icons';
 
-type FormType = {
-	returnDate: string;
-	reason: string;
-	condition: string;
-	refundMethod: string;
-	account: string;
-	restockingFee: number;
-	reasonNote: string;
-	note: string;
-	warehouse: string;
+type ReturnLine = {
+	saleItemKey: string;
+	item: string;
+	variantId?: string;
+	name: string;
+	qty: number;
+	returnedQty: number;
+	availableQty: number;
+	unitPrice: number;
+	unitVat: number;
+	discountShare: number;
+	taxShare: number;
+	returnQty: number;
 };
 
-const CreateSaleReturn = () => {
-	const isMobile = useIsMobile();
+const money = (value: number) => Number(value || 0).toLocaleString();
+
+const todayInputValue = () => new Date().toISOString().split('T')[0];
+
+const getId = (value: any) => {
+	if (!value) return '';
+	if (typeof value === 'string') return value;
+	return value._id || value.id || '';
+};
+
+type CreateSaleReturnProps = {
+	basePath?: string;
+	apiPath?: string;
+	title?: string;
+};
+
+const CreateSaleReturn = ({
+	basePath = 'sale-returns',
+	apiPath = 'salereturns',
+	title = 'Create New Sales Return',
+}: CreateSaleReturnProps) => {
 	const toast = useToast();
-	const searchParams = useSearchParams();
-	const invoiceFromUrl = searchParams.get('invoice');
-	const hasAutoSearched = useRef(false);
+	const [customer, setCustomer] = useState('');
+	const [saleId, setSaleId] = useState('');
+	const [returnDate, setReturnDate] = useState(todayInputValue());
+	const [note, setNote] = useState('');
+	const [rows, setRows] = useState<ReturnLine[]>([]);
+	const [removedKeys, setRemovedKeys] = useState<string[]>([]);
 
-	const [saleData, setSaleData] = useState<any>(null);
-	const [isLoadingSale, setIsLoadingSale] = useState(false);
-	const [formData, setFormData] = useState<FormType>({
-		returnDate: new Date().toISOString(),
-		reason: '',
-		condition: 'unopened',
-		refundMethod: 'cash',
-		account: '',
-		restockingFee: 0,
-		reasonNote: '',
-		note: '',
-		warehouse: '',
-	});
+	const { data: invoiceData, isFetching: isFetchingInvoices } = useGetQuery(
+		{ path: `sales/customer/${customer}/invoices` },
+		{ skip: !customer },
+	);
 
-	const [returnItems, setReturnItems] = useState<any[]>([]);
+	const { data: prepData, isFetching: isFetchingPrep } = useGetQuery(
+		{ path: `sales/${saleId}/return-prep` },
+		{ skip: !saleId },
+	);
 
-	const returnTotals = getReturnTotal({
-		items: returnItems,
-		restockingFee: formData.restockingFee,
-	});
+	const sale = prepData?.doc || prepData?.data;
+	const invoices = invoiceData?.doc || invoiceData?.data || [];
 
-	// Auto-search sale by invoice when URL param is present
 	useEffect(() => {
-		if (invoiceFromUrl && !saleData && !hasAutoSearched.current) {
-			hasAutoSearched.current = true;
-			fetchSaleByInvoice(invoiceFromUrl);
-		}
-	}, [invoiceFromUrl]);
+		setSaleId('');
+		setRows([]);
+		setRemovedKeys([]);
+	}, [customer]);
 
-	const fetchSaleByInvoice = async (invoice: string) => {
-		setIsLoadingSale(true);
-		try {
-			// Use the correct API endpoint
-			const response = await fetch(
-				`${process.env.NEXT_PUBLIC_BACKEND}/sales/invoice/${invoice}`,
-				{
-					headers: {
-						Authorization: process.env.NEXT_PUBLIC_TOKEN!,
-						'Content-Type': 'application/json',
-					},
-				},
-			);
-
-			if (!response.ok) {
-				throw new Error('Sale not found');
-			}
-
-			const data = await response.json();
-
-			// Adjust based on your API response structure
-			const sale = data.doc || data.data || data;
-
-			if (!sale) {
-				throw new Error('No sale found with this invoice');
-			}
-
-			handleSaleFound(sale);
-		} catch (error) {
-			console.error('Error fetching sale:', error);
-			toast({
-				title: 'Error',
-				description: `Failed to load sale with invoice #${invoice}`,
-				status: 'error',
-				duration: 5000,
-				isClosable: true,
-				position: 'top-right',
-			});
-			// Clear the URL param on error and reset search flag
-			hasAutoSearched.current = false;
-			window.history.replaceState({}, '', '/sale-returns/add');
-		} finally {
-			setIsLoadingSale(false);
-		}
-	};
-
-	const handleChange = (e: any) => {
-		setFormData({ ...formData, [e.target.name]: e.target.value });
-	};
-
-	const handleSaleFound = (sale: any) => {
-		setSaleData(sale);
-		// Pre-populate warehouse from original sale
-		if (sale.warehouse) {
-			setFormData(prev => ({
-				...prev,
-				warehouse:
-					typeof sale.warehouse === 'object'
-						? sale.warehouse._id
-						: sale.warehouse,
-			}));
-		}
-		// Initialize return items from sale items
-		const initialItems =
-			sale.items?.map((item: any) => ({
+	useEffect(() => {
+		if (!sale?.items) return;
+		const returnableRows = sale.items
+			.filter((item: any) => Number(item.availableQty || 0) > 0)
+			.map((item: any) => ({
 				...item,
-				qty: item.qty || item.quantity || 0,
-				unitPrice: item.unitPrice || item.price || 0,
-				returnQty: 0,
-			})) || [];
-		setReturnItems(initialItems);
+				item: getId(item.item),
+				warehouse: getId(item.warehouse),
+				returnQty: Math.min(1, Number(item.availableQty || 0)),
+			}));
+		setRows(returnableRows);
+		setRemovedKeys([]);
+	}, [saleId, sale?.invoice]);
+
+	const totals = useMemo(() => {
+		return rows.reduce(
+			(acc, row) => {
+				const returnQty = Number(row.returnQty || 0);
+				const subTotal = Number(row.unitPrice || 0) * returnQty;
+				const discount =
+					Number(row.qty || 0) > 0
+						? (Number(row.discountShare || 0) / Number(row.qty || 1)) * returnQty
+						: 0;
+				const tax = Number(row.unitVat || 0) * returnQty;
+
+				acc.subTotal += subTotal;
+				acc.discountRevert += discount;
+				acc.taxAmount += tax;
+				return acc;
+			},
+			{
+				subTotal: 0,
+				discountRevert: 0,
+				taxAmount: 0,
+				roundingDiscount: 0,
+			},
+		);
+	}, [rows]);
+
+	const finalTotals = useMemo(() => {
+		const subTotal = Math.round(totals.subTotal * 100) / 100;
+		const discountRevert = Math.round(totals.discountRevert * 100) / 100;
+		const taxAmount = Math.round(totals.taxAmount * 100) / 100;
+		const roundingDiscount = Math.round(totals.roundingDiscount * 100) / 100;
+		const total = Math.round((subTotal - discountRevert + taxAmount - roundingDiscount) * 100) / 100;
+
+		return {
+			subTotal,
+			discountRevert,
+			taxAmount,
+			roundingDiscount,
+			total,
+			refundAmount: total,
+		};
+	}, [totals]);
+
+	const selectedInvoice = invoices.find((invoice: any) => invoice._id === saleId);
+	const availableToAdd =
+		sale?.items?.filter(
+			(item: any) =>
+				Number(item.availableQty || 0) > 0 &&
+				!rows.some(row => row.saleItemKey === item.saleItemKey) &&
+				!removedKeys.includes(item.saleItemKey),
+		) || [];
+
+	const handleCustomerChange = (e: any) => setCustomer(e.target.value || '');
+
+	const handleQtyChange = (saleItemKey: string, value: string) => {
+		setRows(current =>
+			current.map(row => {
+				if (row.saleItemKey !== saleItemKey) return row;
+				const requestedQty = Number(value || 0);
+				const returnQty = Math.max(0, Math.min(requestedQty, Number(row.availableQty || 0)));
+				return { ...row, returnQty };
+			}),
+		);
 	};
 
-	const handleItemChange = (items: any[]) => {
-		setReturnItems(items);
+	const removeRow = (saleItemKey: string) => {
+		setRows(current => current.filter(row => row.saleItemKey !== saleItemKey));
+		setRemovedKeys(current => [...current, saleItemKey]);
 	};
 
-	const handleClearSale = () => {
-		setSaleData(null);
-		setReturnItems([]);
-		setFormData({
-			returnDate: new Date().toISOString(),
-			reason: '',
-			condition: 'unopened',
-			refundMethod: 'cash',
-			account: '',
-			restockingFee: 0,
-			reasonNote: '',
-			note: '',
-			warehouse: '',
-		});
-		// Clear URL param and reset search flag
-		hasAutoSearched.current = false;
-		window.history.replaceState({}, '', '/sale-returns/add');
+	const addRow = () => {
+		const item = availableToAdd[0];
+		if (!item) return;
+		setRows(current => [
+			...current,
+			{
+				...item,
+				item: getId(item.item),
+				warehouse: getId(item.warehouse),
+				returnQty: Math.min(1, Number(item.availableQty || 0)),
+			},
+		]);
+		setRemovedKeys(current => current.filter(key => key !== item.saleItemKey));
 	};
 
 	const [trigger, result] = usePostMutation();
 
 	useCustomToast({
 		...result,
-		successText: 'Sale Return Created Successfully',
+		successText: 'Product Return Created Successfully',
 	});
 
 	useRedirect({
 		isSuccess: result?.isSuccess,
-		path: `/sale-returns/${result?.data?.doc?._id}`,
+		path: `/${basePath}/${result?.data?.doc?._id}`,
 		isLoading: result?.isLoading,
 	});
 
-	const handleSubmit = (e: any) => {
+	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 
-		// Validation
-		if (!saleData) {
-			toast({
-				title: 'Error',
-				description: 'Please select a sale invoice first',
-				status: 'error',
-				duration: 5000,
-				isClosable: true,
-				position: 'top-right',
-			});
+		if (!customer) {
+			toast({ title: 'Select a customer', status: 'error', position: 'top-right' });
+			return;
+		}
+		if (!saleId || !sale) {
+			toast({ title: 'Select a sales invoice', status: 'error', position: 'top-right' });
 			return;
 		}
 
-		if (returnTotals.items.length === 0) {
-			toast({
-				title: 'Error',
-				description: 'Please select at least one item to return',
-				status: 'error',
-				duration: 5000,
-				isClosable: true,
-				position: 'top-right',
-			});
+		const items = rows
+			.filter(row => Number(row.returnQty || 0) > 0)
+			.map(row => ({
+				saleItemKey: row.saleItemKey,
+				item: row.item,
+				variantId: row.variantId,
+				qty: Number(row.returnQty || 0),
+			}));
+
+		if (!items.length) {
+			toast({ title: 'Enter at least one returned quantity', status: 'error', position: 'top-right' });
 			return;
 		}
-
-		if (!formData.reason) {
-			toast({
-				title: 'Error',
-				description: 'Please select a return reason',
-				status: 'error',
-				duration: 5000,
-				isClosable: true,
-				position: 'top-right',
-			});
-			return;
-		}
-
-		if (!formData.warehouse) {
-			toast({
-				title: 'Error',
-				description: 'Please select a warehouse for restocking',
-				status: 'error',
-				duration: 5000,
-				isClosable: true,
-				position: 'top-right',
-			});
-			return;
-		}
-
-		const createBody = {
-			sale: saleData._id,
-			saleInvoice: saleData.invoice,
-			customer: saleData.customer?._id || saleData.customer,
-			items: returnTotals.items,
-			subTotal: returnTotals.subTotal,
-			total: returnTotals.total,
-			refundAmount: returnTotals.refundAmount,
-			restockingFee: Number(formData.restockingFee) || 0,
-			reason: formData.reason,
-			reasonNote: formData.reasonNote,
-			condition: formData.condition,
-			refundMethod: formData.refundMethod,
-			account: formData.account || undefined,
-			warehouse: formData.warehouse,
-			returnDate: formData.returnDate,
-			note: formData.note,
-			status: 'completed',
-		};
 
 		trigger({
-			invalidate: ['salereturns', 'sales', 'stocks', 'customers'],
-			path: 'salereturns',
-			body: createBody,
+			invalidate: [apiPath, 'salereturns', 'sales', 'stocks', 'customers'],
+			path: apiPath,
+			body: {
+				sale: sale._id,
+				saleInvoice: sale.invoice,
+				customer,
+				returnDate,
+				items,
+				discountRevert: finalTotals.discountRevert,
+				taxAmount: finalTotals.taxAmount,
+				roundingDiscount: finalTotals.roundingDiscount,
+				subTotal: finalTotals.subTotal,
+				total: finalTotals.total,
+				refundAmount: finalTotals.refundAmount,
+				note,
+				warehouse: getId(sale.warehouse || selectedInvoice?.warehouse),
+				outlet: getId(sale.outlet || selectedInvoice?.outlet),
+				status: 'completed',
+			},
 		});
 	};
-
-	// Show loading spinner while auto-fetching sale from URL
-	if (isLoadingSale) {
-		return (
-			<CreateBody>
-				<CreateNav
-					path='sale-returns'
-					title='Create Sale Return'
-					isLoading={false}
-				/>
-				<Center py={20} flexDirection='column' gap={4}>
-					<Spinner size='xl' />
-					<Box>Loading invoice #{invoiceFromUrl}...</Box>
-				</Center>
-			</CreateBody>
-		);
-	}
 
 	return (
 		<CreateBody>
 			<form onSubmit={handleSubmit}>
 				<CreateNav
-					path='sale-returns'
-					title='Create Sale Return'
+					path={basePath}
+					title={title}
 					isLoading={result?.isLoading}
 				/>
 
-				<Column gap={6} py={4}>
-					{/* Only show InvoiceLookup if no sale data AND no invoice in URL */}
-					{!saleData && !invoiceFromUrl ? (
-						<InvoiceLookup onSaleFound={handleSaleFound} />
-					) : saleData ? (
+				<Box py={4}>
+					<Row cols='180px minmax(240px, 320px) minmax(240px, 320px)'>
+						<VInput
+							name='returnDate'
+							label='Date'
+							type='date'
+							value={returnDate}
+							onChange={e => setReturnDate(e.target.value)}
+						/>
+						<VDataMenu
+							name='customer'
+							label='Customer'
+							model='customers'
+							value={customer}
+							onChange={handleCustomerChange}
+							isRequired
+						/>
 						<Box>
-							<Button
-								variant='outline'
+							<Text fontSize='sm' mb={1} color='gray.600'>
+								Sales Invoice
+							</Text>
+							<Select
 								size='sm'
-								onClick={handleClearSale}
-								mb={4}
+								value={saleId}
+								onChange={e => setSaleId(e.target.value)}
+								isDisabled={!customer || isFetchingInvoices}
 							>
-								← Search Different Invoice
-							</Button>
-
-							{/* Show info alert when loaded from URL */}
-							{invoiceFromUrl && (
-								<Alert status='info' borderRadius='md' mb={4}>
-									<AlertIcon />
-									Processing return for Invoice #{saleData.invoice}
-								</Alert>
-							)}
-
-							{/* Form Section - "Original Sale Info" starts here */}
-							<FormSection
-								handleChange={handleChange}
-								formData={formData}
-								returnTotals={returnTotals}
-								saleData={saleData}
-							/>
-
-							{/* Items Selection Table */}
-							<ReturnItemsTable
-								saleItems={saleData.items || []}
-								returnItems={returnItems}
-								onItemChange={handleItemChange}
-								isMobile={isMobile}
-							/>
-
-							{/* Summary Alert */}
-							{returnTotals.totalItems > 0 && (
-								<Alert status='info' borderRadius='md' mt={4}>
-									<AlertIcon />
-									Returning {returnTotals.totalItems} item(s) with total refund
-									of ৳{returnTotals.refundAmount.toLocaleString()}
-								</Alert>
-							)}
+								<option value=''>
+									{customer ? 'Select sales invoice' : 'Select customer first'}
+								</option>
+								{invoices.map((invoice: any) => (
+									<option key={invoice._id} value={invoice._id}>
+										{invoice.invoice} - Tk {money(invoice.total)}
+									</option>
+								))}
+							</Select>
 						</Box>
-					) : null}
-				</Column>
+					</Row>
+				</Box>
+
+				<Box overflowX='auto' mt={4}>
+					<Table size='sm' variant='simple'>
+						<Thead bg='cyan.600'>
+							<Tr>
+								<Th color='white'>Item</Th>
+								<Th color='white'>Sales Slip No</Th>
+								<Th color='white' isNumeric>
+									Returned Quantity
+								</Th>
+								<Th color='white' isNumeric>
+									Available Quantity to Return
+								</Th>
+								<Th color='white' isNumeric>
+									Price Per Unit(Tk)
+								</Th>
+								<Th color='white' isNumeric>
+									Sub Total(Tk)
+								</Th>
+								<Th color='white'></Th>
+							</Tr>
+						</Thead>
+						<Tbody>
+							{rows.map(row => (
+								<Tr key={row.saleItemKey}>
+									<Td minW='320px'>{row.name}</Td>
+									<Td minW='160px'>{sale?.invoice || selectedInvoice?.invoice}</Td>
+									<Td isNumeric>
+										<Input
+											size='sm'
+											type='number'
+											min={0}
+											max={row.availableQty}
+											value={row.returnQty}
+											textAlign='right'
+											onChange={e => handleQtyChange(row.saleItemKey, e.target.value)}
+										/>
+									</Td>
+									<Td isNumeric>{row.availableQty}</Td>
+									<Td isNumeric>{money(row.unitPrice)}</Td>
+									<Td isNumeric>{money(Number(row.unitPrice || 0) * Number(row.returnQty || 0))}</Td>
+									<Td textAlign='right'>
+										<IconButton
+											aria-label='Remove item'
+											icon={<DeleteIcon />}
+											size='sm'
+											variant='ghost'
+											colorScheme='red'
+											onClick={() => removeRow(row.saleItemKey)}
+										/>
+									</Td>
+								</Tr>
+							))}
+						</Tbody>
+					</Table>
+
+					{!rows.length && (
+						<Flex justify='center' py={8} color='gray.500'>
+							{isFetchingPrep ? 'Loading invoice items...' : 'No returnable items selected'}
+						</Flex>
+					)}
+				</Box>
+
+				<Flex justify='flex-end' mt={4}>
+					<Button
+						size='sm'
+						colorScheme='cyan'
+						onClick={addRow}
+						isDisabled={!availableToAdd.length}
+					>
+						+Add
+					</Button>
+				</Flex>
+
+				<Box maxW='520px' mt={6}>
+					<Row cols='190px 1fr'>
+						<Text fontSize='sm'>Discount Revert</Text>
+						<Input size='sm' isReadOnly value={finalTotals.discountRevert} textAlign='right' />
+						<Text fontSize='sm'>Return Grand Total(Tk)</Text>
+						<Input size='sm' isReadOnly value={finalTotals.total} textAlign='right' />
+						<Text fontSize='sm'>Return Tax Amount(Tk)</Text>
+						<Input size='sm' isReadOnly value={finalTotals.taxAmount} textAlign='right' />
+						<Text fontSize='sm'>Round-Up Discount(Tk)</Text>
+						<Input size='sm' isReadOnly value={finalTotals.roundingDiscount} textAlign='right' />
+						<Text fontSize='sm'>Returned Amount inc. Tax(Tk)</Text>
+						<Input size='sm' isReadOnly value={finalTotals.refundAmount} textAlign='right' />
+					</Row>
+				</Box>
+
+				<Box mt={6}>
+					<VTextarea
+						name='note'
+						label='Note'
+						value={note}
+						onChange={e => setNote(e.target.value)}
+					/>
+				</Box>
+
+				<Flex gap={4} mt={8} borderTop='1px solid' borderColor='gray.200' pt={4}>
+					<Button
+						type='submit'
+						size='sm'
+						colorScheme='cyan'
+						isLoading={result?.isLoading}
+					>
+						Save
+					</Button>
+					<Button as='a' href={`/${basePath}`} size='sm' colorScheme='red'>
+						Cancel
+					</Button>
+				</Flex>
 			</form>
 		</CreateBody>
 	);

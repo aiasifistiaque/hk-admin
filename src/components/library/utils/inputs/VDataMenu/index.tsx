@@ -1,6 +1,14 @@
 'use client';
 
-import { Menu, MenuGroup, Flex, Input, useDisclosure, MenuDivider, Button } from '@chakra-ui/react';
+import {
+	Menu,
+	MenuGroup,
+	Flex,
+	Input,
+	useDisclosure,
+	MenuDivider,
+	Button,
+} from '@chakra-ui/react';
 
 import { useState, FC, useRef, useEffect } from 'react';
 
@@ -19,7 +27,13 @@ import {
 } from '../../..';
 
 import { VDataMenuProps } from './types';
-import { hiddenInputCss, searchInputCss, unselectTextCss, MAX_H, WIDTH } from './styles';
+import {
+	hiddenInputCss,
+	searchInputCss,
+	unselectTextCss,
+	MAX_H,
+	WIDTH,
+} from './styles';
 
 const getNestedValue = (obj: any, path: string) => {
 	return path.split('.').reduce((acc, part) => acc?.[part], obj);
@@ -70,7 +84,7 @@ const VDataMenu: FC<any> = ({
 		},
 		{
 			skip: item?.filter && !form[item?.filter?.value],
-		}
+		},
 	);
 
 	const handleSearch = (e: any) => {
@@ -116,13 +130,16 @@ const VDataMenu: FC<any> = ({
 			cursor='pointer'
 			id={item?._id}
 			key={i}
-			onClick={() => handleChange(item)}>
+			onClick={() => handleChange(item)}
+		>
 			{getNestedValue(item, menuKey)}{' '}
-			{subMenuChildren && subMenuKey && `${subMenuChildren} ${getNestedValue(item, subMenuKey)}`}
+			{subMenuChildren &&
+				subMenuKey &&
+				`${subMenuChildren} ${getNestedValue(item, subMenuKey)}`}
 			{/* {menuAddOnKey && `(${getNestedValue(item, menuAddOnKey)})`} */}
 		</ItemOfDataMenu>
 	));
-
+	// console.log('rendered menu items', data?.doc);
 	return (
 		<Flex w='full'>
 			{/* <JsonView data={item} /> */}
@@ -131,9 +148,7 @@ const VDataMenu: FC<any> = ({
 					data={dataModel}
 					path={model}
 					trigger={
-						<Button
-							display='none'
-							ref={btnRef}>
+						<Button display='none' ref={btnRef}>
 							Add new {model}
 						</Button>
 					}
@@ -146,9 +161,7 @@ const VDataMenu: FC<any> = ({
 					onNewItemAdd={(item: any) => handleChange(item)}
 					path={model}
 					trigger={
-						<Button
-							display='none'
-							ref={addItemRef}>
+						<Button display='none' ref={addItemRef}>
 							Add New Item
 						</Button>
 					}
@@ -161,10 +174,9 @@ const VDataMenu: FC<any> = ({
 							isRequired={isRequired}
 							label={label}
 							helper={helper}
-							w='full'>
-							<DataMenuButton
-								value={value}
-								isActive={isOpen}>
+							w='full'
+						>
+							<DataMenuButton value={value} isActive={isOpen}>
 								{value ? getNameById(value, menuKey) : `Select ${label}`}
 							</DataMenuButton>
 							<Input
@@ -178,9 +190,7 @@ const VDataMenu: FC<any> = ({
 
 						<MenuContainer w={WIDTH}>
 							<MenuGroup>
-								<Flex
-									p={1}
-									py={0.5}>
+								<Flex p={1} py={0.5}>
 									<Input
 										{...searchInputCss}
 										value={search}
@@ -191,24 +201,21 @@ const VDataMenu: FC<any> = ({
 							<MenuDivider mb={1} />
 							{dataModel && (
 								<>
-									<MenuItem onClick={() => btnRef.current.click()}>Add new {model}</MenuItem>
-									<MenuDivider
-										mt={1}
-										mb={0}
-									/>
+									<MenuItem onClick={() => btnRef.current.click()}>
+										Add new {model}
+									</MenuItem>
+									<MenuDivider mt={1} mb={0} />
 								</>
 							)}
 							{item?.addItem && (
 								<>
 									<MenuItem
 										fontWeight='700'
-										onClick={() => addItemRef.current.click()}>
+										onClick={() => addItemRef.current.click()}
+									>
 										(+) Add New Item
 									</MenuItem>
-									<MenuDivider
-										mt={1}
-										mb={0}
-									/>
+									<MenuDivider mt={1} mb={0} />
 								</>
 							)}
 
@@ -216,7 +223,8 @@ const VDataMenu: FC<any> = ({
 								{unselect && (
 									<MenuItem
 										{...unselectTextCss}
-										onClick={() => handleChange({ name: ``, _id: undefined })}>
+										onClick={() => handleChange({ name: ``, _id: undefined })}
+									>
 										<i>Unselect</i>
 									</MenuItem>
 								)}
