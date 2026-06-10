@@ -4,7 +4,6 @@ import React from 'react';
 import {
 	Layout,
 	useGetByIdQuery,
-	OrderItems,
 	Column,
 	Section,
 	OrderListGrid,
@@ -12,7 +11,7 @@ import {
 } from '@/components/library';
 import { useParams } from 'next/navigation';
 import { Button, Flex } from '@chakra-ui/react';
-import { BasicDetails, LeftSection } from './_components';
+import { BasicDetails, LeftSection, QuotationItems, getQuotationTotals } from './_components';
 
 const OrderDetailPage = () => {
 	const { id }: { id: string } = useParams();
@@ -47,6 +46,8 @@ const OrderDetailPage = () => {
 		);
 	}
 
+	const totals = getQuotationTotals(data);
+
 	return (
 		<Layout
 			title={`Quotation #${data?.invoice}`}
@@ -72,7 +73,9 @@ const OrderDetailPage = () => {
 					heading='Item Description'>
 					<OrderListGrid>
 						<Flex flexDirection='column'>
-							<OrderItems data={{ ...data, vat: data?.taxAmount }} />
+							<QuotationItems
+								data={data}
+							/>
 						</Flex>
 						<Column
 							flex={1}
@@ -80,7 +83,7 @@ const OrderDetailPage = () => {
 							<Column
 								gap={2}
 								flex={1}>
-								<LeftSection data={data} />
+								<LeftSection totals={totals} />
 							</Column>
 						</Column>
 					</OrderListGrid>

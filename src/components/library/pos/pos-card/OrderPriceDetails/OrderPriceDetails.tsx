@@ -4,7 +4,18 @@ import { Price } from '../../../';
 import { OPDContainer, OPDBottomContainer, OPDProps } from '.';
 import PriceItem from '../PriceItem';
 
-const OrderPriceDetails: FC<OPDProps> = ({ total, subTotal, discount, shipping, vat }) => {
+const OrderPriceDetails: FC<OPDProps> = ({
+	total,
+	subTotal,
+	discount,
+	shipping,
+	vat,
+}) => {
+	// const netPayable =
+	// 	Number(subTotal || 0) +
+	// 	Number(vat || 0) +
+	// 	Number(shipping || 0) -
+	// 	Number(discount || 0);
 	return (
 		<OPDContainer>
 			<>
@@ -16,9 +27,7 @@ const OrderPriceDetails: FC<OPDProps> = ({ total, subTotal, discount, shipping, 
 
 			<OPDBottomContainer>
 				<Heading size='md'>Net Payable</Heading>
-				<Heading
-					size='md'
-					textAlign='right'>
+				<Heading size='md' textAlign='right'>
 					<Price>{total}</Price>
 				</Heading>
 			</OPDBottomContainer>
