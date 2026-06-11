@@ -27,7 +27,7 @@ import {
 	LuSettings2,
 } from 'react-icons/lu';
 import { DiNpm } from 'react-icons/di';
-
+import { TbArrowsExchange } from 'react-icons/tb';
 import { TbFileInvoice, TbTruckDelivery, TbBrandPatreonFilled, TbFileExport } from 'react-icons/tb';
 import {
 	FaTruck,
@@ -163,6 +163,8 @@ type IconProps = {
 const icons: any = {
 	// dashboard: MdSpaceDashboard,
 	// role: BsFillUnlockFill,
+	exchange: GiReturnArrow,
+	transactions: TbArrowsExchange,
 	purchase: BsCart3,
 	mainteinance: GiAutoRepair,
 	project: FaFileCode,
@@ -307,7 +309,7 @@ const icons: any = {
 	folder: FaFolder,
 	files: FiImage,
 };
-
+// transactions
 const Icon: FC<IconProps> = ({ name, ...props }) => {
 	const IconComponent = icons[name] || GrStatusUnknown;
 	const brandColor = useColorModeValue('brand.light', 'brand.dark');

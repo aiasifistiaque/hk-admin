@@ -77,26 +77,34 @@ const TableMenu: FC<TableMenuProps> = ({
 						case 'custom-redirect':
 							let customHref = '#';
 
-							if (typeof item?.href === 'function') {
-								customHref = item.href(doc);
+							if (item?.hrefPattern && item?.hrefKey) {
+								const value = doc[item.hrefKey];
+								customHref = item.hrefPattern.replace('{id}', value);
 							} else if (item?.href && item?.hrefKey) {
-								// Support template-based href construction
-								const paramValue = doc[item.hrefKey];
-								customHref = `${item.href}?${item.hrefParam || item.hrefKey}=${paramValue}`;
+								const value = doc[item.hrefKey];
+								customHref = `${item.href}/${value}`;
 							} else if (item?.href) {
 								customHref = item.href;
 							}
-
 							return (
-								<MenuItem href={customHref} key={i}>
-									{item?.icon === 'exchange' ? (
-										<TbArrowsExchange />
-									) : (
-										<GiReturnArrow />
-									)}
+								<MenuItem
+									href={customHref}
+									key={i}
+									icon={item?.icon || 'arrow-angle'}
+								>
 									{item?.title}
 								</MenuItem>
 							);
+						// return (
+						// 	<MenuItem href={customHref} key={i}>
+						// 		{item?.icon === 'exchange' ? (
+						// 			<TbArrowsExchange />
+						// 		) : (
+						// 			<GiReturnArrow />
+						// 		)}
+						// 		{item?.title}
+						// 	</MenuItem>
+						// );
 						case 'redirect':
 							return (
 								<MenuItem href={item?.href || '#'} key={i}>

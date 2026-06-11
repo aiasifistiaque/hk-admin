@@ -53,6 +53,10 @@ type RedirectMenuItem = BaseMenuItem & {
 type CustomRedirectItem = BaseMenuItem & {
 	type: 'custom-redirect';
 	href: (data: any) => string;
+	hrefKey?: string;
+	hrefParam?: string;
+	hrefPattern?: string;
+	icon?: string;
 };
 
 type UpdateApiItem = BaseMenuItem & {
