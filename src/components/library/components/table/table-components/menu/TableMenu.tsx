@@ -15,6 +15,7 @@ import {
 	ViewServerModal,
 	useGetConfigQuery,
 } from '../../../..';
+import CustomerRefundModal from './CustomerRefundModal';
 import PrintInvoiceMenuItem from './PrintInvoiceMenuItem';
 import { GiReturnArrow } from 'react-icons/gi';
 import { TbArrowsExchange } from 'react-icons/tb';
@@ -107,14 +108,22 @@ const TableMenu: FC<TableMenuProps> = ({
 						// );
 						case 'redirect':
 							return (
-								<MenuItem href={item?.href || '#'} key={i}>
+								<MenuItem
+									href={item?.href || '#'}
+									key={i}
+									icon={item?.icon || 'arrow-angle'}
+								>
 									{item?.title}
 								</MenuItem>
 							);
 
 						case 'link':
 							return (
-								<MenuItem href={`${item?.href}/${id}` || '#'} key={i}>
+								<MenuItem
+									href={`${item?.href}/${id}` || '#'}
+									key={i}
+									icon={item?.icon || 'arrow-angle'}
+								>
 									{item?.title}
 								</MenuItem>
 							);
@@ -267,6 +276,16 @@ const TableMenu: FC<TableMenuProps> = ({
 									title={item?.title}
 									data={doc}
 									doc={doc}
+								/>
+							);
+						case 'customer-refund':
+							return (
+								<CustomerRefundModal
+									key={i}
+									title={item?.title}
+									doc={doc}
+									icon={item?.icon}
+									path={path}
 								/>
 							);
 						case 'custom-modal':

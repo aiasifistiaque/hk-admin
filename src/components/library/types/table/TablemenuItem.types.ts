@@ -19,7 +19,8 @@ type Item =
 	| 'duplicate'
 	| 'view-server-modal'
 	| 'edit-server-modal'
-	| 'print-invoice';
+	| 'print-invoice'
+	| 'customer-refund';
 
 type BaseMenuItem = {
 	title: string;
