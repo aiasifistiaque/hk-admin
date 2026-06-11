@@ -8,7 +8,7 @@ import {
 import SingleOrderItem from './SingleOrderItem';
 
 const OrderItems = ({ data }: { data: any }) => {
-	console.log('order items', data);
+	// console.log('order items', data);
 	return (
 		<>
 			<OrderRightSectionContainer>

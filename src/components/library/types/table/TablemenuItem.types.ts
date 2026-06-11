@@ -19,7 +19,8 @@ type Item =
 	| 'duplicate'
 	| 'view-server-modal'
 	| 'edit-server-modal'
-	| 'print-invoice';
+	| 'print-invoice'
+	| 'customer-refund';
 
 type BaseMenuItem = {
 	title: string;
@@ -53,6 +54,10 @@ type RedirectMenuItem = BaseMenuItem & {
 type CustomRedirectItem = BaseMenuItem & {
 	type: 'custom-redirect';
 	href: (data: any) => string;
+	hrefKey?: string;
+	hrefParam?: string;
+	hrefPattern?: string;
+	icon?: string;
 };
 
 type UpdateApiItem = BaseMenuItem & {
