@@ -32,6 +32,8 @@ const CustomerTransactionsPage = () => {
 		path: `accounts/g/slug/accounts-receivable`,
 	});
 
+	const accountId = getAccount?._id || getAccount?.id;
+
 	React.useEffect(() => {
 		if (!customer) return;
 
@@ -42,19 +44,14 @@ const CustomerTransactionsPage = () => {
 	}, [customer, from]);
 
 	const handleGenerateReport = () => {
-		console.log(
-			'condition',
-			id || from || to || isAccountFetching || getAccount?.id,
-		);
-		if (!id || !from || !to || isAccountFetching || !getAccount?.id) return;
+		if (!id || !from || !to || isAccountFetching || !accountId) return;
 
 		setFilters({
-			account: getAccount.id,
+			account: accountId,
 			customer: id,
 			date_btwn: `${from}_${to}`,
 		});
 	};
-	console.log('Generating report with filters:', filters);
 	const { data, isFetching } = useGetAllQuery(
 		{
 			path: 'reports',
@@ -68,7 +65,7 @@ const CustomerTransactionsPage = () => {
 				!id ||
 				!from ||
 				!to ||
-				!getAccount?.id ||
+				!accountId ||
 				Object.keys(filters).length === 0,
 		},
 	);
