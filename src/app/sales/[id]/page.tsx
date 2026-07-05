@@ -106,10 +106,11 @@ const OrderDetailPage = () => {
 					heading='Order Details'
 					rightComponent={
 						<CreateModal
-							path='orders'
+							path='sales'
 							id={id}
 							type='update'
-							data={updateForm}>
+							data={updateForm}
+							invalidate={['sales', 'items']}>
 							<Button size='sm'>Update Order Status</Button>
 						</CreateModal>
 					}>
