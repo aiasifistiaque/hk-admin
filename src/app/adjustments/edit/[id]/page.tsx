@@ -1,110 +1,81 @@
 'use client';
 
 import React, { ReactNode, useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import {
 	useIsMobile,
 	Column,
 	useRedirect,
+	useUpdateByIdMutation,
+	useGetByIdQuery,
 	ShadowContainer as Container,
 	useCustomToast,
 	Tr,
 	CreateNav,
 	CreateBody,
 	MintTableContainer,
-	useGetByIdQuery,
-	useUpdateByIdMutation,
 } from '@/components/library';
 
 import { Grid, Table, Thead, Tbody, Th, useToast } from '@chakra-ui/react';
-import {
-	HEADINGS,
-	HeadingProps,
-	getInvoiceTotal,
-	FormSection,
-	AddressSection,
-} from './_components';
-import PurchaseVariantProduct from '@/components/library/page/order/PurchaseVariantProduct';
+import { HEADINGS, HeadingProps, getInvoiceTotal, FormSection } from '../../add/_components';
+import PurchaseProduct from '@/components/library/page/order/AdjustProduct';
 
-type FormType = {
-	shippingCost: number;
-	paidAmount: number;
-	date: string;
-	customer: string;
-	discount: number;
-	paymentMethod: string;
-};
-
-const CreatePurchase = ({ params }: any) => {
+const EditAdjustment = () => {
+	const { id } = useParams() as { id: string };
 	const isMobile = useIsMobile();
 	const toast = useToast();
 
-	const {
-		data: orderData,
-		isFetching: orderFetching,
-		isSuccess: orderIsSuccess,
-	} = useGetByIdQuery({ path: 'orders', id: params?.id }, { skip: !params?.id });
+	const { data: adjustmentData, isFetching: adjustmentFetching, isSuccess: adjustmentSuccess } = useGetByIdQuery(
+		{ path: 'adjustments', id: id },
+		{ skip: !id }
+	);
 
-	const [formData, setFormData] = useState<FormType>({
-		shippingCost: 0,
-		paidAmount: 0,
+	const [formData, setFormData] = useState<any>({
 		date: new Date().toISOString(),
-		customer: '',
-		paymentMethod: 'COD',
-		discount: 0,
+		warehouse: '',
+		reason: 'Regular Adjustment',
 	});
 
-	const [address, setAddress] = useState<any>({
-		name: '',
-		email: '',
-		phone: '',
-		city: '',
-		address: '',
-		state: '',
-		street: '',
-		postalCode: '',
-		country: 'Bangladesh',
-	});
-
-	const [items, setItems] = useState<any[]>([]);
+	const [items, setItems] = useState<any>([]);
 
 	const invoice = getInvoiceTotal({
-		prevData: orderData,
 		items,
 		discount: formData?.discount,
 		shipping: formData?.shippingCost,
 	});
 
+	useEffect(() => {
+		if (adjustmentSuccess && adjustmentData) {
+			setFormData({
+				date: adjustmentData?.date || new Date().toISOString(),
+				warehouse: adjustmentData?.warehouse?._id || adjustmentData?.warehouse || '',
+				reason: adjustmentData?.reason || 'Regular Adjustment',
+			});
+
+			if (adjustmentData?.items?.length > 0) {
+				const formattedItems = adjustmentData.items.map((item: any) => ({
+					...item,
+					_id: item.item?._id || item.item || item._id,
+					name: item.item?.name || item.name || '',
+					adjustedQty: item.adjustedQty || 0,
+					adjustmentQty: item.adjustmentQty || item.qty || item.quantity || 0,
+				}));
+				setItems(formattedItems);
+			}
+		}
+	}, [adjustmentSuccess, adjustmentData]);
+
 	const handleChange = (e: any) => {
 		setFormData({ ...formData, [e.target.name]: e.target.value });
 	};
 
-	const handleAddress = (e: any) => {
-		setAddress({ ...address, [e.target.name]: e.target.value });
-	};
-
-	const setItem = ({
-		item,
-		qty,
-		price,
-		variantId,
-		variantName,
-	}: {
-		item: any;
-		price: any;
-		qty: number;
-		variantId: string;
-		variantName?: string;
-	}) => {
-		// Create a new array with the updated items
+	const setItem = ({ adjustmentQty, adjustedQty, item }: any) => {
 		const newItems: any[] = items.map((existingItem: any) => {
 			if (existingItem._id === item._id) {
 				return {
 					...existingItem,
-					qty: qty,
-					price: price,
-					variantId: variantId,
-					variantName: variantName,
-					subTotal: price * qty,
+					adjustedQty: adjustedQty,
+					adjustmentQty: adjustmentQty,
 				};
 			}
 			return existingItem;
@@ -112,50 +83,6 @@ const CreatePurchase = ({ params }: any) => {
 
 		setItems(newItems);
 	};
-
-	useEffect(() => {
-		if (!orderFetching && orderData) {
-			setFormData({
-				shippingCost: orderData?.shippingCharge || 0,
-				paidAmount: orderData?.paidAmount || 0,
-				date: orderData?.orderDate
-					? new Date(orderData?.orderDate).toISOString()
-					: new Date().toISOString(),
-				customer: orderData?.customer?._id || '',
-				paymentMethod: orderData?.paymentMethod || 'COD',
-				discount: orderData?.cart?.discount || 0,
-			});
-
-			setAddress({
-				address: orderData?.address?.address || '',
-				name: orderData?.address?.name || '',
-				email: orderData?.address?.email || '',
-				phone: orderData?.address?.phone || '',
-				city: orderData?.address?.city || '',
-				state: orderData?.address?.state || '',
-				street: orderData?.address?.street || '',
-				postalCode: orderData?.address?.postalCode || '',
-				country: orderData?.address?.country || 'Bangladesh',
-			});
-			const newItems: any[] = orderData?.items?.map((existingItem: any) => {
-				const populatedItems: any[] = [
-					...items,
-					{
-						name: existingItem?.name,
-						id: existingItem?._id,
-						_id: existingItem?._id,
-						qty: existingItem?.qty,
-						price: existingItem?.unitPrice,
-						variantId: existingItem?.variantId,
-						variantName: existingItem?.variantName,
-						subTotal: existingItem?.unitPrice * existingItem?.qty,
-					},
-				];
-
-				setItems(populatedItems as any[]);
-			});
-		}
-	}, [orderIsSuccess, orderFetching]);
 
 	const deleteItem = (_id: string) => {
 		setItems((prevItems: any) => prevItems.filter((item: any) => item._id !== _id));
@@ -165,26 +92,14 @@ const CreatePurchase = ({ params }: any) => {
 
 	useCustomToast({
 		...result,
-		successText: 'Invoice Updated successfully',
+		successText: 'Stock Adjustment Updated Successfully',
 	});
 
 	useRedirect({
 		isSuccess: result?.isSuccess,
-		path: `/orders/${result?.data?._id}`,
+		path: `/adjustments`,
 		isLoading: result?.isLoading,
 	});
-
-	useEffect(() => {
-		if (!orderFetching && orderIsSuccess) {
-			setAddress({
-				...address,
-				name: orderData?.address?.name || '',
-				email: orderData?.address?.email || '',
-				phone: orderData?.address?.phone || '',
-				address: orderData?.address?.address || '',
-			});
-		}
-	}, [orderFetching]);
 
 	const handleSubmit = (e: any) => {
 		e.preventDefault();
@@ -200,18 +115,18 @@ const CreatePurchase = ({ params }: any) => {
 			return;
 		}
 
+		const updateBody = {
+			date: formData?.date,
+			reason: formData?.reason,
+			warehouse: formData?.warehouse,
+			items: items,
+		};
+
 		trigger({
-			invalidate: ['orders', 'products'],
-			path: 'orders/frompos',
-			id: params?.id,
-			body: {
-				cart: invoice,
-				address: address,
-				customer: formData?.customer,
-				paymentAmount: formData?.paidAmount,
-				paymentMethod: formData?.paymentMethod,
-				paidAmount: formData?.paidAmount,
-			},
+			invalidate: ['adjustments', 'stocks', 'items'],
+			path: 'adjustments',
+			id: id,
+			body: updateBody,
 		});
 	};
 
@@ -231,7 +146,7 @@ const CreatePurchase = ({ params }: any) => {
 
 			<Tbody>
 				{items?.map((item: any, i: number) => (
-					<PurchaseVariantProduct
+					<PurchaseProduct
 						isMobile={isMobile}
 						key={i}
 						item={item}
@@ -244,18 +159,16 @@ const CreatePurchase = ({ params }: any) => {
 		</Table>
 	);
 
-	if (orderFetching) {
+	if (adjustmentFetching) {
 		return (
 			<div>
 				<CreateNav
 					isLoading={result?.isLoading}
-					title='Edit Order'
-					path='orders'
+					title='Edit Stock Adjustment'
+					path='adjustments'
 				/>
-				<CreateBody
-					justify='flex-start'
-					pt='92px'>
-					Loading
+				<CreateBody justify='flex-start' pt='92px'>
+					Loading...
 				</CreateBody>
 			</div>
 		);
@@ -265,9 +178,8 @@ const CreatePurchase = ({ params }: any) => {
 		<form onSubmit={handleSubmit}>
 			<CreateNav
 				isLoading={result?.isLoading}
-				title='Edit Order'
-				path='orders'
-				// btnText='Update'
+				title='Edit Stock Adjustment'
+				path='adjustments'
 			/>
 			<CreateBody
 				justify='flex-start'
@@ -286,12 +198,6 @@ const CreatePurchase = ({ params }: any) => {
 					</Section>
 
 					<MintTableContainer>{table}</MintTableContainer>
-					<Section>
-						<AddressSection
-							address={address}
-							handleAddress={handleAddress}
-						/>
-					</Section>
 				</Column>
 			</CreateBody>
 		</form>
@@ -306,4 +212,4 @@ const Section = ({ children }: { children: ReactNode }) => (
 	</Grid>
 );
 
-export default CreatePurchase;
+export default EditAdjustment;
