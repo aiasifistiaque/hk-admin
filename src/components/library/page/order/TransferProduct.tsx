@@ -1,11 +1,10 @@
-import { FC, useEffect } from 'react';
-import { useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 
-import { CustomTd as Td, RowContainerBase, Icon, currency } from '../..';
-import { Box, Tr, Td as TD, InputProps } from '@chakra-ui/react';
+import { CustomTd as Td, RowContainerBase, Icon } from '../..';
+import { Box, Tr, Td as TD } from '@chakra-ui/react';
 import InputElement from '../../utils/inputs/input-components/InputElement';
 
-type PurchaseProductProps = {
+type TransferProductProps = {
 	item: any;
 	i: number;
 	setItem: any;
@@ -14,56 +13,47 @@ type PurchaseProductProps = {
 	isMobile?: boolean;
 };
 
-const TransferProduct: FC<PurchaseProductProps> = ({ item, i, setItem, isMobile, deleteItem }) => {
+const TransferProduct: FC<TransferProductProps> = ({ item, i, setItem, isMobile, deleteItem }) => {
 	const [qty, setQty] = useState(1);
+	const [transferredQuantity, setTransferredQuantity] = useState(0);
 
 	useEffect(() => {
 		setQty(item?.qty);
+		setTransferredQuantity(item?.transferredQuantity || 0);
 	}, []);
 
-	const handleReturnQty = (e: any) => {
-		if (e.target.value < 0) {
-			return;
-		}
-		setQty(e.target.value);
-		setItem({ item, qty: e.target.value });
+	const handleQty = (e: any) => {
+		setTransferredQuantity(e.target.value);
+		setItem({
+			transferredQuantity: e.target.value,
+			item: item,
+		});
 	};
-
-	const icon = (
-		<Box
-			cursor='pointer'
-			onClick={() => deleteItem(item?._id)}>
-			<Icon
-				name='delete'
-				color='crimson'
-			/>
-		</Box>
-	);
 
 	if (isMobile)
 		return (
 			<RowContainerBase>
 				<Td heading='#'>{i + 1}</Td>
 				<Td heading='Product Name'>{item?.name}</Td>
+				<Td heading='In Hand (From)'>{item?.qty}</Td>
 
-				<Td heading='Qty'>
+				<Td heading='Transfer Qty'>
 					<InputElement
-						{...inputStyle}
-						value={qty}
-						onChange={handleReturnQty}
+						size='xs'
+						type='number'
+						value={transferredQuantity}
+						onChange={handleQty}
+						w='100px'
 					/>
 				</Td>
 
-				<Td heading='Unit Price'>
-					{currency.code} {item?.price?.toLocaleString()}
+				<Td>
+					<Box
+						cursor='pointer'
+						onClick={() => deleteItem(item?._id)}>
+						<Icon name='delete' />
+					</Box>
 				</Td>
-				<Td
-					isNumeric
-					heading='SubTotal'>
-					{item?.price * qty}
-				</Td>
-
-				<Td>{icon}</Td>
 			</RowContainerBase>
 		);
 	return (
@@ -71,30 +61,27 @@ const TransferProduct: FC<PurchaseProductProps> = ({ item, i, setItem, isMobile,
 			<TD>{i + 1}</TD>
 			<TD>{item?.name}</TD>
 
+			<TD>{item?.qty}</TD>
+
 			<TD>
 				<InputElement
-					{...inputStyle}
-					value={qty}
-					onChange={handleReturnQty}
+					size='xs'
+					type='number'
+					value={transferredQuantity}
+					onChange={handleQty}
+					w='100px'
 				/>
 			</TD>
 
 			<TD>
-				{currency.symbol} {item?.price?.toLocaleString()}
+				<Box
+					cursor='pointer'
+					onClick={() => deleteItem(item?._id)}>
+					<Icon name='delete' />
+				</Box>
 			</TD>
-			<TD isNumeric>
-				{currency.symbol} {(item?.price * qty).toLocaleString()}
-			</TD>
-
-			<TD>{icon}</TD>
 		</Tr>
 	);
-};
-
-const inputStyle: InputProps = {
-	size: 'xs',
-	type: 'number',
-	w: '100px',
 };
 
 export default TransferProduct;
