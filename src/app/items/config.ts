@@ -17,6 +17,7 @@ export const fields = [
 export const tableFields = [
 	'code',
 	'name',
+	'brand',
 	'unit',
 	'buyPrice',
 	'price',
@@ -32,8 +33,9 @@ export const formFields: FormLayout = [
 		sectionTitle: 'Item details',
 		fields: [
 			['name', 'categories'],
-			['status', 'unit'],
-			['barcode', 'sku'],
+			['brand', 'status'],
+			['unit', 'barcode'],
+			['sku'],
 		],
 	},
 

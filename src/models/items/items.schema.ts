@@ -39,6 +39,12 @@ const schema = {
 		type: 'array',
 		displayInTable: true,
 	},
+	brand: {
+		label: 'Brand',
+		type: 'text',
+		displayInTable: true,
+		tableKey: 'brand.name',
+	},
 	unit: {
 		label: 'Unit',
 		type: 'text',
