@@ -23,7 +23,9 @@ const addSupplierModel = createFormFields({
 
 type FormSectionProps = {
 	setItems: any;
-	handleChange: (e: React.ChangeEvent<HTMLInputElement & HTMLSelectElement>) => void;
+	handleChange: (
+		e: React.ChangeEvent<HTMLInputElement & HTMLSelectElement>,
+	) => void;
 	formData: {
 		shippingCost: number;
 		paidAmount: number;
@@ -81,7 +83,7 @@ const FormSection: React.FC<FormSectionProps> = ({
 			return;
 		} else {
 			const newItem = {
-				_id: value?._id,
+				_id: value?.item || value?._id,
 				image: value?.image,
 				name: value?.variantName,
 				price: value?.variantPrice,
@@ -90,104 +92,47 @@ const FormSection: React.FC<FormSectionProps> = ({
 				subTotal: value?.variantPrice,
 				qty: 1,
 				totalStock: value?.quantity,
+				variantId: value?.variant,
 			};
 
-			console.log(newItem);
+			console.log('[FORM] Added item:', {
+				_id: newItem._id,
+				variantId: newItem.variantId,
+				name: newItem.name,
+				fullValue: value,
+			});
 
 			setItems((prevData: any) => [...prevData, newItem]);
 		}
 	};
 
-	const formattedValue = formData.date ? new Date(formData.date).toISOString().split('T')[0] : '';
+	const formattedValue = formData.date
+		? new Date(formData.date).toISOString().split('T')[0]
+		: '';
 
 	return (
 		<>
 			<Row cols='1fr 1fr 1fr 1fr'>
-				<VDataMenu
-					{...formFields.customer}
-					dataModel={addSupplierModel}
-					onChange={handleChange}
-					value={formData.customer}
-				/>
 				<VDataMenu
 					{...formFields.warehouse}
 					// dataModel={addSupplierModel}
 					onChange={handleChange}
 					value={formData.warehouse}
 				/>
+				<VDataMenu
+					{...formFields.customer}
+					dataModel={addSupplierModel}
+					onChange={handleChange}
+					value={formData.customer}
+				/>
 				<VInput
 					{...formFields.date}
 					value={formattedValue}
 					onChange={handleChange}
 				/>
-				<VInput
-					{...formFields.subTotal}
-					value={invoice.subTotal}
-					onChange={handleChange}
-				/>
-			</Row>
-			<Row cols='1fr 1fr 1fr 1fr'>
-				<VInput
-					{...formFields.vat}
-					value={invoice.vat}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.discount}
-					value={formData.discount}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.shippingCost}
-					value={formData.shippingCost}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.paidAmount}
-					value={formData.paidAmount}
-					onChange={handleChange}
-				/>
-			</Row>
-			<Row gridTemplateColumns='1fr 1fr 1fr'>
-				<VInput
-					{...formFields.dueAmount}
-					value={
-						invoice.subTotal +
-						Number(invoice.shipping) +
-						Number(invoice.vat) -
-						Number(invoice.discount)
-					}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.total}
-					value={invoice.total}
-					onChange={handleChange}
-				/>
-				{/* <VSelect
-					{...formFields.paymentMethod}
-					value={formData.paymentMethod}
-					onChange={handleChange}>
-					<option value='cod'>COD</option>
-					<option value='cash'>Cash</option>
-					<option value='card'>Card</option>
-					<option value='cheque'>Cheque</option>
-					<option value='bkash'>bKash</option>
-					<option value='nagad'>Nagad</option>
-					<option value='other'>other</option>
-				</VSelect> */}
-				<VDataMenu
-					{...formFields.paymentMethod}
-					model='assets'
-					value={formData.paymentMethod}
-					unselect={false}
-					onChange={handleChange}
-				/>
-			</Row>
-			<Row gridTemplateColumns='1fr'>
 				{formData?.warehouse ? (
 					<VDataMenu
-						label='Add product'
+						label='Add Product'
 						menuKey='variantName'
 						model={`stocks?warehouse=${formData.warehouse}`}
 						type='object'
@@ -198,12 +143,56 @@ const FormSection: React.FC<FormSectionProps> = ({
 						onChange={handleSelectProduct}
 					/>
 				) : (
-					<Text
-						color='red'
-						fontWeight='600'>
+					<Text color='red' fontWeight='600'>
 						Please select warehouse first
 					</Text>
 				)}
+			</Row>
+			<Row gridTemplateColumns='1fr 1fr 1fr 1fr'>
+				<VDataMenu
+					{...formFields.paymentMethod}
+					model='assets'
+					value={formData.paymentMethod}
+					unselect={false}
+					onChange={handleChange}
+				/>
+				<VInput
+					{...formFields.subTotal}
+					value={invoice.subTotal}
+					onChange={handleChange}
+				/>
+				<VInput
+					{...formFields.shippingCost}
+					value={formData.shippingCost}
+					onChange={handleChange}
+				/>
+				<VInput
+					{...formFields.vat}
+					value={invoice.vat}
+					onChange={handleChange}
+				/>
+			</Row>
+			<Row cols='1fr 1fr 1fr 1fr'>
+				<VInput
+					{...formFields.paidAmount}
+					value={formData.paidAmount}
+					onChange={handleChange}
+				/>
+				<VInput
+					{...formFields.discount}
+					value={formData.discount}
+					onChange={handleChange}
+				/>
+				<VInput
+					{...formFields.dueAmount}
+					value={invoice.total - Number(formData.paidAmount || 0)}
+					onChange={handleChange}
+				/>
+				<VInput
+					{...formFields.total}
+					value={invoice.total}
+					onChange={handleChange}
+				/>
 			</Row>
 		</>
 	);

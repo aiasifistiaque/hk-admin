@@ -8,6 +8,7 @@ import {
 import SingleOrderItem from './SingleOrderItem';
 
 const OrderItems = ({ data }: { data: any }) => {
+	// console.log('order items', data);
 	return (
 		<>
 			<OrderRightSectionContainer>
@@ -19,17 +20,10 @@ const OrderItems = ({ data }: { data: any }) => {
 			</OrderRightSectionContainer>
 			<OrderItemsContainer>
 				{data?.items?.map((item: any, i: number) => (
-					<SingleOrderItem
-						index={i}
-						item={item}
-						key={i}
-					/>
+					<SingleOrderItem index={i} item={item} key={i} />
 				))}
 			</OrderItemsContainer>
-			<Flex
-				flex={1}
-				align='flex-end'
-				w='full'>
+			<Flex flex={1} align='flex-end' w='full'>
 				<OrderPriceDetails
 					total={data?.total}
 					subTotal={data?.subTotal}

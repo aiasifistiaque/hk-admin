@@ -20,6 +20,7 @@ const createTableField = ({ key, field }: { key: string; field: any }): any => {
 		...(field?.copy && { copy: field.copy }),
 		...(field?.tooltip && { tooltip: field.tooltip }),
 		...(field?.colorTheme && { colorTheme: field.colorTheme }),
+		...(field?.highlightWhenPositive && { highlightWhenPositive: field.highlightWhenPositive }),
 	};
 };
 

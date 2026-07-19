@@ -148,7 +148,17 @@ const TableBody: FC<TableDataPropsType> = ({
 				</CustomTd>
 			);
 		case 'number':
-			return <CustomTd {...props}>{children?.toLocaleString()}</CustomTd>;
+			return (
+				<CustomTd
+					{...(item?.highlightWhenPositive &&
+						Number(children || 0) > 0 && {
+							color: colorMode === 'dark' ? '#ff8f89' : '#c53030',
+							fontWeight: '700',
+						})}
+					{...props}>
+					{children?.toLocaleString()}
+				</CustomTd>
+			);
 
 		case 'image-text':
 			return (

@@ -36,11 +36,15 @@ export const getExchangeTotals = ({
 		.filter(item => item.returnQty && item.returnQty > 0)
 		.map(item => {
 			const price = item.unitPrice || item.price || 0;
+			const qty = item.returnQty || 0;
 			return {
 				...item,
-				quantity: item.returnQty,
+				qty,
+				quantity: qty,
 				price: price,
-				total: (item.returnQty || 0) * price,
+				unitPrice: price,
+				total: qty * price,
+				totalPrice: qty * price,
 			};
 		});
 
@@ -48,7 +52,21 @@ export const getExchangeTotals = ({
 	const totalReturnItems = itemsToReturn.reduce((sum, item) => sum + (item.quantity || 0), 0);
 
 	// Calculate exchange items
-	const itemsToExchange = exchangeItems.filter(item => item.quantity && item.quantity > 0);
+	const itemsToExchange = exchangeItems
+		.filter(item => item.quantity && item.quantity > 0)
+		.map(item => {
+			const qty = item.quantity || item.qty || 0;
+			const price = item.unitPrice || item.price || 0;
+			return {
+				...item,
+				qty,
+				quantity: qty,
+				price,
+				unitPrice: price,
+				total: qty * price,
+				totalPrice: qty * price,
+			};
+		});
 	const exchangeTotal = itemsToExchange.reduce(
 		(sum, item) => sum + (item.unitPrice || item.price || 0) * (item.quantity || 0),
 		0,

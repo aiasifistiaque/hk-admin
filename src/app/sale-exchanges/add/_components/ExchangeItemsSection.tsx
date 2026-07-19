@@ -9,19 +9,18 @@ import {
 	Tr,
 	Th,
 	Td,
-	Button,
 	IconButton,
 	NumberInput,
 	NumberInputField,
 	NumberInputStepper,
 	NumberIncrementStepper,
 	NumberDecrementStepper,
-	Badge,
 	Flex,
 	Input,
 	Alert,
 	AlertIcon,
 	Text,
+	useColorModeValue,
 } from '@chakra-ui/react';
 import { Section, useGetAllQuery } from '@/components/library';
 import { exchangeHeadings } from './headings';
@@ -38,13 +37,14 @@ const ExchangeItemsSection = ({
 	onItemsChange,
 	isMobile,
 }: ExchangeItemsSectionProps) => {
+	const focusBorderColor = useColorModeValue('#171717', 'whitesmoke');
 	const [searchTerm, setSearchTerm] = useState('');
 	const [isSearching, setIsSearching] = useState(false);
 
 	const { data: stockData, isFetching } = useGetAllQuery(
 		{
 			path: 'stocks',
-			limit: 20,
+			limit: 100,
 			filters: {
 				search: searchTerm,
 				quantity_gte: 1, // Only show items in stock
@@ -54,7 +54,7 @@ const ExchangeItemsSection = ({
 			skip: !searchTerm || searchTerm.length < 2,
 		},
 	);
-
+	// console.log('sotck data:', stockData);
 	const handleSearch = () => {
 		if (searchTerm.length >= 2) {
 			setIsSearching(true);
@@ -64,27 +64,48 @@ const ExchangeItemsSection = ({
 	const handleAddItem = (stock: any) => {
 		// Check if already added
 		const existingIndex = exchangeItems.findIndex(
-			item => item.product === stock.product?._id && item.variant === stock.variant,
+			item =>
+				item._id === stock._id ||
+				item.stockId === stock._id ||
+				(item.product === (stock.item?._id || stock.item) &&
+					item.variant === stock.variant),
 		);
 
 		if (existingIndex >= 0) {
 			// Increase quantity
 			const updated = [...exchangeItems];
+			const maxQty = updated[existingIndex].stock || stock.quantity || 999;
+			const nextQty = Math.min(
+				(updated[existingIndex].quantity || 0) + 1,
+				maxQty,
+			);
 			updated[existingIndex] = {
 				...updated[existingIndex],
-				quantity: updated[existingIndex].quantity + 1,
+				quantity: nextQty,
+				qty: nextQty,
 			};
 			onItemsChange(updated);
 		} else {
 			// Add new item
+			const unitPrice = Number(stock.variantPrice || stock.price || 0);
+			const unitCost = Number(stock.variantBuyPrice || stock.cost || 0);
 			const newItem = {
-				product: stock.product?._id || stock.product,
-				name: stock.product?.name || stock.name || 'N/A',
+				_id: stock._id,
+				product: stock.item?._id || stock.item,
+				item: stock.item?._id || stock.item,
+				name: stock.variantName || stock.item?.name || stock.name || 'N/A',
+				productName:
+					stock.item?.name || stock.variantName || stock.name || 'N/A',
+				variantName: stock.variantName || stock.name || 'N/A',
 				variant: stock.variant || '',
+				variantShortName: stock.variantShortName || '',
 				stock: stock.quantity || 0,
+				totalStock: stock.quantity || 0,
 				quantity: 1,
-				price: stock.product?.price || stock.price || 0,
-				cost: stock.product?.cost || stock.cost || 0,
+				qty: 1,
+				price: unitPrice,
+				unitPrice,
+				cost: unitCost,
 				stockId: stock._id,
 			};
 			onItemsChange([...exchangeItems, newItem]);
@@ -103,6 +124,7 @@ const ExchangeItemsSection = ({
 		updated[index] = {
 			...updated[index],
 			quantity: qty,
+			qty,
 		};
 		onItemsChange(updated);
 	};
@@ -123,7 +145,12 @@ const ExchangeItemsSection = ({
 						}}
 						onKeyPress={e => e.key === 'Enter' && handleSearch()}
 						bg='white'
-						_dark={{ bg: 'gray.800' }}
+						focusBorderColor={focusBorderColor}
+						_focusVisible={{
+							borderColor: focusBorderColor,
+							boxShadow: `0 0 0 1px ${focusBorderColor}`,
+						}}
+						_dark={{ bg: 'sidebar.dark' }}
 					/>
 					<IconButton
 						aria-label='Search'
@@ -143,12 +170,14 @@ const ExchangeItemsSection = ({
 						maxH='200px'
 						overflowY='auto'
 						bg='white'
-						_dark={{ bg: 'gray.800' }}>
+						_dark={{ bg: 'gray.800' }}
+					>
 						{isFetching && <Text>Searching...</Text>}
-						{!isFetching && (!stockData?.data || stockData.data.length === 0) && (
-							<Text color='gray.500'>No products found</Text>
-						)}
-						{stockData?.data?.map((stock: any) => (
+						{!isFetching &&
+							(!stockData?.doc || stockData?.doc?.length === 0) && (
+								<Text color='gray.500'>No products found</Text>
+							)}
+						{stockData?.doc?.map((stock: any) => (
 							<Flex
 								key={stock._id}
 								justify='space-between'
@@ -157,15 +186,16 @@ const ExchangeItemsSection = ({
 								borderBottomWidth={1}
 								_last={{ borderBottomWidth: 0 }}
 								_hover={{ bg: 'gray.50' }}
-								cursor='pointer'>
+								cursor='pointer'
+							>
 								<Box>
-									<Text fontWeight='bold'>{stock.product?.name || stock.name}</Text>
-									<Text
-										fontSize='sm'
-										color='gray.500'>
-										{stock.variant && `Variant: ${stock.variant} | `}
-										In Stock: {stock.quantity} | Price: ৳
-										{Number(stock.product?.price || stock.price || 0).toLocaleString()}
+									<Text fontWeight='bold'>{stock?.variantName}</Text>
+									<Text fontSize='xs' color='gray.600'>
+										{stock?.variant && `Variant: ${stock?.variantShortName} | `}
+										In Stock: {stock?.quantity} | Price: ৳
+										{Number(
+											stock?.variantPrice || stock?.price || 0,
+										).toLocaleString()}
 									</Text>
 								</Box>
 								<IconButton
@@ -182,10 +212,13 @@ const ExchangeItemsSection = ({
 			</Box>
 
 			{/* Selected Exchange Items Table */}
-			{exchangeItems.length === 0 ? (
+			{exchangeItems?.length === 0 ? (
 				<Alert
+					bg='white'
+					_dark={{ bg: 'gray.800' }}
 					status='info'
-					borderRadius='md'>
+					borderRadius='md'
+				>
 					<AlertIcon />
 					No items added for exchange. Search and add items above.
 				</Alert>
@@ -195,35 +228,31 @@ const ExchangeItemsSection = ({
 					w='full'
 					bg='white'
 					_dark={{ bg: 'gray.800' }}
-					borderRadius='md'>
-					<Table
-						variant='simple'
-						size={isMobile ? 'sm' : 'md'}>
+					borderRadius='md'
+				>
+					<Table variant='simple' size={isMobile ? 'sm' : 'md'}>
 						<Thead>
 							<Tr>
-								{exchangeHeadings.map(h => (
-									<Th
-										key={h.key}
-										w={h.w}>
-										{h.label}
+								{exchangeHeadings?.map(h => (
+									<Th key={h?.key} w={h.w}>
+										{h?.label}
 									</Th>
 								))}
 							</Tr>
 						</Thead>
 						<Tbody>
-							{exchangeItems.map((item, index) => (
-								<Tr
-									key={index}
-									bg='green.50'
-									_dark={{ bg: 'green.900' }}>
+							{exchangeItems?.map((item, index) => (
+								<Tr key={index} bg='white' _dark={{ bg: 'gray.800' }}>
 									<Td>
-										<Text fontWeight='bold'>{item.name}</Text>
+										<Text fontWeight='bold'>
+											{item?.productName ||
+												item?.variantName ||
+												item?.name ||
+												'N/A'}
+										</Text>
 									</Td>
 									<Td>
-										<Badge colorScheme='blue'>{item.variant || 'N/A'}</Badge>
-									</Td>
-									<Td>
-										<Text>{item.stock}</Text>
+										<Text>{item?.stock}</Text>
 									</Td>
 									<Td>
 										<NumberInput
@@ -234,7 +263,8 @@ const ExchangeItemsSection = ({
 											onChange={(_, val) => handleQtyChange(index, val)}
 											w='80px'
 											bg='white'
-											_dark={{ bg: 'gray.700' }}>
+											_dark={{ bg: 'gray.700' }}
+										>
 											<NumberInputField />
 											<NumberInputStepper>
 												<NumberIncrementStepper />
@@ -243,11 +273,20 @@ const ExchangeItemsSection = ({
 										</NumberInput>
 									</Td>
 									<Td isNumeric>
-										<Text>৳{Number(item.price || 0).toLocaleString()}</Text>
+										<Text>
+											৳
+											{Number(
+												item.unitPrice || item.price || 0,
+											).toLocaleString()}
+										</Text>
 									</Td>
 									<Td isNumeric>
 										<Text fontWeight='bold'>
-											৳{((item.quantity || 0) * (item.price || 0)).toLocaleString()}
+											৳
+											{(
+												(item.quantity || 0) *
+												(item.unitPrice || item.price || 0)
+											).toLocaleString()}
 										</Text>
 									</Td>
 									<Td>

@@ -74,6 +74,12 @@ const sidebar: SidebarItemType[] = [
 		path: 'purchased-themes',
 	},
 	{
+		title: 'Retrun customer item',
+		href: '/product-return',
+		icon: 'order',
+		path: 'product-return',
+	},
+	{
 		title: 'Leads',
 		href: '/leads',
 		icon: 'customer',

@@ -16,17 +16,25 @@ import {
 	HStack,
 	VStack,
 	Badge,
+	useColorModeValue,
 } from '@chakra-ui/react';
-import { Column, Section, Icon, useGetQuery } from '@/components/library';
+import { Column, Section, useGetQuery } from '@/components/library';
 
 type InvoiceLookupProps = {
 	onSaleFound: (sale: any) => void;
 	isDisabled?: boolean;
 };
 
-const InvoiceLookup: React.FC<InvoiceLookupProps> = ({ onSaleFound, isDisabled }) => {
+const InvoiceLookup: React.FC<InvoiceLookupProps> = ({
+	onSaleFound,
+	isDisabled,
+}) => {
 	const [invoiceNumber, setInvoiceNumber] = useState('');
 	const [searchTrigger, setSearchTrigger] = useState('');
+	const focusBorderColor = useColorModeValue('#171717', 'whitesmoke');
+	const searchButtonBg = useColorModeValue('#171717', 'whitesmoke');
+	const searchButtonColor = useColorModeValue('white', '#171717');
+	const searchButtonHoverBg = useColorModeValue('black', 'gray.200');
 
 	const { data, isFetching, isError, error } = useGetQuery(
 		{ path: `sales/invoice/${searchTrigger}` },
@@ -61,7 +69,8 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({ onSaleFound, isDisabled }
 						fontSize='sm'
 						mb={2}
 						color='gray.600'
-						_dark={{ color: 'gray.400' }}>
+						_dark={{ color: 'gray.400' }}
+					>
 						Enter the invoice number to process return
 					</Text>
 					<InputGroup size='md'>
@@ -72,6 +81,11 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({ onSaleFound, isDisabled }
 							onKeyPress={handleKeyPress}
 							isDisabled={isDisabled || isFetching}
 							bg='white'
+							focusBorderColor={focusBorderColor}
+							_focusVisible={{
+								borderColor: focusBorderColor,
+								boxShadow: `0 0 0 1px ${focusBorderColor}`,
+							}}
 							_dark={{ bg: 'sidebar.dark' }}
 						/>
 						<InputRightElement width='4.5rem'>
@@ -81,7 +95,14 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({ onSaleFound, isDisabled }
 								onClick={handleSearch}
 								isLoading={isFetching}
 								isDisabled={!invoiceNumber.trim() || isDisabled}
-								colorScheme='brand'>
+								bg={searchButtonBg}
+								color={searchButtonColor}
+								_hover={{ bg: searchButtonHoverBg }}
+								_active={{ bg: searchButtonHoverBg }}
+								_focusVisible={{
+									boxShadow: `0 0 0 2px ${focusBorderColor}`,
+								}}
+							>
 								Search
 							</Button>
 						</InputRightElement>
@@ -89,90 +110,78 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({ onSaleFound, isDisabled }
 				</Box>
 
 				{isFetching && (
-					<HStack
-						justify='center'
-						py={4}>
+					<HStack justify='center' py={4}>
 						<Spinner size='sm' />
 						<Text>Searching for invoice...</Text>
 					</HStack>
 				)}
 
 				{isError && (
-					<Alert
-						status='error'
-						borderRadius='md'>
+					<Alert status='error' borderRadius='md'>
 						<AlertIcon />
-						{(error as any)?.data?.message || 'Sale not found. Please check the invoice number.'}
+						{(error as any)?.data?.message ||
+							'Sale not found. Please check the invoice number.'}
 					</Alert>
 				)}
 
 				{data?.data && !isFetching && (
-					<Card
-						variant='outline'
-						borderColor='brand.500'>
+					<Card variant='outline' borderColor='brand.500'>
 						<CardBody>
-							<VStack
-								align='stretch'
-								spacing={3}>
+							<VStack align='stretch' spacing={3}>
 								<HStack justify='space-between'>
 									<Text fontWeight='bold'>Invoice #{data.data.invoice}</Text>
-									<Badge colorScheme={data.data.status === 'pending' ? 'yellow' : 'green'}>
+									<Badge
+										colorScheme={
+											data.data.status === 'pending' ? 'yellow' : 'green'
+										}
+									>
 										{data.data.status}
 									</Badge>
 								</HStack>
 
 								<HStack justify='space-between'>
-									<Text
-										fontSize='sm'
-										color='gray.600'>
+									<Text fontSize='sm' color='gray.600'>
 										Customer:
 									</Text>
 									<Text fontSize='sm'>
-										{data.data.customer?.name || 'Guest'} ({data.data.phone || 'N/A'})
+										{data.data.customer?.name || 'Guest'} (
+										{data.data.phone || 'N/A'})
 									</Text>
 								</HStack>
 
 								<HStack justify='space-between'>
-									<Text
-										fontSize='sm'
-										color='gray.600'>
+									<Text fontSize='sm' color='gray.600'>
 										Date:
 									</Text>
-									<Text fontSize='sm'>{new Date(data.data.orderDate).toLocaleDateString()}</Text>
+									<Text fontSize='sm'>
+										{new Date(data.data.orderDate).toLocaleDateString()}
+									</Text>
 								</HStack>
 
 								<HStack justify='space-between'>
-									<Text
-										fontSize='sm'
-										color='gray.600'>
+									<Text fontSize='sm' color='gray.600'>
 										Total Items:
 									</Text>
-									<Text fontSize='sm'>{data.data.items?.length || 0} items</Text>
+									<Text fontSize='sm'>
+										{data.data.items?.length || 0} items
+									</Text>
 								</HStack>
 
 								<HStack justify='space-between'>
-									<Text
-										fontSize='sm'
-										color='gray.600'>
+									<Text fontSize='sm' color='gray.600'>
 										Total Amount:
 									</Text>
-									<Text
-										fontSize='sm'
-										fontWeight='bold'>
+									<Text fontSize='sm' fontWeight='bold'>
 										৳{data.data.total?.toLocaleString()}
 									</Text>
 								</HStack>
 
 								{data.data.returnAmount > 0 && (
 									<HStack justify='space-between'>
-										<Text
-											fontSize='sm'
-											color='orange.600'>
+										<Text fontSize='sm' color='orange.600'>
 											Previous Returns:
 										</Text>
-										<Text
-											fontSize='sm'
-											color='orange.600'>
+										<Text fontSize='sm' color='orange.600'>
 											৳{data.data.returnAmount?.toLocaleString()}
 										</Text>
 									</HStack>
@@ -182,7 +191,8 @@ const InvoiceLookup: React.FC<InvoiceLookupProps> = ({ onSaleFound, isDisabled }
 									colorScheme='brand'
 									onClick={handleSelectSale}
 									isDisabled={isDisabled}
-									mt={2}>
+									mt={2}
+								>
 									Select This Invoice
 								</Button>
 							</VStack>

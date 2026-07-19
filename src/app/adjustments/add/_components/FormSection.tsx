@@ -61,7 +61,7 @@ const FormSection: React.FC<FormSectionProps> = ({
 		} else {
 			const newItem = {
 				_id: value?._id,
-				name: value?.item?.name,
+				name: value?.variantName || value?.item?.name,
 				qty: value?.quantity,
 				adjustmentQty: 0,
 				adjustedQty: 0,
@@ -101,7 +101,7 @@ const FormSection: React.FC<FormSectionProps> = ({
 					label='Select item'
 					model={`stocks?warehouse=${formData.warehouse}`}
 					type='object'
-					menuKey='item.name'
+					menuKey='variantName'
 					value={''}
 					unselect={false}
 					onChange={handleSelectProduct}

@@ -16,6 +16,7 @@ import { clearFilters, useGetFiltersQuery } from '../store';
 import { hasActiveFilters } from '../functions';
 
 type FilterItemType = {
+	name?: any;
 	field: any;
 	label: any;
 	title: any;
@@ -35,10 +36,11 @@ const DynamicFilters = ({ path }: { path: any }) => {
 		<FilterSectionContainer>
 			{data?.map((item: FilterItemType, i: number) => {
 				const commonProps = {
-					field: item?.field,
+					field: item?.field || item?.name,
 					label: item?.label,
 					title: item?.title,
 				};
+				if (!commonProps.field) return null;
 				if (item.type === 'boolean') {
 					return (
 						<BooleanFilter

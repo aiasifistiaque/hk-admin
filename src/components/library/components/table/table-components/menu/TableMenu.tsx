@@ -15,7 +15,10 @@ import {
 	ViewServerModal,
 	useGetConfigQuery,
 } from '../../../..';
-import Link from 'next/link';
+import CustomerRefundModal from './CustomerRefundModal';
+import PrintInvoiceMenuItem from './PrintInvoiceMenuItem';
+import { GiReturnArrow } from 'react-icons/gi';
+import { TbArrowsExchange } from 'react-icons/tb';
 
 type TableMenuProps = {
 	data: any;
@@ -54,6 +57,7 @@ const TableMenu: FC<TableMenuProps> = ({
 					};
 
 					if (item?.renderCondition && !item?.renderCondition(doc)) return null;
+					if (item?.hideWhenTruthy && doc?.[item.hideWhenTruthy]) return null;
 
 					if (item?.condition) {
 						const docValue = doc[item?.condition?.key];
@@ -72,28 +76,43 @@ const TableMenu: FC<TableMenuProps> = ({
 
 					switch (item.type) {
 						case 'custom-redirect':
-							let finalHref = '#';
-							if (typeof item?.href === 'function') {
-								finalHref = item.href(doc);
-							} else if (typeof item?.href === 'string') {
-								finalHref = item.href;
-								if (item?.hrefKey && item?.hrefParam) {
-									const paramValue = doc[item.hrefKey];
-									finalHref += `?${item.hrefParam}=${paramValue}`;
-								}
+							let customHref = '#';
+
+							if (item?.hrefPattern && item?.hrefKey) {
+								const value = doc[item.hrefKey];
+								customHref = item.hrefPattern.replace('{id}', value);
+							} else if (item?.href && item?.hrefKey) {
+								const value = doc[item.hrefKey];
+								customHref = `${item.href}/${value}`;
+							} else if (item?.href) {
+								customHref = item.href;
 							}
 							return (
 								<MenuItem
-									href={finalHref}
-									key={i}>
+									href={customHref}
+									key={i}
+									icon={item?.icon || 'arrow-angle'}
+								>
 									{item?.title}
 								</MenuItem>
 							);
+						// return (
+						// 	<MenuItem href={customHref} key={i}>
+						// 		{item?.icon === 'exchange' ? (
+						// 			<TbArrowsExchange />
+						// 		) : (
+						// 			<GiReturnArrow />
+						// 		)}
+						// 		{item?.title}
+						// 	</MenuItem>
+						// );
 						case 'redirect':
 							return (
 								<MenuItem
 									href={item?.href || '#'}
-									key={i}>
+									key={i}
+									icon={item?.icon || 'arrow-angle'}
+								>
 									{item?.title}
 								</MenuItem>
 							);
@@ -102,15 +121,15 @@ const TableMenu: FC<TableMenuProps> = ({
 							return (
 								<MenuItem
 									href={`${item?.href}/${id}` || '#'}
-									key={i}>
+									key={i}
+									icon={item?.icon || 'arrow-angle'}
+								>
 									{item?.title}
 								</MenuItem>
 							);
 						case 'edit':
 							return (
-								<MenuItem
-									key={i}
-									href={`/${path}/edit/${id}`}>
+								<MenuItem key={i} href={`/${path}/edit/${id}`}>
 									{item?.title}
 								</MenuItem>
 							);
@@ -123,7 +142,8 @@ const TableMenu: FC<TableMenuProps> = ({
 									doc={doc}
 									invalidate={item?.invalidate}
 									id={item?.id ? item?.id(doc) : id}
-									title={item?.title}>
+									title={item?.title}
+								>
 									<MenuItem>{item?.title}</MenuItem>
 								</CreateModal>
 							);
@@ -137,7 +157,8 @@ const TableMenu: FC<TableMenuProps> = ({
 									title='Edit'
 									type='update'
 									layout={item?.layout}
-									item={item}>
+									item={item}
+								>
 									{item?.title}
 								</CreateModal>
 							);
@@ -162,7 +183,8 @@ const TableMenu: FC<TableMenuProps> = ({
 								<MenuItem
 									icon='arrow-angle'
 									key={i}
-									href={`/${path}/${id}`}>
+									href={`/${item?.path || path}/${id}`}
+								>
 									{item?.title}
 								</MenuItem>
 							);
@@ -171,7 +193,8 @@ const TableMenu: FC<TableMenuProps> = ({
 								<MenuItem
 									icon='arrow-angle'
 									key={i}
-									href={`/view/${path}/${id}`}>
+									href={`/view/${path}/${id}`}
+								>
 									{item?.title}
 								</MenuItem>
 							);
@@ -232,12 +255,7 @@ const TableMenu: FC<TableMenuProps> = ({
 								/>
 							);
 						case 'duplicate':
-							return (
-								<DuplicateModal
-									{...commonProps}
-									title={item?.title}
-								/>
-							);
+							return <DuplicateModal {...commonProps} title={item?.title} />;
 						case 'view-modal':
 							return (
 								<ViewItemModal
@@ -249,12 +267,7 @@ const TableMenu: FC<TableMenuProps> = ({
 							);
 
 						case 'view-server-modal':
-							return (
-								<ViewServerModal
-									{...commonProps}
-									title={item?.title}
-								/>
-							);
+							return <ViewServerModal {...commonProps} title={item?.title} />;
 
 						case 'custom':
 							return (
@@ -265,12 +278,28 @@ const TableMenu: FC<TableMenuProps> = ({
 									doc={doc}
 								/>
 							);
+						case 'customer-refund':
+							return (
+								<CustomerRefundModal
+									key={i}
+									title={item?.title}
+									doc={doc}
+									icon={item?.icon}
+									path={path}
+								/>
+							);
 						case 'custom-modal':
 							return (
-								<item.modal
-									{...commonProps}
-									data={doc}
+								<item.modal {...commonProps} data={doc} title={item?.title} />
+							);
+						case 'print-invoice':
+							return (
+								<PrintInvoiceMenuItem
+									key={i}
+									id={id}
+									path={item?.path || path}
 									title={item?.title}
+									index={i}
 								/>
 							);
 						default:
