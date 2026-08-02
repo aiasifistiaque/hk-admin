@@ -142,6 +142,7 @@ const FormInput: FC<FormInputProps> = ({
 			);
 
 		case 'image-array':
+		case 'images':
 			return (
 				<VImageArray
 					folder={item?.folder}

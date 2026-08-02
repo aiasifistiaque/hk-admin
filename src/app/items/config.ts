@@ -6,6 +6,7 @@ import { FormLayout } from '@/components/library';
 export const fields = [
 	'code',
 	'image',
+	'images',
 	'name',
 	'address',
 	'phone',
@@ -54,10 +55,10 @@ export const formFields: FormLayout = [
 	},
 	{
 		sectionTitle: 'Item Description',
-		fields: ['description'],
+		fields: ['description', 'details', 'brandContent', 'shipping', 'returnsContent'],
 	},
 	{
 		sectionTitle: 'Item Image',
-		fields: ['image'],
+		fields: ['image', 'images'],
 	},
 ];
