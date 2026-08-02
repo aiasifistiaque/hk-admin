@@ -18,6 +18,11 @@ const schema = {
 		type: 'string',
 		displayInTable: false,
 	},
+	images: {
+		label: 'Item Images',
+		type: 'array',
+		displayInTable: false,
+	},
 	barcode: {
 		label: 'Barcode',
 		type: 'string',
@@ -55,6 +60,26 @@ const schema = {
 		label: 'Description',
 		type: 'string',
 		displayInTable: true,
+	},
+	details: {
+		label: 'Details',
+		type: 'editor',
+		displayInTable: false,
+	},
+	brandContent: {
+		label: 'Brand Content',
+		type: 'editor',
+		displayInTable: false,
+	},
+	returnsContent: {
+		label: 'Returns Content',
+		type: 'editor',
+		displayInTable: false,
+	},
+	shipping: {
+		label: 'Shipping Info',
+		type: 'custom-section-array',
+		displayInTable: false,
 	},
 	buyPrice: {
 		label: 'Buy Price',
