@@ -7,6 +7,7 @@ export const fields = [
 	'code',
 	'image',
 	'images',
+	'pdf',
 	'name',
 	'address',
 	'phone',
@@ -60,5 +61,9 @@ export const formFields: FormLayout = [
 	{
 		sectionTitle: 'Item Image',
 		fields: ['image', 'images'],
+	},
+	{
+		sectionTitle: 'Size Guide',
+		fields: ['pdf'],
 	},
 ];

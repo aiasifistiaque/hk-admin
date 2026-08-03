@@ -53,6 +53,13 @@ const FormMain: FC<FormMainType> = ({
 		switch (type) {
 			case 'image':
 				return (e: any) => handleImage({ e, dataKey: key || 'image', ...params });
+			case 'file':
+				return (e: any) =>
+					handleImage({
+						e: typeof e === 'object' && e?.target ? e.target.value : e,
+						dataKey: key || 'file',
+						...params,
+					});
 			case 'icon':
 				return (e: any) => handleImage({ e, dataKey: key || 'icon', ...params });
 			case 'switch':

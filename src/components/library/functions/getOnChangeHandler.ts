@@ -20,6 +20,13 @@ const getOnChangeHandler = ({ type, key, formData, setFormData, setChangedData }
 	switch (type) {
 		case 'image':
 			return (e: any) => handleImage({ e, dataKey: key || 'image', ...params });
+		case 'file':
+			return (e: any) =>
+				handleImage({
+					e: typeof e === 'object' && e?.target ? e.target.value : e,
+					dataKey: key || 'file',
+					...params,
+				});
 		case 'switch':
 		case 'image-array':
 			return (e: any, type?: string) =>

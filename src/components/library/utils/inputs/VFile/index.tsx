@@ -30,47 +30,45 @@ const VFile: FC<InputContainerProps> = ({
 		}
 	};
 
-	const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const file = event.target.files?.[0];
-		if (file) {
-			setFile(file);
+	const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+		const selectedFile = event.target.files?.[0];
+		if (selectedFile) {
+			setFile(selectedFile);
 			// Create a new FormData object
 			const formData = new FormData();
 
 			// Append the file to the FormData object
-			formData.append('file', file);
+			formData.append('file', selectedFile);
 			formData.append('folder', 'products');
 
-			// Trigger the mutation with the FormData object
-			trigger(formData);
+			try {
+				const res = await trigger(formData).unwrap();
+				const uploadedUrl = res?.data?.url || res?.file?.Location || res?.url;
+				if (uploadedUrl && props.onChange) {
+					props.onChange(uploadedUrl);
+				}
+			} catch (err) {
+				console.error('Upload error:', err);
+			}
 		}
 	};
 
 	const onRemoveFile = () => {
-		if (value && props.onChange) {
-			const event = {
-				target: {
-					name: props?.name,
-					value: null,
-				},
-			} as any;
-			props.onChange(event); // Call onChange with the synthetic event
+		if (props.onChange) {
+			props.onChange('');
 		}
 	};
 
 	useEffect(() => {
-		if (!result?.isLoading && result?.isSuccess) {
+		if (!result?.isLoading && result?.isSuccess && result?.data) {
 			if (props.onChange) {
-				const event = {
-					target: {
-						name: props?.name,
-						value: result?.data?.data?.url,
-					},
-				} as any;
-				props.onChange(event); // Call onChange with the synthetic event
+				const uploadedUrl = result?.data?.data?.url || result?.data?.file?.Location || result?.data?.url;
+				if (uploadedUrl) {
+					props.onChange(uploadedUrl);
+				}
 			}
 		}
-	}, [result?.isLoading]);
+	}, [result?.isLoading, result?.isSuccess, result?.data]);
 
 	return (
 		<FormControl
@@ -112,6 +110,7 @@ const VFile: FC<InputContainerProps> = ({
 				ref={ref}
 				{...inputCss}
 				type='file'
+				accept='application/pdf,.pdf'
 				placeholder={placeholder ? placeholder : label}
 				onChange={handleFileChange}
 			/>
