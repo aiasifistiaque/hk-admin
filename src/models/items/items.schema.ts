@@ -23,6 +23,11 @@ const schema = {
 		type: 'array',
 		displayInTable: false,
 	},
+	pdf: {
+		label: 'Size Guide (PDF URL)',
+		type: 'string',
+		displayInTable: false,
+	},
 	barcode: {
 		label: 'Barcode',
 		type: 'string',
