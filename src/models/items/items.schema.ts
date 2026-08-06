@@ -24,8 +24,8 @@ const schema = {
 		displayInTable: false,
 	},
 	pdf: {
-		label: 'Size Guide (PDF URL)',
-		type: 'string',
+		label: 'Size Guide (PDF)',
+		type: 'file',
 		displayInTable: false,
 	},
 	barcode: {
