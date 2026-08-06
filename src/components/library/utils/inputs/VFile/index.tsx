@@ -45,7 +45,13 @@ const VFile: FC<InputContainerProps> = ({
 				const res = await trigger(formData).unwrap();
 				const uploadedUrl = res?.data?.url || res?.file?.Location || res?.url;
 				if (uploadedUrl && props.onChange) {
-					props.onChange(uploadedUrl);
+					const syntheticEvent = {
+						target: {
+							name: props?.name,
+							value: uploadedUrl,
+						},
+					} as any;
+					props.onChange(syntheticEvent);
 				}
 			} catch (err) {
 				console.error('Upload error:', err);
@@ -55,7 +61,13 @@ const VFile: FC<InputContainerProps> = ({
 
 	const onRemoveFile = () => {
 		if (props.onChange) {
-			props.onChange('');
+			const syntheticEvent = {
+				target: {
+					name: props?.name,
+					value: '',
+				},
+			} as any;
+			props.onChange(syntheticEvent);
 		}
 	};
 
@@ -64,7 +76,13 @@ const VFile: FC<InputContainerProps> = ({
 			if (props.onChange) {
 				const uploadedUrl = result?.data?.data?.url || result?.data?.file?.Location || result?.data?.url;
 				if (uploadedUrl) {
-					props.onChange(uploadedUrl);
+					const syntheticEvent = {
+						target: {
+							name: props?.name,
+							value: uploadedUrl,
+						},
+					} as any;
+					props.onChange(syntheticEvent);
 				}
 			}
 		}
