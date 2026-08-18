@@ -67,7 +67,7 @@ const VDataMenu: FC<any> = ({
 		onClose();
 	};
 
-	const [title, setTitle] = useState<string>(`Select ${label}`);
+	const [title, setTitle] = useState<string>(placeholder || `Select ${label || model || 'option'}`);
 	const [search, setSearch] = useState<string>('');
 
 	const { data, isFetching, isError, error, isSuccess } = useGetAllQuery(
@@ -181,7 +181,7 @@ const VDataMenu: FC<any> = ({
 							w='full'
 						>
 							<DataMenuButton value={value} isActive={isOpen}>
-								{value ? getNameById(value, menuKey) : `Select ${label}`}
+								{value ? getNameById(value, menuKey) : placeholder || title || `Select ${label || model || 'option'}`}
 							</DataMenuButton>
 							<Input
 								ref={inputRef}
