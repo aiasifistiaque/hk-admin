@@ -110,6 +110,9 @@ const VDataMenu: FC<VDataMenuProps> = ({
 		}
 	}, [isOpen, onOpen, onClose]);
 
+	const canAddItem = item?.addItem || item?.schema?.addItem;
+	const targetModel = model || item?.model || item?.schema?.model;
+
 	return (
 		<Flex w='full'>
 			{dataModel && (
@@ -120,16 +123,16 @@ const VDataMenu: FC<VDataMenuProps> = ({
 						<Button
 							display='none'
 							ref={btnRef}>
-							Add new {model}
+							Add new {targetModel}
 						</Button>
 					}
 					type='post'
 				/>
 			)}
-			{item?.addItem && (
+			{canAddItem && (
 				<CreateServerModal
 					onNewItemAdd={(item: any) => handleChange(item)}
-					path={model}
+					path={targetModel}
 					trigger={
 						<Button
 							display='none'
@@ -183,7 +186,7 @@ const VDataMenu: FC<VDataMenuProps> = ({
 							/>
 						</>
 					)}
-					{item?.addItem && (
+					{canAddItem && (
 						<>
 							<MenuItem
 								fontWeight='700'

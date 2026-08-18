@@ -140,6 +140,10 @@ const VDataMenu: FC<any> = ({
 		</ItemOfDataMenu>
 	));
 	// console.log('rendered menu items', data?.doc);
+
+	const canAddItem = item?.addItem || item?.schema?.addItem;
+	const targetModel = model || item?.model || item?.schema?.model;
+
 	return (
 		<Flex w='full'>
 			{/* <JsonView data={item} /> */}
@@ -149,17 +153,17 @@ const VDataMenu: FC<any> = ({
 					path={model}
 					trigger={
 						<Button display='none' ref={btnRef}>
-							Add new {model}
+							Add new {targetModel}
 						</Button>
 					}
 					type='post'
 					onSuccess={(item: any) => handleChange(item)}
 				/>
 			)}
-			{item?.addItem && (
+			{canAddItem && (
 				<CreateServerModal
 					onNewItemAdd={(item: any) => handleChange(item)}
-					path={model}
+					path={targetModel}
 					trigger={
 						<Button display='none' ref={addItemRef}>
 							Add New Item
@@ -207,7 +211,7 @@ const VDataMenu: FC<any> = ({
 									<MenuDivider mt={1} mb={0} />
 								</>
 							)}
-							{item?.addItem && (
+							{canAddItem && (
 								<>
 									<MenuItem
 										fontWeight='700'

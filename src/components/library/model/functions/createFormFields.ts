@@ -68,6 +68,10 @@ const createFormFields = ({ schema, layout, type = 'post' }: CreateType): any[] 
 							...(fieldConfig.labelKey && { labelKey: fieldConfig.labelKey }),
 							...(fieldConfig.valKey && { valKey: fieldConfig.valKey }),
 							...(fieldConfig.sortBy && { sortBy: fieldConfig.sortBy }),
+							...(fieldConfig.addItem && { addItem: fieldConfig.addItem }),
+							...(fieldConfig.schema && { schema: fieldConfig.schema }),
+							...(fieldConfig.filter && { filter: fieldConfig.filter }),
+							...(fieldConfig.sorting && { sorting: fieldConfig.sorting }),
 						});
 					}
 				});
@@ -107,6 +111,10 @@ const createFormFields = ({ schema, layout, type = 'post' }: CreateType): any[] 
 						...(fieldConfig.labelKey && { labelKey: fieldConfig.labelKey }),
 						...(fieldConfig.valKey && { valKey: fieldConfig.valKey }),
 						...(fieldConfig.sortBy && { sortBy: fieldConfig.sortBy }),
+						...(fieldConfig.addItem && { addItem: fieldConfig.addItem }),
+						...(fieldConfig.schema && { schema: fieldConfig.schema }),
+						...(fieldConfig.filter && { filter: fieldConfig.filter }),
+						...(fieldConfig.sorting && { sorting: fieldConfig.sorting }),
 
 						endOfSection: lastElement,
 					});

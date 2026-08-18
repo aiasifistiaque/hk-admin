@@ -51,7 +51,9 @@ const schema = {
 	},
 	brand: {
 		label: 'Brand',
-		type: 'text',
+		type: 'data-menu',
+		model: 'brands',
+		addItem: true,
 		displayInTable: true,
 		tableKey: 'brand.name',
 	},
