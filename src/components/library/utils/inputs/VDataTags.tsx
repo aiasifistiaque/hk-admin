@@ -16,6 +16,7 @@ import {
 
 import { useGetDataTagsQuery } from '../../';
 import { Label, SelectContainer, HelperText, Icon, JsonView } from '../..';
+import VDataMenu from './VDataMenu';
 
 type InputContainerProps = InputProps &
 	SelectProps & {
@@ -114,20 +115,17 @@ const VDataTags: React.FC<InputContainerProps> = ({
 					<Flex
 						align='center'
 						gap={2}>
-						<SelectContainer
-							value={tag}
-							onChange={handleChange}>
-							<option value=''>Select {model}</option>
-							{data &&
-								data?.doc?.map((ite: any, i: number) => (
-									<option
-										disabled={value?.includes(ite[valKey])}
-										key={i}
-										value={ite[valKey]}>
-										{ite[labelKey]}
-									</option>
-								))}
-						</SelectContainer>
+						<Flex flex={1}>
+							<VDataMenu
+								{...props}
+								model={model}
+								item={item}
+								value={tag}
+								onChange={handleChange}
+								placeholder={`Select ${label || model}`}
+								label={undefined}
+							/>
+						</Flex>
 
 						<IconButton
 							onClick={addTag}

@@ -40,6 +40,16 @@ const tags = [
 	'customers',
 	'route',
 	'orders',
+	'categories',
+	'products',
+	'brands',
+	'categories',
+	'coupons',
+	'collections',
+	'units',
+	'taxes',
+	'taxes?isActive',
+	'files/get/distinct/folder',
 ];
 
 export const mainApi = createApi({
