@@ -28,6 +28,7 @@ type UploadModalProps = {
 	handleImage: any;
 	type?: 'add' | 'edit' | 'delete';
 	multiple?: boolean;
+	size?: string;
 	handleDelete?: any;
 	title?: string;
 	fileType?: any;
@@ -40,6 +41,7 @@ const tabs = ['All Photos', 'Browse by folder', 'Upload', 'Web Address (URL)'];
 const UploadModal: FC<UploadModalProps> = ({
 	album,
 	multiple,
+	size,
 	trigger,
 	handleImage,
 	folder,
@@ -69,7 +71,7 @@ const UploadModal: FC<UploadModalProps> = ({
 	const buttonTypes = {
 		add: (
 			<AddImageButton
-				size='200px'
+				size={size || '200px'}
 				title={title || 'Add Image'}
 			/>
 		),
