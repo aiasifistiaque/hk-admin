@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Column, DetailItem } from '@/components/library';
-import { Grid } from '@chakra-ui/react';
+import { Grid, Text } from '@chakra-ui/react';
 
 const BasicDetails = ({ data }: { data: any }) => {
 	const convertAddress = (address: any) => {
@@ -32,12 +32,24 @@ const BasicDetails = ({ data }: { data: any }) => {
 			</Section>
 			<Section>
 				<Item title='Customer:'>
-					{data?.customer?.name || 'Walk-in Customer'}
+					{data?.customerName || data?.customer?.name || 'Walk-in Customer'}
+					{data?.isGuestOrder && (
+						<Text as='span' fontSize='.8rem' color='gray.500' ml={2}>
+							(guest)
+						</Text>
+					)}
 				</Item>
-				<Item title='Email:'>{data?.customer?.email}</Item>
-				<Item title='Phone:'>{data?.customer?.phone}</Item>
+				<Item title='Email:'>{data?.email || data?.customer?.email || '--'}</Item>
+				{/* Guest orders have no Customer record, so the phone lives on the order
+				    itself. Reading only customer.phone left it blank for every guest -
+				    and it is the number the courier actually calls. */}
+				<Item title='Phone:'>
+					<Text as='span' fontWeight='700' fontSize='1rem'>
+						{data?.phone || data?.shippingAddress?.phone || data?.customer?.phone || '--'}
+					</Text>
+				</Item>
 				{data?.customer?.addresses?.map((add: any, i: number) => (
-					<Item title={`Address ${i + 1}:`}>{add.description}</Item>
+					<Item key={i} title={`Address ${i + 1}:`}>{add.description}</Item>
 				))}
 			</Section>
 		</Grid>
