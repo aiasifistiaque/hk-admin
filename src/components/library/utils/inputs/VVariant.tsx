@@ -1,16 +1,17 @@
 import { FC, useEffect, useState, useRef } from 'react';
 
-import { FormControl, Image, Stack, Flex, Heading, Input, Grid } from '@chakra-ui/react';
+import { FormControl, Stack, Flex, Heading, Input, Grid, Box, Text } from '@chakra-ui/react';
 import {
 	HelperText,
 	Label,
-	ImageContainer,
 	Column,
 	radius,
 	JsonView,
 	VTags,
 	useGetAllQuery,
 } from '../../';
+import VImageArray from './VImageArray';
+import { normalizeImages, applyVariantImageChange } from './variantImageUtils';
 import { Table, Tr, Th, Td, TableContainer, Tbody, Thead } from '@chakra-ui/react';
 
 type FormDataType = {
@@ -26,6 +27,13 @@ type FormDataType = {
 	section?: any;
 	form?: any;
 };
+
+const variantFields = [
+	{ key: 'buyPrice', label: 'Cost Price' },
+	{ key: 'price', label: 'Sale Price' },
+	{ key: 'barcode', label: 'Barcode' },
+	{ key: 'sku', label: 'SKU' },
+];
 
 const VVariant: FC<FormDataType> = ({
 	value,
@@ -134,7 +142,7 @@ const VVariant: FC<FormDataType> = ({
 						stock: 0,
 						sku: form?.sku,
 						barcode: form?.barcode,
-						images: [...(form?.images ? [form?.images] : [])],
+						images: [],
 						attributes: combo,
 						openingStock:
 							warehouses?.doc?.map((warehouse: any) => ({
@@ -171,6 +179,14 @@ const VVariant: FC<FormDataType> = ({
 				value: updatedVariants,
 			},
 		});
+	};
+
+	const onVariantImagesChange = (index: number, payload: any, action?: string) => {
+		onVariantValueChange(
+			index,
+			'images',
+			applyVariantImageChange(value?.[index]?.images, payload, action)
+		);
 	};
 
 	const onAttributesChange = (newAttributes: any) => {
@@ -251,7 +267,7 @@ const VVariant: FC<FormDataType> = ({
 							w='full'>
 							<Heading size='sm'>Manage Product Variations</Heading>
 							<Flex gap={1}>
-								<TableContainer>
+								<TableContainer display={{ base: 'none', lg: 'block' }} w='full'>
 									<Table
 										variant='simple'
 										borderRadius={radius?.MODAL}
@@ -263,6 +279,7 @@ const VVariant: FC<FormDataType> = ({
 												<Th isNumeric>Sale Price</Th>
 												<Th isNumeric>Barcode</Th>
 												<Th isNumeric>SKU</Th>
+												<Th>Images</Th>
 											</Tr>
 										</Thead>
 										<Tbody>
@@ -301,12 +318,77 @@ const VVariant: FC<FormDataType> = ({
 															onChange={e => onVariantValueChange(i, 'sku', e.target.value)}
 														/>
 													</Td>
+													<Td minW='260px'>
+														<VImageArray
+															value={normalizeImages(item?.images)}
+															tileSize='72px'
+															limit={limit}
+															isDisabled={isDisabled}
+															onChange={(payload: any, action?: string) =>
+																onVariantImagesChange(i, payload, action)
+															}
+														/>
+													</Td>
 												</Tr>
 											))}
 										</Tbody>
 									</Table>
 								</TableContainer>
-							</Flex>
+
+								<Stack
+									display={{ base: 'flex', lg: 'none' }}
+									w='full'
+									gap={4}>
+									{value?.map((item: any, i: number) => (
+										<Box
+											key={i}
+											w='full'
+											borderWidth={1}
+											borderRadius={radius?.MODAL}
+											p={4}>
+											<Heading
+												size='xs'
+												mb={3}>
+												{item?.name}
+											</Heading>
+											<Grid
+												gridTemplateColumns={{ base: '1fr 1fr', sm: '1fr 1fr 1fr 1fr' }}
+												gap={3}>
+												{variantFields.map(field => (
+													<Box key={field.key}>
+														<Text
+															fontSize='11px'
+															fontWeight='600'
+															mb={1}
+															color='gray.500'>
+															{field.label}
+														</Text>
+														<Input
+															size='sm'
+															w='full'
+															value={item?.[field.key] ?? ''}
+															name={field.key}
+															onChange={e => onVariantValueChange(i, field.key, e.target.value)}
+														/>
+													</Box>
+												))}
+											</Grid>
+											<Box mt={4}>
+												<VImageArray
+													label='Images'
+													value={normalizeImages(item?.images)}
+													tileSize='88px'
+													limit={limit}
+													isDisabled={isDisabled}
+													onChange={(payload: any, action?: string) =>
+														onVariantImagesChange(i, payload, action)
+													}
+												/>
+											</Box>
+										</Box>
+									))}
+								</Stack>
+														</Flex>
 						</Column>
 					</Flex>
 				</Column>

@@ -25,6 +25,7 @@ type FormDataType = InputProps &
 		isDisabled?: boolean;
 		limit?: number;
 		folder?: string;
+		tileSize?: string;
 	};
 
 const VImageArray: FC<FormDataType> = ({
@@ -36,6 +37,7 @@ const VImageArray: FC<FormDataType> = ({
 	isDisabled = false,
 	folder,
 	limit = 999,
+	tileSize = '200px',
 }) => {
 	const type = value ? 'edit' : 'add';
 	const length = value?.length || 0;
@@ -121,18 +123,19 @@ const VImageArray: FC<FormDataType> = ({
 							outlineColor='blue.400'
 							outlineOffset='2px'>
 							<Center
-								{...containerCSS}
+								{...getContainerCSS(tileSize)}
 								bg={dragOverIndex === i && draggedIndex !== i ? 'blue.50' : 'transparent'}
 								borderRadius='md'
 								position='relative'>
 								<UploadModal
 									folder={folder}
+									size={tileSize}
 									type='delete'
 									handleImage={onChange}
 									handleDelete={() => onChange(image, 'delete')}
 									multiple={true}
 								/>
-								<ImageContainer>
+								<ImageContainer size={parseInt(tileSize, 10) || 200}>
 									<Image
 										{...imageCss}
 										src={image}
@@ -161,9 +164,11 @@ const VImageArray: FC<FormDataType> = ({
 						</Box>
 					))}
 					{value && value?.length >= limit ? null : (
-						<Center {...containerCSS}>
+						<Center {...getContainerCSS(tileSize)}>
 							<UploadModal
 								type='add'
+								size={tileSize}
+								folder={folder}
 								handleImage={onChange}
 								multiple={true}
 							/>
@@ -177,12 +182,14 @@ const VImageArray: FC<FormDataType> = ({
 	);
 };
 
-const containerCSS: FlexProps = {
-	h: '200px',
-	w: '200px',
+const getContainerCSS = (tileSize: string): FlexProps => ({
+	h: tileSize,
+	w: tileSize,
 	bg: 'transparent',
 	position: 'relative',
-};
+	overflow: 'hidden',
+	flexShrink: 0,
+});
 
 const imageCss: ImageProps = {
 	h: '100%',
