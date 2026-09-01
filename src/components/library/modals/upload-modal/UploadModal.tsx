@@ -17,7 +17,7 @@ import {
 	Tabs,
 	useDisclosure,
 } from '@chakra-ui/react';
-import { FC, useState, ReactNode } from 'react';
+import { FC, useState, useRef, ReactNode } from 'react';
 
 import { MyFolders, styles, MyPhotos, UploadImage, InsertUrl, MFooter } from '.';
 import { AddImageButton, DeleteImageButton, EditImageButton, useAppSelector } from '../..';
@@ -54,6 +54,7 @@ const UploadModal: FC<UploadModalProps> = ({
 	const { isOpen, onOpen, onClose } = useDisclosure();
 	const [img, setImg] = useState(null);
 	const { currentPath } = useAppSelector(state => state.table);
+	const triggerRef = useRef<any>(null);
 
 	const handleImageSelect = (e: any) => setImg(e);
 
@@ -95,6 +96,9 @@ const UploadModal: FC<UploadModalProps> = ({
 				<DeleteImageButton onClick={handleDelete} />
 			) : (
 				<Flex
+					ref={triggerRef}
+					tabIndex={-1}
+					outline='none'
 					onClick={onOpen}
 					{...flexCss}>
 					{children || triggerButton}
@@ -104,6 +108,7 @@ const UploadModal: FC<UploadModalProps> = ({
 				isOpen={isOpen}
 				onClose={onClose}
 				size='6xl'
+				finalFocusRef={triggerRef}
 				isCentered>
 				<ModalOverlay />
 				<ModalContent {...styles.modalContentCss}>

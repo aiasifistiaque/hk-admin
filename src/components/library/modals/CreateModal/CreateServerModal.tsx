@@ -113,6 +113,9 @@ const CreateServerModal = (props: CreateServerModalProps) => {
 		e.preventDefault();
 		e.stopPropagation();
 
+		if (isLoading) return;
+
+
 		let findExcludedFields: any = [];
 
 		const fields: any = data?.form;
@@ -161,6 +164,8 @@ const CreateServerModal = (props: CreateServerModalProps) => {
 			<Button
 				{...(isMobile && { w: 'full' })}
 				type='submit'
+				pointerEvents={isLoading ? 'none' : 'auto'}
+				opacity={isLoading ? 0.6 : 1}
 				size='sm'>
 				{isLoading ? 'Processing...' : prompt?.btnText || 'Confirm'}
 			</Button>

@@ -199,6 +199,9 @@ const EditProductListModal = ({
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		e.stopPropagation();
+		
+		if (isLoading) return;
+
 		if (productListKeys) {
 			trigger({
 				id: id,

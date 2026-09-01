@@ -124,6 +124,9 @@ const SteadfastDelivery = ({ orderData }: any) => {
 	const handleSubmit = (e: any) => {
 		e.preventDefault();
 
+		if (isLoading) return;
+
+
 		trigger({
 			path: `deliveries/${formData?.partner}`,
 			body: formData,
@@ -149,6 +152,8 @@ const SteadfastDelivery = ({ orderData }: any) => {
 				// loadingText='Processing'
 				// spinnerPlacement='start'
 				type='submit'
+				pointerEvents={isLoading ? 'none' : 'auto'}
+				opacity={isLoading ? 0.6 : 1}
 				size='sm'>
 				{isLoading ? 'Processing...' : 'Confirm'}
 			</Button>
