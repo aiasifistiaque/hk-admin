@@ -92,6 +92,9 @@ const EditContentModal = ({
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		e.stopPropagation();
+		
+		if (isLoading) return;
+
 		const { _id, ...rest } = formData;
 		if (_id) {
 			trigger({

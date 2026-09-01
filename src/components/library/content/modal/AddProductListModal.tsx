@@ -199,6 +199,9 @@ const AddProductListModal = ({
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		e.stopPropagation();
+		
+		if (isLoading) return;
+
 		if (productListKeys) {
 			trigger({
 				body: { ...formData, key: productListKeys },

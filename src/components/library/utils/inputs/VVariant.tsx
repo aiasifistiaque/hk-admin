@@ -266,59 +266,66 @@ const VVariant: FC<FormDataType> = ({
 							gap={4}
 							w='full'>
 							<Heading size='sm'>Manage Product Variations</Heading>
-							<Flex gap={1}>
+							<Flex gap={1} w='full'>
 								<TableContainer display={{ base: 'none', lg: 'block' }} w='full'>
 									<Table
+										w='full'
+										size='sm'
+										sx={{ 'th, td': { px: 2, py: 2 }, tableLayout: 'fixed' }}
 										variant='simple'
 										borderRadius={radius?.MODAL}
 										borderWidth={1}>
 										<Thead>
 											<Tr>
 												<Th>Name</Th>
-												<Th isNumeric>Cost Price</Th>
-												<Th isNumeric>Sale Price</Th>
-												<Th isNumeric>Barcode</Th>
-												<Th isNumeric>SKU</Th>
-												<Th>Images</Th>
+												<Th>Cost Price</Th>
+												<Th>Sale Price</Th>
+												<Th>Barcode</Th>
+												<Th>SKU</Th>
+												<Th w='100px'>Images</Th>
 											</Tr>
 										</Thead>
 										<Tbody>
 											{value?.map((item: any, i: number) => (
 												<Tr key={i}>
 													<Td fontWeight='600'>{item?.name}:</Td>
-													<Td isNumeric>
+													<Td>
 														<Input
+															w='full'
 															size='sm'
 															value={item?.buyPrice}
 															name='buyPrice'
 															onChange={e => onVariantValueChange(i, 'buyPrice', e.target.value)}
 														/>
 													</Td>
-													<Td isNumeric>
+													<Td>
 														<Input
+															w='full'
 															size='sm'
 															value={item?.price}
 															name='price'
 															onChange={e => onVariantValueChange(i, 'price', e.target.value)}
 														/>
 													</Td>
-													<Td isNumeric>
+													<Td>
 														<Input
+															w='full'
 															size='sm'
 															value={item?.barcode}
 															name='barcode'
 															onChange={e => onVariantValueChange(i, 'barcode', e.target.value)}
 														/>
 													</Td>
-													<Td isNumeric>
+													<Td>
 														<Input
+															w='full'
 															size='sm'
 															value={item?.sku}
 															name='sku'
 															onChange={e => onVariantValueChange(i, 'sku', e.target.value)}
 														/>
 													</Td>
-													<Td minW='260px'>
+													<Td w='100px'>
 														<VImageArray
 															value={normalizeImages(item?.images)}
 															tileSize='72px'

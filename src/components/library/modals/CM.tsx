@@ -92,6 +92,9 @@ const CreateModal = (props: CreateModalProps) => {
 		e.preventDefault();
 		e.stopPropagation();
 
+		if (isLoading) return;
+
+
 		const findExcludedFields = data.filter((field: any) => field?.isExcluded);
 		const toPostData = { ...formData };
 

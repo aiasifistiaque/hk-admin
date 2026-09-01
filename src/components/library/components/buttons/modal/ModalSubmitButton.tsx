@@ -6,15 +6,15 @@ type ModalSubmitButtonProps = ButtonProps & {
 	children?: ReactNode;
 };
 
-const ModalSubmitButton: FC<ModalSubmitButtonProps> = ({ children, ...props }) => {
+const ModalSubmitButton: FC<ModalSubmitButtonProps> = ({ children, isLoading, ...props }) => {
 	return (
 		<Button
-			loadingText='Processing'
-			spinnerPlacement='start'
 			size='sm'
 			type='submit'
+			pointerEvents={isLoading ? 'none' : 'auto'}
+			opacity={isLoading ? 0.6 : 1}
 			{...props}>
-			{children || 'Confirm'}
+			{isLoading ? 'Processing...' : children || 'Confirm'}
 		</Button>
 	);
 };

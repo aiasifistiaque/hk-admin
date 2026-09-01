@@ -89,6 +89,9 @@ const CreateModal = (props: CreateModalProps) => {
 		e.preventDefault();
 		e.stopPropagation();
 
+		if (isLoading) return;
+
+
 		const findExcludedFields = data.filter((field: any) => field?.isExcluded);
 		const toPostData = { ...formData };
 
@@ -134,6 +137,8 @@ const CreateModal = (props: CreateModalProps) => {
 			<Button
 				{...(isMobile && { w: 'full' })}
 				type='submit'
+				pointerEvents={isLoading ? 'none' : 'auto'}
+				opacity={isLoading ? 0.6 : 1}
 				size='sm'>
 				{isLoading ? 'Processing...' : prompt?.btnText || 'Confirm'}
 			</Button>

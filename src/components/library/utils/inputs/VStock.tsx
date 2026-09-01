@@ -232,9 +232,12 @@ const VStock: FC<FormDataType> = ({
 							gap={4}
 							w='full'>
 							<Heading size='sm'>Manage Product Stock Accross Warehouses</Heading>
-							<Flex gap={1}>
-								<TableContainer>
+							<Flex gap={1} w='full'>
+								<TableContainer w='full'>
 									<Table
+										w='full'
+										size='sm'
+										sx={{ 'th, td': { px: 2, py: 2 }, tableLayout: 'fixed' }}
 										variant='simple'
 										borderRadius={radius?.MODAL}
 										borderWidth={1}>
@@ -265,6 +268,7 @@ const VStock: FC<FormDataType> = ({
 															return (
 																<Td key={warehouse?._id}>
 																	<Input
+																		w='full'
 																		size='sm'
 																		value={stockEntry?.stock || 0}
 																		name='stock'
@@ -292,6 +296,7 @@ const VStock: FC<FormDataType> = ({
 														return (
 															<Td key={warehouse?._id}>
 																<Input
+																	w='full'
 																	size='sm'
 																	value={stockEntry?.stock || 0}
 																	name='openingStock'
