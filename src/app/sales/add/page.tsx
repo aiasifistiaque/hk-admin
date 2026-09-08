@@ -44,7 +44,7 @@ const CreatePurchase = ({ params }: any) => {
 	const printAfterSave = useRef(false);
 	const formRef = useRef<HTMLFormElement>(null);
 
-	const [formData, setFormData] = useState<FormType>({
+	const [formData, setFormData] = useState<any>({
 		shippingCost: 0,
 		paidAmount: 0,
 		date: new Date().toISOString(),
@@ -52,6 +52,13 @@ const CreatePurchase = ({ params }: any) => {
 		paymentMethod: '',
 		discount: 0,
 		warehouse: '',
+		deliverLater: false,
+		deliveryDate: '',
+		deliveryTime: '',
+		delivered: false,
+		discountType: 'percentage', // percentage or flat
+		note: '',
+		attachment: '',
 	});
 
 	const [address, setAddress] = useState<any>({
@@ -71,11 +78,14 @@ const CreatePurchase = ({ params }: any) => {
 	const invoice = getInvoiceTotal({
 		items,
 		discount: formData?.discount,
+		discountType: formData?.discountType,
 		shipping: formData?.shippingCost,
 	});
 
 	const handleChange = (e: any) => {
-		setFormData({ ...formData, [e.target.name]: e.target.value });
+		const target = e.target;
+		const value = target.type === 'checkbox' ? target.checked : target.value;
+		setFormData({ ...formData, [target.name]: value });
 	};
 
 	const handleAddress = (e: any) => {
@@ -173,6 +183,8 @@ const CreatePurchase = ({ params }: any) => {
 			total: invoice?.total,
 			subTotal: invoice?.subTotal,
 			account: formData?.paymentMethod,
+			paymentMethod: formData?.paymentMethod,
+			note: formData?.note,
 			paidAmount: Number(formData?.paidAmount),
 			// origin: 'invoice',
 			shippingCharge: Number(invoice?.shipping || 0),
@@ -250,22 +262,21 @@ const CreatePurchase = ({ params }: any) => {
 				<Column
 					gap={4}
 					pb='64px'>
-					<Section>
-						<FormSection
-							formData={formData}
-							handleChange={handleChange}
-							items={items}
-							invoice={invoice}
-							setItems={setItems}
-						/>
-					</Section>
+					<FormSection
+						formData={formData}
+						handleChange={handleChange}
+						items={items}
+						invoice={invoice}
+						setItems={setItems}
+						table={<MintTableContainer>{table}</MintTableContainer>}
+					/>
 					{/* <QcMain phone={address?.phone} /> */}
-
-					<MintTableContainer>{table}</MintTableContainer>
 					<Section>
 						<AddressSection
 							address={address}
 							handleAddress={handleAddress}
+							note={formData.note}
+							handleChange={handleChange}
 						/>
 					</Section>
 				</Column>

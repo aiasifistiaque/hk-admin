@@ -40,7 +40,7 @@ const LeftSection = ({ data }: { data: any }) => {
 			/>
 			<PosInput
 				isDisabled
-				value={data?.paymentMethod}
+				value={data?.account?.name || data?.paymentMethod}
 				valueType='text'
 				label='Payment Method'
 			/>

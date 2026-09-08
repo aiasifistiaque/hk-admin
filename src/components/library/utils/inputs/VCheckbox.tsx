@@ -4,7 +4,7 @@ import { FormControl, Stack, Checkbox, CheckboxProps } from '@chakra-ui/react';
 
 import { Label, HelperText } from '../..';
 
-type InputContainerProps = CheckboxProps & {
+type InputContainerProps = Omit<CheckboxProps, 'value'> & {
 	label: string;
 	isRequired?: boolean;
 	helper?: string;
