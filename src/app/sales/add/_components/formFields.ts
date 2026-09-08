@@ -67,6 +67,36 @@ const formFields = {
 		type: 'number',
 		isReadOnly: true,
 	},
+	deliverLater: {
+		name: 'deliverLater',
+		label: 'Deliver Items Later?',
+		type: 'checkbox',
+	},
+	deliveryDate: {
+		name: 'deliveryDate',
+		label: 'Delivery Date',
+		type: 'date',
+	},
+	deliveryTime: {
+		name: 'deliveryTime',
+		label: 'Delivery Time',
+		type: 'time',
+	},
+	delivered: {
+		name: 'delivered',
+		label: 'Delivered?',
+		type: 'checkbox',
+	},
+	note: {
+		name: 'note',
+		label: 'Note',
+		type: 'textarea',
+	},
+	attachment: {
+		name: 'attachment',
+		label: 'Attachment',
+		type: 'file',
+	},
 };
 
 export default formFields;

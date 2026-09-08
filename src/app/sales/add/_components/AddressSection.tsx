@@ -3,7 +3,7 @@ import { VInput, InputRow as Row, VTextarea } from '@/components/library';
 import { addressFields } from '.';
 
 type AddressSectionProps = {
-	handleAddress: (e: React.ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => void;
+	handleAddress: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
 	address: {
 		name: string;
 		email: string;
@@ -15,9 +15,11 @@ type AddressSectionProps = {
 		country: string;
 		address: string;
 	};
+	note?: string;
+	handleChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 };
 
-const AddressSection: React.FC<AddressSectionProps> = ({ handleAddress, address }) => {
+const AddressSection: React.FC<AddressSectionProps> = ({ handleAddress, address, note, handleChange }) => {
 	return (
 		<>
 			<Row cols='1fr 1fr 1fr'>
@@ -37,11 +39,17 @@ const AddressSection: React.FC<AddressSectionProps> = ({ handleAddress, address 
 					onChange={handleAddress}
 				/>
 			</Row>
-			<Row cols='1fr'>
+			<Row cols='1fr 1fr'>
 				<VTextarea
 					{...addressFields.address}
 					value={address.address}
 					onChange={handleAddress}
+				/>
+				<VTextarea
+					name="note"
+					label="Note"
+					value={note}
+					onChange={handleChange}
 				/>
 			</Row>
 			{/* <Row cols='1fr 1fr 1fr'>

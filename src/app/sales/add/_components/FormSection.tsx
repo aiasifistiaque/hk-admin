@@ -6,10 +6,15 @@ import {
 	createFormFields,
 	VSection,
 	VSelect,
+	VCheckbox,
+	VTextarea,
+	VFile,
+	Icon,
+	ShadowContainer as Container,
 } from '@/components/library';
 import { formFields } from '.';
 import schema from '@/models/supplier/supplier.schema';
-import { Text, useToast } from '@chakra-ui/react';
+import { Text, useToast, Flex, Button, Grid } from '@chakra-ui/react';
 
 const addSupplierModel = createFormFields({
 	schema,
@@ -24,7 +29,7 @@ const addSupplierModel = createFormFields({
 type FormSectionProps = {
 	setItems: any;
 	handleChange: (
-		e: React.ChangeEvent<HTMLInputElement & HTMLSelectElement>,
+		e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
 	) => void;
 	formData: {
 		shippingCost: number;
@@ -32,8 +37,15 @@ type FormSectionProps = {
 		date: string;
 		customer: string;
 		discount: number;
+		discountType: string;
 		paymentMethod: string;
 		warehouse: string;
+		deliverLater: boolean;
+		deliveryDate: string;
+		deliveryTime: string;
+		delivered: boolean;
+		note: string;
+		attachment: string;
 	};
 	invoice: {
 		subTotal: number;
@@ -43,6 +55,7 @@ type FormSectionProps = {
 		discount: number;
 	};
 	items: any;
+	table?: React.ReactNode;
 };
 
 const FormSection: React.FC<FormSectionProps> = ({
@@ -51,13 +64,13 @@ const FormSection: React.FC<FormSectionProps> = ({
 	invoice,
 	items,
 	setItems,
+	table,
 }) => {
 	const toast = useToast();
 
 	const handleSelectProduct = (e: any) => {
 		const { value } = e.target;
 		const ifExists = items?.some((item: any) => item?._id === value?._id);
-		// const ifExists = false;
 
 		if (value?.quantity < 1) {
 			toast({
@@ -110,92 +123,179 @@ const FormSection: React.FC<FormSectionProps> = ({
 		? new Date(formData.date).toISOString().split('T')[0]
 		: '';
 
+	const handleDiscountTypeToggle = () => {
+		const syntheticEvent = {
+			target: {
+				name: 'discountType',
+				value: formData.discountType === 'percentage' ? 'flat' : 'percentage',
+			},
+		} as any;
+		handleChange(syntheticEvent);
+	};
+
 	return (
-		<>
-			<Row cols='1fr 1fr 1fr 1fr'>
-				<VDataMenu
-					{...formFields.warehouse}
-					// dataModel={addSupplierModel}
-					onChange={handleChange}
-					value={formData.warehouse}
-				/>
-				<VDataMenu
-					{...formFields.customer}
-					dataModel={addSupplierModel}
-					onChange={handleChange}
-					value={formData.customer}
-				/>
-				<VInput
-					{...formFields.date}
-					value={formattedValue}
-					onChange={handleChange}
-				/>
-				{formData?.warehouse ? (
+		<Flex direction="column" gap={4}>
+			{/* 1. Top Info Section */}
+			<Section>
+				<Row cols='1fr 1fr 1fr 1fr'>
 					<VDataMenu
-						label='Add Product'
-						menuKey='variantName'
-						model={`stocks?warehouse=${formData.warehouse}`}
-						type='object'
-						subMenuChildren='- Stock: '
-						subMenuKey='quantity'
-						value={''}
-						unselect={false}
-						onChange={handleSelectProduct}
+						{...formFields.warehouse}
+						onChange={handleChange}
+						value={formData.warehouse}
 					/>
-				) : (
-					<Text color='red' fontWeight='600'>
-						Please select warehouse first
-					</Text>
-				)}
-			</Row>
-			<Row gridTemplateColumns='1fr 1fr 1fr 1fr'>
-				<VDataMenu
-					{...formFields.paymentMethod}
-					model='assets'
-					value={formData.paymentMethod}
-					unselect={false}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.subTotal}
-					value={invoice.subTotal}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.shippingCost}
-					value={formData.shippingCost}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.vat}
-					value={invoice.vat}
-					onChange={handleChange}
-				/>
-			</Row>
-			<Row cols='1fr 1fr 1fr 1fr'>
-				<VInput
-					{...formFields.paidAmount}
-					value={formData.paidAmount}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.discount}
-					value={formData.discount}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.dueAmount}
-					value={invoice.total - Number(formData.paidAmount || 0)}
-					onChange={handleChange}
-				/>
-				<VInput
-					{...formFields.total}
-					value={invoice.total}
-					onChange={handleChange}
-				/>
-			</Row>
-		</>
+					<VDataMenu
+						{...formFields.customer}
+						dataModel={addSupplierModel}
+						onChange={handleChange}
+						value={formData.customer}
+					/>
+					<VInput
+						{...formFields.date}
+						value={formattedValue}
+						onChange={handleChange}
+					/>
+					<VFile
+						{...formFields.attachment}
+						value={formData.attachment}
+						onChange={handleChange}
+					/>
+				</Row>
+			</Section>
+
+			{/* 2. Add Product Section */}
+			<Section>
+				<Grid templateColumns="1fr" gap={4}>
+					{formData?.warehouse ? (
+						<VDataMenu
+							label='Add Product'
+							menuKey='variantName'
+							model={`stocks?warehouse=${formData.warehouse}`}
+							type='object'
+							subMenuChildren='- Stock: '
+							subMenuKey='quantity'
+							value={''}
+							unselect={false}
+							onChange={handleSelectProduct}
+						/>
+					) : (
+						<Flex align="flex-start" pb={2}>
+							<Text color='red' fontWeight='600' fontSize="sm">
+								Please select warehouse first to add products
+							</Text>
+						</Flex>
+					)}
+				</Grid>
+			</Section>
+
+			{/* 3. Table */}
+			{table && table}
+
+			{/* 4. Financials & Totals Row */}
+			<Section>
+				<Flex direction="column" gap={6}>
+					<Row gridTemplateColumns='1fr 1fr 1fr 1fr'>
+						<VDataMenu
+							{...formFields.paymentMethod}
+							model='assets'
+							value={formData.paymentMethod}
+							unselect={false}
+							onChange={handleChange}
+						/>
+						<VInput
+							{...formFields.subTotal}
+							value={invoice.subTotal}
+							onChange={handleChange}
+						/>
+						<VInput
+							{...formFields.shippingCost}
+							value={formData.shippingCost}
+							onChange={handleChange}
+						/>
+						<VInput
+							{...formFields.vat}
+							value={invoice.vat}
+							onChange={handleChange}
+						/>
+					</Row>
+
+					<Row cols='1fr 1fr 1fr 1fr'>
+						<VInput
+							{...formFields.paidAmount}
+							value={formData.paidAmount}
+							onChange={handleChange}
+						/>
+						<Flex align="flex-end" gap={2}>
+							<Flex flex={1}>
+								<VInput
+									{...formFields.discount}
+									value={formData.discount}
+									onChange={handleChange}
+								/>
+							</Flex>
+							<Button
+								size="sm"
+								variant="outline"
+								colorScheme="teal"
+								mb="2px"
+								onClick={handleDiscountTypeToggle}
+								title={`Switch to ${formData.discountType === 'percentage' ? 'Flat' : 'Percentage'}`}
+							>
+								{formData.discountType === 'percentage' ? '%' : '৳'}
+							</Button>
+						</Flex>
+						<VInput
+							{...formFields.dueAmount}
+							value={invoice.total - Number(formData.paidAmount || 0)}
+							onChange={handleChange}
+						/>
+						<VInput
+							{...formFields.total}
+							value={invoice.total}
+							onChange={handleChange}
+						/>
+					</Row>
+				</Flex>
+			</Section>
+
+			{/* 5. Deliver Later Checkbox Section */}
+			<Section>
+				<Grid templateColumns="1fr 1fr 1fr 1fr" gap={4} alignItems="flex-end">
+					<VCheckbox
+						{...formFields.deliverLater}
+						value={formData.deliverLater}
+						onChange={handleChange}
+					/>
+					{formData.deliverLater && (
+						<>
+							<VInput
+								{...formFields.deliveryDate}
+								value={formData.deliveryDate}
+								onChange={handleChange}
+							/>
+							<VInput
+								{...formFields.deliveryTime}
+								value={formData.deliveryTime}
+								onChange={handleChange}
+							/>
+							<VCheckbox
+								{...formFields.delivered}
+								value={formData.delivered}
+								onChange={handleChange}
+							/>
+						</>
+					)}
+				</Grid>
+			</Section>
+		</Flex>
 	);
 };
+
+const Section = ({ children }: { children: React.ReactNode }) => (
+	<Grid
+		gridTemplateColumns={{ base: '1fr', md: '1fr' }}
+		gap={4}>
+		<Container>{children}</Container>
+	</Grid>
+);
 
 export default FormSection;

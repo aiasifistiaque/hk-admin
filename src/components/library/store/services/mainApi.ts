@@ -50,6 +50,7 @@ const tags = [
 	'taxes',
 	'taxes?isActive',
 	'files/get/distinct/folder',
+	'payments',
 ];
 
 export const mainApi = createApi({

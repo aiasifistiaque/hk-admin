@@ -3,10 +3,11 @@ import react, { useEffect, useState } from 'react';
 type GetOrderType = {
 	items: any;
 	discount: number;
+	discountType?: string;
 	shipping: number;
 };
 
-const useGetOrderTotal = ({ items = [], discount = 0, shipping = 0 }: GetOrderType) => {
+const useGetOrderTotal = ({ items = [], discount = 0, discountType = 'percentage', shipping = 0 }: GetOrderType) => {
 	const [subTotal, setSubTotal] = useState(0);
 	const [vat, setVat] = useState(0);
 	const [cartItems, setCartItems] = useState<any[]>([]);
@@ -14,6 +15,7 @@ const useGetOrderTotal = ({ items = [], discount = 0, shipping = 0 }: GetOrderTy
 	const [profit, setProfit] = useState(0);
 	const [total, setTotal] = useState(0);
 	const [totalProfit, setTotalProfit] = useState(0);
+	const [calculatedDiscount, setCalculatedDiscount] = useState(0);
 
 	useEffect(() => {
 		let sTotal = 0;
@@ -24,7 +26,6 @@ const useGetOrderTotal = ({ items = [], discount = 0, shipping = 0 }: GetOrderTy
 
 			const itemVat = (item.price * item.qty * (item.vat || 0)) / 100;
 			sVat += itemVat;
-			//setVat(vat + itemVat);
 
 			// Calculate the total number of items
 			setTotalItems(Number(totalItems) + Number(item.qty));
@@ -50,22 +51,31 @@ const useGetOrderTotal = ({ items = [], discount = 0, shipping = 0 }: GetOrderTy
 			};
 			sItems.push(cartItem);
 		}
+		
+		let computedDiscount = 0;
+		if (discountType === 'percentage') {
+			computedDiscount = (sTotal * Number(discount)) / 100;
+		} else {
+			computedDiscount = Number(discount);
+		}
+
 		setCartItems(sItems);
 		setSubTotal(sTotal);
-		setTotal(sTotal + sVat - Number(discount) + Number(shipping));
+		setCalculatedDiscount(computedDiscount);
+		setTotal(sTotal + sVat - computedDiscount + Number(shipping));
 		setVat(sVat);
 		setTotalProfit(sItems.reduce((total: number, item: any) => total + item.profit, 0));
-	}, [items, discount, shipping]);
+	}, [items, discount, discountType, shipping]);
 
 	return {
 		subTotal,
 		total,
 		vat,
-		discount,
+		discount: calculatedDiscount, // calculated absolute discount
 		shipping,
 		totalItems,
 		items: cartItems,
-		profit: totalProfit - discount,
+		profit: totalProfit - calculatedDiscount,
 	};
 };
 
