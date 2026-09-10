@@ -38,7 +38,7 @@ const Dialog: FC<ModalProps & DrawerProps & { children: ReactNode }> = ({ childr
 		<Modal
 			isCentered
 			closeOnOverlayClick={false}
-			size='3xl'
+			size='4xl'
 			{...props}>
 			<ModalOverlay
 				_light={{

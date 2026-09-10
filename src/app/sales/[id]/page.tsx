@@ -130,10 +130,7 @@ const OrderDetailPage = () => {
 					</OrderListGrid>
 				</Section>
 
-				<OrderPayments
-					order={id}
-					invoice={data?.invoice}
-				/>
+				<OrderPayments invoice={data?.invoice} />
 			</Column>
 		</Layout>
 	);

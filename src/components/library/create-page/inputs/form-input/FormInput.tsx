@@ -43,6 +43,7 @@ import { flexAlignOptions, flexJustifyOptions, textAlignOptions } from './option
 import VModelFields from '@/components/library/utils/inputs/VModelFields';
 import { VFormFields, VSettings } from '@/components/library/utils/inputs';
 import VStock from '@/components/library/utils/inputs/VStock';
+import VSeo from '../../../utils/inputs/VSeo/VSeo';
 
 type Option = {
 	label: string;
@@ -702,6 +703,18 @@ const FormInput: FC<FormInputProps> = ({
 					helper={item?.helper}
 					{...props}
 					value={props.value}
+				/>
+			);
+		case 'seo':
+			// The whole SEO sub-document, edited as one field.
+			// See docs-for-agents/seo-system.md.
+			return (
+				<VSeo
+					formData={formData}
+					helper={item?.helper}
+					isRequired={isRequired}
+					onChange={props.onChange}
+					{...(props as any)}
 				/>
 			);
 		default:
