@@ -38,7 +38,7 @@ const formLayout: FormLayout = [
 	},
 ];
 
-const OrderPayments = ({ order, invoice }: { order: any; invoice: string }) => {
+const OrderPayments = ({ invoice }: { invoice: string }) => {
 	const viewAll: TableObjectProps = {
 		title: 'Order Payments',
 		path: 'payments',
@@ -60,10 +60,10 @@ const OrderPayments = ({ order, invoice }: { order: any; invoice: string }) => {
 
 	const extendSchema = {
 		invoice: {
-			label: 'Order Id',
+			label: 'Invoice',
 			type: 'read-only',
 			isDisabled: true,
-			value: order,
+			value: invoice,
 		},
 		account: {
 			type: 'read-only',

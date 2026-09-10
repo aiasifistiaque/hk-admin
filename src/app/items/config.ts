@@ -12,6 +12,7 @@ export const fields = [
 	'address',
 	'phone',
 	'price',
+	'seo',
 	'createdAt',
 	'updatedAt',
 ];
@@ -65,5 +66,9 @@ export const formFields: FormLayout = [
 	{
 		sectionTitle: 'Size Guide',
 		fields: ['pdf'],
+	},
+	{
+		sectionTitle: 'SEO',
+		fields: ['seo'],
 	},
 ];

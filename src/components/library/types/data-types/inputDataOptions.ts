@@ -52,6 +52,7 @@ export const inputDataOptions = [
 	'flex-align',
 	'text-align',
 	'opacity',
+	'seo',
 ];
 
 export default inputDataOptions;
