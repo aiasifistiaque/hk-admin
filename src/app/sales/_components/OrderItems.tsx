@@ -21,12 +21,12 @@ const OrderItems = () => {
 					)
 				}
 				title='Completed'
-				path='orders'
+				path='sales'
 				filters={{ status: 'completed' }}
 			/>
 			<Count
 				title='Confirmed'
-				path='orders'
+				path='sales'
 				filters={{ status: 'confirmed' }}
 				onClick={() =>
 					dispatch(
@@ -39,7 +39,7 @@ const OrderItems = () => {
 			/>
 			<Count
 				title='Pending'
-				path='orders'
+				path='sales'
 				filters={{ status: 'pending' }}
 				onClick={() =>
 					dispatch(
@@ -52,7 +52,7 @@ const OrderItems = () => {
 			/>
 			<Count
 				title='Cancelled'
-				path='orders'
+				path='sales'
 				filters={{ status: 'cancelled' }}
 				onClick={() =>
 					dispatch(
