@@ -1,5 +1,6 @@
 import { FC } from 'react';
 import { Box, Button, HStack, Text, Badge, Input } from '@chakra-ui/react';
+import { getBarcodeValue, formatProductTitle } from '../_utils/barcodePrint';
 
 interface SelectedProductCardProps {
 	product: any;
@@ -14,6 +15,9 @@ const SelectedProductCard: FC<SelectedProductCardProps> = ({
 	onQuantityChange,
 	onRemove,
 }) => {
+	const barcode = getBarcodeValue(product);
+	const title = formatProductTitle(product.variantName);
+
 	return (
 		<Box
 			p={3}
@@ -27,11 +31,11 @@ const SelectedProductCard: FC<SelectedProductCardProps> = ({
 				</Button>
 			</Box>
 			<Text fontWeight='bold' pr={6} noOfLines={2} fontSize='sm'>
-				{product.variantName}
+				{title}
 			</Text>
 			<HStack mt={2} justify='space-between' align='center'>
 				<HStack>
-					<Badge colorScheme='blue'>{product.code}</Badge>
+					<Badge colorScheme='purple'>{barcode}</Badge>
 					<Badge colorScheme='green'>৳{product.variantPrice?.toLocaleString()}</Badge>
 				</HStack>
 				<HStack w='100px'>

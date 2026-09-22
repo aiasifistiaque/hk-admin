@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { Box, Text } from '@chakra-ui/react';
 import Barcode from 'react-barcode';
-import { getBarcodeValue } from '../_utils/barcodePrint';
+import { getBarcodeValue, formatProductTitle } from '../_utils/barcodePrint';
 
 interface BarcodeBoxProps {
 	product: any;
@@ -10,12 +10,14 @@ interface BarcodeBoxProps {
 
 const BarcodeBox: FC<BarcodeBoxProps> = ({ product, shopName }) => {
 	const barcodeValue = getBarcodeValue(product);
+	const productTitle = formatProductTitle(product?.variantName || 'Product Name');
+	const priceText = `Price: TK ${product?.variantPrice ?? 0}`;
 
 	return (
 		<Box
 			w='45mm'
 			h='40mm'
-			p='1.5mm'
+			p='2mm 2.5mm'
 			display='flex'
 			flexDirection='column'
 			alignItems='center'
@@ -24,56 +26,58 @@ const BarcodeBox: FC<BarcodeBoxProps> = ({ product, shopName }) => {
 			border='1px solid black'
 			overflow='hidden'
 			sx={{ pageBreakInside: 'avoid' }}
-			fontFamily='Arial, sans-serif'
+			fontFamily='Arial, Helvetica, sans-serif'
 			color='black'>
-			{/* 1st row: Brand/shop name */}
+			{/* 1st row: Brand name */}
 			<Text
-				fontSize='11pt'
-				fontWeight='normal'
+				fontSize='10.5pt'
+				fontWeight='bold'
 				textAlign='center'
 				w='full'
 				m={0}
-				lineHeight='1'>
-				{shopName}
+				lineHeight='1.1'>
+				{shopName || 'HK Lifestyle'}
 			</Text>
 
-			{/* 2nd row: Full product name */}
+			{/* 2nd row: Product name with variant info */}
 			<Text
-				fontSize='8pt'
+				fontSize='7.5pt'
+				fontWeight='600'
 				textAlign='center'
 				w='full'
-				lineHeight='1.1'
+				lineHeight='1.15'
 				m={0}
+				noOfLines={2}
 				whiteSpace='normal'
 				wordBreak='break-word'>
-				{product?.variantName || 'Product Name'}
+				{productTitle}
 			</Text>
 
-			{/* Barcode and Number grouped to control exact gap */}
-			<Box display='flex' flexDirection='column' alignItems='center' gap='4px' w='full'>
+			{/* 3rd & 4th row: Barcode graphic and value */}
+			<Box display='flex' flexDirection='column' alignItems='center' gap='2px' w='full'>
 				<Box display='flex' justifyContent='center' w='full' m={0}>
 					<Barcode
 						value={barcodeValue}
 						width={1.2}
-						height={24}
+						height={22}
 						fontSize={0}
 						margin={0}
 						displayValue={false}
 					/>
 				</Box>
-
-				<Text fontSize='8pt' m={0} lineHeight='1'>
+				<Text fontSize='8pt' fontWeight='bold' m={0} lineHeight='1'>
 					{barcodeValue}
 				</Text>
 			</Box>
 
 			{/* 5th row: Product price */}
 			<Text
-				fontSize='12pt'
+				fontSize='10.5pt'
 				fontWeight='bold'
 				lineHeight='1'
-				marginBottom='8px'>
-				Price: TK {product?.variantPrice?.toLocaleString() || '0'}
+				m={0}
+				textAlign='center'>
+				{priceText}
 			</Text>
 		</Box>
 	);

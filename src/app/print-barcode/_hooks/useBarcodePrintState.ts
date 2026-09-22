@@ -11,7 +11,7 @@ export const useBarcodePrintState = () => {
 
 	const { data: stocksData } = useGetAllQuery({ path: 'stocks', limit: 9999 });
 	const { data: shopData } = useGetAllQuery({ path: 'shops' });
-	const shopName = shopData?.doc?.[0]?.name || 'HK';
+	const shopName = shopData?.doc?.[0]?.name || 'HK Lifestyle';
 
 	const getProductDetails = (id: string) => {
 		return stocksData?.doc?.find((stock: any) => stock._id === id);
