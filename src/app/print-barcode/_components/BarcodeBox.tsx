@@ -15,9 +15,9 @@ const BarcodeBox: FC<BarcodeBoxProps> = ({ product, shopName }) => {
 
 	return (
 		<Box
-			w='45mm'
-			h='40mm'
-			p='2mm 2.5mm'
+			w='48.5mm'
+			h='25.4mm'
+			p='1mm 1.5mm'
 			display='flex'
 			flexDirection='column'
 			alignItems='center'
@@ -30,7 +30,7 @@ const BarcodeBox: FC<BarcodeBoxProps> = ({ product, shopName }) => {
 			color='black'>
 			{/* 1st row: Brand name */}
 			<Text
-				fontSize='10.5pt'
+				fontSize='7pt'
 				fontWeight='bold'
 				textAlign='center'
 				w='full'
@@ -41,7 +41,7 @@ const BarcodeBox: FC<BarcodeBoxProps> = ({ product, shopName }) => {
 
 			{/* 2nd row: Product name with variant info */}
 			<Text
-				fontSize='7.5pt'
+				fontSize='5.5pt'
 				fontWeight='600'
 				textAlign='center'
 				w='full'
@@ -54,25 +54,25 @@ const BarcodeBox: FC<BarcodeBoxProps> = ({ product, shopName }) => {
 			</Text>
 
 			{/* 3rd & 4th row: Barcode graphic and value */}
-			<Box display='flex' flexDirection='column' alignItems='center' gap='2px' w='full'>
+			<Box display='flex' flexDirection='column' alignItems='center' gap='1px' w='full'>
 				<Box display='flex' justifyContent='center' w='full' m={0}>
 					<Barcode
 						value={barcodeValue}
-						width={1.2}
-						height={22}
+						width={1.0}
+						height={14}
 						fontSize={0}
 						margin={0}
 						displayValue={false}
 					/>
 				</Box>
-				<Text fontSize='8pt' fontWeight='bold' m={0} lineHeight='1'>
+				<Text fontSize='5.5pt' fontWeight='bold' m={0} lineHeight='1'>
 					{barcodeValue}
 				</Text>
 			</Box>
 
 			{/* 5th row: Product price */}
 			<Text
-				fontSize='10.5pt'
+				fontSize='7pt'
 				fontWeight='bold'
 				lineHeight='1'
 				m={0}

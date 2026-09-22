@@ -41,7 +41,7 @@ const BarcodePreview: FC<BarcodePreviewProps> = ({
 			<CardHeader pb={2}>
 				<HStack justify='space-between'>
 					<Heading size='md'>Preview</Heading>
-					{showPreview && <Badge colorScheme='purple'>A4 Paper (50x40mm)</Badge>}
+					{showPreview && <Badge colorScheme='purple'>A4 Paper (48.5x25.4mm)</Badge>}
 				</HStack>
 			</CardHeader>
 			<CardBody

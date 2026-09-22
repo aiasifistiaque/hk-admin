@@ -6,8 +6,8 @@ export interface SelectedProduct {
 	quantity: number;
 }
 
-export const ITEMS_PER_COLUMN = 6;
-export const COLUMNS_PER_PAGE = 3;
+export const ITEMS_PER_COLUMN = 11;
+export const COLUMNS_PER_PAGE = 4;
 export const ITEMS_PER_PAGE = ITEMS_PER_COLUMN * COLUMNS_PER_PAGE;
 
 export const getBarcodeValue = (product: any): string => {

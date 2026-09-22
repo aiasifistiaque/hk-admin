@@ -18,7 +18,7 @@ const A4PrintSheet: FC<A4PrintSheetProps> = ({ printRef, printPages, shopName })
 					style={{
 						width: '210mm',
 						height: '297mm',
-						padding: '10mm 15mm',
+						padding: '8.8mm 8mm',
 						backgroundColor: 'white',
 						pageBreakAfter: 'always',
 						position: 'relative',
@@ -26,9 +26,9 @@ const A4PrintSheet: FC<A4PrintSheetProps> = ({ printRef, printPages, shopName })
 					}}
 					boxShadow='xl'
 					mb={pageIndex < printPages.length - 1 ? '20px' : '0'}>
-					<Grid templateColumns={`repeat(${COLUMNS_PER_PAGE}, 1fr)`} gap={4} h='full'>
+					<Grid templateColumns={`repeat(${COLUMNS_PER_PAGE}, 1fr)`} gap={0} h='full'>
 						{pageColumns.map((colBarcodes, colIndex) => (
-							<Flex key={colIndex} flexDirection='column' gap='6mm' w='50mm'>
+							<Flex key={colIndex} flexDirection='column' gap={0} w='48.5mm'>
 								{colBarcodes.map((product, index) => (
 									<Box key={index} w='100%'>
 										<BarcodeBox product={product} shopName={shopName} />
