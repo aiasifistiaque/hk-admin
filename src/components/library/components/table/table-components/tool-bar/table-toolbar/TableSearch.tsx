@@ -1,18 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
-import {
-	Button,
-	Input,
-	InputGroup,
-	InputRightAddon,
-	InputProps,
-	InputRightAddonProps,
-	InputGroupProps,
-} from '@chakra-ui/react';
-import { TbSearch } from 'react-icons/tb';
+import { Button, Input, InputGroup, InputRightAddon } from '@chakra-ui/react';
+import { TbX } from 'react-icons/tb';
 
 import { useAppDispatch } from '../../../../../hooks';
-import { radius, sizes } from '../../../../../config';
 import { updateTable } from '../../../../../store';
+import { inputGroupCss, inputCss, addOnCss } from './TableSearch.styles';
 
 const TableSearch = () => {
 	const [value, setValue] = useState<string>('');
@@ -22,7 +14,6 @@ const TableSearch = () => {
 
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
-			// Check if either Alt (Option) or Meta (Command) and 'f' are pressed
 			if (e.altKey && e.key.toLowerCase() === 'ƒ') {
 				e.preventDefault();
 				inputRef.current?.focus();
@@ -37,8 +28,28 @@ const TableSearch = () => {
 		return () => window.removeEventListener('keydown', handleKeyDown);
 	}, []);
 
-	const handleSearch = () => dispatch(updateTable({ search: value }));
-	const enterClicked = (e: any) => {
+	const handleSearch = () => {
+		const cleanSearch = value.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+		dispatch(updateTable({ search: cleanSearch }));
+	};
+
+	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const val = e.target.value;
+		setValue(val);
+		const cleanSearch = val.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+		
+		if (cleanSearch.length >= 2 || cleanSearch.length === 0) {
+			dispatch(updateTable({ search: cleanSearch }));
+		}
+	};
+
+	const handleClear = () => {
+		setValue('');
+		dispatch(updateTable({ search: '' }));
+		inputRef.current?.focus();
+	};
+
+	const enterClicked = (e: React.KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === 'Enter') handleSearch();
 	};
 
@@ -50,59 +61,19 @@ const TableSearch = () => {
 				{...inputCss}
 				value={value}
 				onKeyDown={enterClicked}
-				onChange={e => setValue(e.target.value)}
+				onChange={handleChange}
 			/>
 			<InputRightAddon
 				ref={btnRef}
 				as={Button}
-				onClick={handleSearch}
+				onClick={handleClear}
 				colorScheme='gray'
-				_dark={{
-					bg: 'container.dark',
-				}}
+				_dark={{ bg: 'container.dark' }}
 				{...addOnCss}>
-				<TbSearch size={16} />
+				<TbX size={16} />
 			</InputRightAddon>
 		</InputGroup>
 	);
-};
-
-const inputGroupCss: InputGroupProps = {
-	flex: 1,
-	size: 'sm',
-	w: { base: 'full', lg: 300 },
-};
-
-const inputCss: InputProps = {
-	outline: 'none',
-	focusBorderColor: 'transparent',
-	_focus: {
-		borderColor: 'transparent',
-		boxShadow: 'none',
-		outline: 'none',
-		outlineOffset: 0,
-	},
-	h: sizes.SEARCH_BAR_HEIGHT,
-	borderRadius: radius.BUTTON,
-	placeholder: 'Search',
-	_light: {
-		bg: 'container.newLight',
-		borderColor: 'container.borderLight',
-	},
-};
-
-const addOnCss: InputRightAddonProps = {
-	h: sizes.SEARCH_BAR_HEIGHT,
-	borderRightRadius: radius.BUTTON,
-	_dark: {
-		bg: 'container.dark',
-		borderColor: 'border.dark',
-		borderLeftColor: 'border.dark',
-	},
-	_light: {
-		borderLeftColor: 'container.borderLight',
-		bg: 'container.newLight',
-	},
 };
 
 export default TableSearch;

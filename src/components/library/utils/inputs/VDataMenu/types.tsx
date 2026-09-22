@@ -21,4 +21,5 @@ export type VDataMenuProps = Omit<InputProps, 'type' | 'value' | 'item' | 'form'
 	menuAddOnKey?: string;
 	addItem?: boolean;
 	valueKey?: string;
+	uniqueBy?: string;
 };
