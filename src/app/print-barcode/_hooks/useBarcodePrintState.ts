@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { useGetAllQuery } from '@/components/library';
+import { useGetAllQuery, useLazyGetByIdQuery } from '@/components/library';
 import { SelectedProduct, buildPrintPages, generatePDFDocument } from '../_utils/barcodePrint';
 
 export const useBarcodePrintState = () => {
@@ -15,6 +15,34 @@ export const useBarcodePrintState = () => {
 
 	const getProductDetails = (id: string) => {
 		return stocksData?.doc?.find((stock: any) => stock._id === id);
+	};
+
+	const [triggerGetPurchase, { isFetching: isFetchingPurchase }] = useLazyGetByIdQuery();
+
+	const handleAddPurchase = (purchaseId: string) => {
+		if (!purchaseId) return;
+		triggerGetPurchase({ path: 'purchases', id: purchaseId })
+			.unwrap()
+			.then((res: any) => {
+				const purchase = res?.doc || res;
+				if (purchase && purchase.items) {
+					setSelectedProducts(prev => {
+						const newProducts = [...prev];
+						purchase.items.forEach((item: any) => {
+							const qty = Number(item.qty) || 1;
+							const existsIndex = newProducts.findIndex(p => p._id === item._id);
+							if (existsIndex === -1) {
+								newProducts.push({ _id: item._id, quantity: qty });
+							}
+						});
+						return newProducts;
+					});
+					setShowPreview(false);
+				}
+			})
+			.catch(err => {
+				console.error('Failed to fetch purchase', err);
+			});
 	};
 
 	const handleAddProduct = (productId: string) => {
@@ -87,6 +115,8 @@ export const useBarcodePrintState = () => {
 		printPages,
 		getProductDetails,
 		handleAddProduct,
+		handleAddPurchase,
+		isFetchingPurchase,
 		handleQuantityChange,
 		handleRemoveProduct,
 		handlePreview: () => selectedProducts.length > 0 && setShowPreview(true),

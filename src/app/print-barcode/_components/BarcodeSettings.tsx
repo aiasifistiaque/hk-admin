@@ -8,6 +8,8 @@ interface BarcodeSettingsProps {
 	selectedProducts: SelectedProduct[];
 	getProductDetails: (id: string) => any;
 	onAddProduct: (productId: string) => void;
+	onAddPurchase: (purchaseId: string) => void;
+	isFetchingPurchase?: boolean;
 	onQuantityChange: (productId: string, quantity: number) => void;
 	onRemoveProduct: (productId: string) => void;
 	onGeneratePreview: () => void;
@@ -17,11 +19,14 @@ const BarcodeSettings: FC<BarcodeSettingsProps> = ({
 	selectedProducts,
 	getProductDetails,
 	onAddProduct,
+	onAddPurchase,
+	isFetchingPurchase,
 	onQuantityChange,
 	onRemoveProduct,
 	onGeneratePreview,
 }) => {
 	const [menuValue, setMenuValue] = useState('');
+	const [purchaseValue, setPurchaseValue] = useState('');
 
 	return (
 		<Card w='full' h='750px' overflow='hidden'>
@@ -48,6 +53,22 @@ const BarcodeSettings: FC<BarcodeSettingsProps> = ({
 							model='stocks'
 							menuKey='variantName'
 							uniqueBy='variantName'
+						/>
+					</Box>
+
+					<Box>
+						<Text fontWeight='semibold' mb={2}>
+							Select by Purchase Invoice {isFetchingPurchase && '(Loading...)'}
+						</Text>
+						<VDataMenu
+							value={purchaseValue}
+							onChange={(e: any) => {
+								onAddPurchase(e.target.value);
+								setPurchaseValue('');
+							}}
+							label='Choose a purchase invoice'
+							model='purchases'
+							menuKey='invoice'
 						/>
 					</Box>
 

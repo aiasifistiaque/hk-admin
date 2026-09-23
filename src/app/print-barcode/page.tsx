@@ -17,6 +17,8 @@ const PrintBarcodePage = () => {
 		printPages,
 		getProductDetails,
 		handleAddProduct,
+		handleAddPurchase,
+		isFetchingPurchase,
 		handleQuantityChange,
 		handleRemoveProduct,
 		handlePreview,
@@ -32,6 +34,8 @@ const PrintBarcodePage = () => {
 						selectedProducts={selectedProducts}
 						getProductDetails={getProductDetails}
 						onAddProduct={handleAddProduct}
+						onAddPurchase={handleAddPurchase}
+						isFetchingPurchase={isFetchingPurchase}
 						onQuantityChange={handleQuantityChange}
 						onRemoveProduct={handleRemoveProduct}
 						onGeneratePreview={handlePreview}
