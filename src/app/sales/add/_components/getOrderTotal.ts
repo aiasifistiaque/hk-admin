@@ -3,11 +3,12 @@ import react, { useEffect, useState } from 'react';
 type GetOrderType = {
 	items: any;
 	discount: number;
+	roundUpDiscount?: number;
 	discountType?: string;
 	shipping: number;
 };
 
-const useGetOrderTotal = ({ items = [], discount = 0, discountType = 'percentage', shipping = 0 }: GetOrderType) => {
+const useGetOrderTotal = ({ items = [], discount = 0, roundUpDiscount = 0, discountType = 'percentage', shipping = 0 }: GetOrderType) => {
 	const [subTotal, setSubTotal] = useState(0);
 	const [vat, setVat] = useState(0);
 	const [cartItems, setCartItems] = useState<any[]>([]);
@@ -62,20 +63,21 @@ const useGetOrderTotal = ({ items = [], discount = 0, discountType = 'percentage
 		setCartItems(sItems);
 		setSubTotal(sTotal);
 		setCalculatedDiscount(computedDiscount);
-		setTotal(sTotal + sVat - computedDiscount + Number(shipping));
+		setTotal(sTotal + sVat - computedDiscount - Number(roundUpDiscount) + Number(shipping));
 		setVat(sVat);
 		setTotalProfit(sItems.reduce((total: number, item: any) => total + item.profit, 0));
-	}, [items, discount, discountType, shipping]);
+	}, [items, discount, roundUpDiscount, discountType, shipping]);
 
 	return {
 		subTotal,
 		total,
 		vat,
 		discount: calculatedDiscount, // calculated absolute discount
+		roundUpDiscount: Number(roundUpDiscount),
 		shipping,
 		totalItems,
 		items: cartItems,
-		profit: totalProfit - calculatedDiscount,
+		profit: totalProfit - calculatedDiscount - Number(roundUpDiscount),
 	};
 };
 

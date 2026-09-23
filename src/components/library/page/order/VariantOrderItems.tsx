@@ -39,6 +39,7 @@ const VariantOrderItems = ({ data }: { data: any }) => {
 					total={data?.total}
 					subTotal={data?.subTotal}
 					discount={data?.discount}
+					roundUpDiscount={data?.roundUpDiscount}
 					shipping={data?.shippingCharge}
 					vat={data?.vat}
 				/>

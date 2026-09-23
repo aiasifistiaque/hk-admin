@@ -35,6 +35,11 @@ const formFields = {
 		type: 'number',
 		// isRequired: true,
 	},
+	roundUpDiscount: {
+		name: 'roundUpDiscount',
+		label: 'Round-Up Discount(৳)',
+		type: 'number',
+	},
 	vat: {
 		name: 'vat',
 		label: 'VAT',

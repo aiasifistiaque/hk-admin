@@ -1,5 +1,5 @@
 'use client';
-import { FC, ReactNode } from 'react';
+import { FC, ReactNode, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Button, Center, CloseButton, Divider, Flex, Heading } from '@chakra-ui/react';
@@ -14,15 +14,21 @@ type CreateNavProps = {
 
 const CreateNav: FC<CreateNavProps> = ({ title, path, isLoading, extraButtons }) => {
 	const router = useRouter();
+	const [isDiscarding, setIsDiscarding] = useState(false);
+
 	const handleBackClick = () => {
+		setIsDiscarding(true);
 		router.replace(`/${path}`);
 	};
+
+	const anyLoading = isLoading || isDiscarding;
 
 	const headings = (
 		<>
 			<CloseButton
 				colorScheme='brand'
 				color='white'
+				isDisabled={anyLoading}
 				onClick={handleBackClick}
 			/>
 			<Divider
@@ -42,7 +48,8 @@ const CreateNav: FC<CreateNavProps> = ({ title, path, isLoading, extraButtons })
 			<Button
 				onClick={handleBackClick}
 				size='sm'
-				isLoading={isLoading}
+				isLoading={isDiscarding}
+				isDisabled={anyLoading && !isDiscarding}
 				colorScheme='gray'>
 				Discard
 			</Button>
@@ -50,7 +57,8 @@ const CreateNav: FC<CreateNavProps> = ({ title, path, isLoading, extraButtons })
 			<Button
 				type='submit'
 				size='sm'
-				isLoading={isLoading}>
+				isLoading={isLoading}
+				isDisabled={anyLoading && !isLoading}>
 				Save
 			</Button>
 		</>
