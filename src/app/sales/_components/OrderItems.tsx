@@ -1,5 +1,5 @@
 'use client';
-import { useGetAllQuery, ShowSum, Count, applyFilters } from '@/components/library';
+import { useGetAllQuery, ShowSum, Count, applyFilters, Sum } from '@/components/library';
 import React from 'react';
 import { Grid } from '@chakra-ui/react';
 import { useAppDispatch } from '@/hooks';
@@ -9,8 +9,20 @@ const OrderItems = () => {
 	return (
 		<Grid
 			w='full'
-			templateColumns={{ base: '1fr 1fr', md: '1fr 1fr', lg: '1fr 1fr 1fr 1fr' }}
+			templateColumns={{ base: '1fr 1fr', md: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' }}
 			gap={2}>
+			<Sum
+				title='Total Sale'
+				path='sales'
+				field='total'
+				price={true}
+			/>
+			<Sum
+				title='Total Due'
+				path='sales'
+				field='dueAmount'
+				price={true}
+			/>
 			<Count
 				onClick={() =>
 					dispatch(
