@@ -2,10 +2,12 @@
 import { useGetAllQuery, ShowSum, Count, applyFilters, Sum } from '@/components/library';
 import React from 'react';
 import { Grid } from '@chakra-ui/react';
-import { useAppDispatch } from '@/hooks';
+import { useAppDispatch, useAppSelector } from '@/hooks';
 
 const OrderItems = () => {
 	const dispatch = useAppDispatch();
+	const { filters } = useAppSelector((state: any) => state.table);
+	
 	return (
 		<Grid
 			w='full'
@@ -16,12 +18,14 @@ const OrderItems = () => {
 				path='sales'
 				field='total'
 				price={true}
+				filters={{ ...filters }}
 			/>
 			<Sum
 				title='Total Due'
 				path='sales'
 				field='dueAmount'
 				price={true}
+				filters={{ ...filters }}
 			/>
 			<Count
 				onClick={() =>
@@ -34,12 +38,12 @@ const OrderItems = () => {
 				}
 				title='Completed'
 				path='sales'
-				filters={{ status: 'completed' }}
+				filters={{ ...filters, status: 'completed' }}
 			/>
 			<Count
 				title='Confirmed'
 				path='sales'
-				filters={{ status: 'confirmed' }}
+				filters={{ ...filters, status: 'confirmed' }}
 				onClick={() =>
 					dispatch(
 						applyFilters({
@@ -52,7 +56,7 @@ const OrderItems = () => {
 			<Count
 				title='Pending'
 				path='sales'
-				filters={{ status: 'pending' }}
+				filters={{ ...filters, status: 'pending' }}
 				onClick={() =>
 					dispatch(
 						applyFilters({
@@ -65,7 +69,7 @@ const OrderItems = () => {
 			<Count
 				title='Cancelled'
 				path='sales'
-				filters={{ status: 'cancelled' }}
+				filters={{ ...filters, status: 'cancelled' }}
 				onClick={() =>
 					dispatch(
 						applyFilters({
