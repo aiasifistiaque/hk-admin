@@ -8,6 +8,7 @@ const OrderPriceDetails: FC<OPDProps> = ({
 	total,
 	subTotal,
 	discount,
+	roundUpDiscount,
 	shipping,
 	vat,
 }) => {
@@ -23,6 +24,9 @@ const OrderPriceDetails: FC<OPDProps> = ({
 				<PriceItem title='VAT (+)'>{vat}</PriceItem>
 				<PriceItem title='Shipping (+)'>{shipping}</PriceItem>
 				<PriceItem title='Discount (-)'>{discount}</PriceItem>
+				{Number(roundUpDiscount) > 0 && (
+					<PriceItem title='Round-Up Discount (-)'>{roundUpDiscount}</PriceItem>
+				)}
 			</>
 
 			<OPDBottomContainer>

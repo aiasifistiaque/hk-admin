@@ -51,17 +51,17 @@ export const tableSlice = createSlice({
 		// Define a reducer for updating the table
 		updateTable: (state, action: PayloadAction<UpdateProps>) => {
 			if (
-				action.payload.page !== state.page ||
-				action.payload.search !== state.search ||
-				action.payload.sort !== state.sort
+				(action.payload.page !== undefined && action.payload.page !== state.page) ||
+				(action.payload.search !== undefined && action.payload.search !== state.search) ||
+				(action.payload.sort !== undefined && action.payload.sort !== state.sort)
 			) {
 				state.selectedItems = [];
 			}
 			// Update the state with the new properties
-			state.page = action.payload.page || state.page;
-			state.limit = action.payload.limit || state.limit;
-			state.search = action.payload.search || state.search;
-			state.sort = action.payload.sort || state.sort;
+			if (action.payload.page !== undefined) state.page = action.payload.page;
+			if (action.payload.limit !== undefined) state.limit = action.payload.limit;
+			if (action.payload.search !== undefined) state.search = action.payload.search;
+			if (action.payload.sort !== undefined) state.sort = action.payload.sort;
 		},
 		setCurrentPath: (state, action: PayloadAction<string>) => {
 			// Update the current path in the state

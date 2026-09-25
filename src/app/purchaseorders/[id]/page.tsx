@@ -46,7 +46,7 @@ const OrderDetailPage = () => {
 
 	const { data, isFetching, isLoading } = useGetByIdQuery(
 		{
-			path: 'orders',
+			path: 'purchaseorders',
 			id: id,
 		},
 		{
@@ -56,7 +56,7 @@ const OrderDetailPage = () => {
 
 	const handleExport = () => {
 		trigger({
-			path: 'orders',
+			path: 'purchaseorders',
 			body: { id: data?._id, invoice: data?.invoice, test: 'test' },
 			type: 'invoice/dl',
 		});
@@ -66,7 +66,7 @@ const OrderDetailPage = () => {
 		return (
 			<Layout
 				title='Loading...'
-				path='orders'>
+				path='purchaseorders'>
 				...
 			</Layout>
 		);
@@ -74,7 +74,7 @@ const OrderDetailPage = () => {
 	return (
 		<Layout
 			title={`Invoice #${data?.invoice}`}
-			path='orders'>
+			path='purchaseorders'>
 			<Column
 				gap={{ base: 4, md: 6 }}
 				pt={{ base: 2, md: 0 }}>
@@ -82,7 +82,7 @@ const OrderDetailPage = () => {
 					heading='Order DETAILS'
 					rightComponent={
 						<CreateModal
-							path='orders'
+							path='purchaseorders'
 							id={id}
 							type='update'
 							data={updateAddressModel}>
@@ -117,7 +117,7 @@ const OrderDetailPage = () => {
 					heading='Order Details'
 					rightComponent={
 						<CreateModal
-							path='orders'
+							path='purchaseorders'
 							id={id}
 							type='update'
 							data={updateForm}>

@@ -48,6 +48,7 @@ const VDataMenu: FC<VDataMenuProps> = ({
 	menuKey = 'name',
 	menuAddOnKey,
 	unselect = true,
+	uniqueBy,
 	...props
 }) => {
 	const { onOpen, onClose, isOpen } = useDisclosure();
@@ -85,7 +86,16 @@ const VDataMenu: FC<VDataMenuProps> = ({
 		onClose();
 	};
 
-	const renderMenuItems = data?.doc?.map((item: any, i: number) => (
+	const rawItems: any[] = data?.doc || [];
+	const items = uniqueBy
+		? rawItems.filter((item: any, index: number, self: any[]) => {
+				const val = item?.[uniqueBy];
+				if (!val) return true;
+				return index === self.findIndex((t: any) => t?.[uniqueBy] === val);
+		  })
+		: rawItems;
+
+	const renderMenuItems = items.map((item: any, i: number) => (
 		<ItemOfDataMenu
 			cursor='pointer'
 			id={item?._id}
@@ -97,7 +107,7 @@ const VDataMenu: FC<VDataMenuProps> = ({
 
 	const getNameById = (id: string | undefined) => {
 		const item = data?.doc?.find((item: any) => item._id === id);
-		return item?.name || id;
+		return item?.[menuKey] || item?.name || id;
 	};
 
 	const inputRef = useRef<any>(null);

@@ -17,6 +17,7 @@ import {
 } from '../../../..';
 import CustomerRefundModal from './CustomerRefundModal';
 import PrintInvoiceMenuItem from './PrintInvoiceMenuItem';
+import RecordPaymentMenuItem from './RecordPaymentMenuItem';
 import { GiReturnArrow } from 'react-icons/gi';
 import { TbArrowsExchange } from 'react-icons/tb';
 
@@ -291,6 +292,15 @@ const TableMenu: FC<TableMenuProps> = ({
 						case 'custom-modal':
 							return (
 								<item.modal {...commonProps} data={doc} title={item?.title} />
+							);
+						case 'record-payment':
+							return (
+								<RecordPaymentMenuItem
+									key={i}
+									doc={doc}
+									title={item?.title}
+									icon={item?.icon}
+								/>
 							);
 						case 'print-invoice':
 							return (

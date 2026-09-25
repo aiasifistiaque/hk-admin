@@ -150,7 +150,7 @@ const buildFormFields = (invoice: string, customer?: string) =>
 			},
 			{
 				sectionTitle: 'Additional information',
-				fields: ['note'],
+				fields: ['note', 'type', 'traderType', 'customer'],
 			},
 		] as FormLayout,
 	});
@@ -181,9 +181,6 @@ const OrderPayments = ({ invoice, customer }: { invoice: string; customer?: stri
 			<SpaceBetween align='center'>
 				<Column gap={0}>
 					<Heading size='md'>Payments received</Heading>
-					<Text fontSize='.8rem' color='gray.500'>
-						Money taken against invoice #{invoice}. Internal ledger entries are not shown.
-					</Text>
 				</Column>
 
 				<CreateModal

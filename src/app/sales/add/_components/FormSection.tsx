@@ -218,7 +218,7 @@ const FormSection: React.FC<FormSectionProps> = ({
 						/>
 					</Row>
 
-					<Row cols='1fr 1fr 1fr 1fr'>
+					<Row cols='1fr 1fr 1fr 1fr 1fr'>
 						<VInput
 							{...formFields.paidAmount}
 							value={formData.paidAmount}
@@ -243,6 +243,11 @@ const FormSection: React.FC<FormSectionProps> = ({
 								{formData.discountType === 'percentage' ? '%' : '৳'}
 							</Button>
 						</Flex>
+						<VInput
+							{...formFields.roundUpDiscount}
+							value={formData.roundUpDiscount}
+							onChange={handleChange}
+						/>
 						<VInput
 							{...formFields.dueAmount}
 							value={invoice.total - Number(formData.paidAmount || 0)}

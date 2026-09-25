@@ -57,6 +57,7 @@ const CreatePurchase = ({ params }: any) => {
 		deliveryTime: '',
 		delivered: false,
 		discountType: 'percentage', // percentage or flat
+		roundUpDiscount: 0,
 		note: '',
 		attachment: '',
 	});
@@ -78,6 +79,7 @@ const CreatePurchase = ({ params }: any) => {
 	const invoice = getInvoiceTotal({
 		items,
 		discount: formData?.discount,
+		roundUpDiscount: formData?.roundUpDiscount,
 		discountType: formData?.discountType,
 		shipping: formData?.shippingCost,
 	});
@@ -121,26 +123,20 @@ const CreatePurchase = ({ params }: any) => {
 		successText: 'Invoice Created Successfully',
 	});
 
-	// Handle redirect & print after save
+	// Handle print after save
 	useEffect(() => {
-		if (!result?.isLoading && result?.isSuccess && result?.data?.doc?.id) {
-			if (printAfterSave.current) {
-				printAfterSave.current = false;
-				exportTrigger({
-					path: 'sales',
-					body: { id: result.data.doc.id },
-					type: 'invoice/dl',
-				});
-			}
-			// Redirect after a brief delay to allow download to start
+		if (result?.isSuccess && result?.data?.doc?.id && printAfterSave.current) {
+			exportTrigger({
+				path: 'sales',
+				body: { id: result.data.doc.id },
+				type: 'invoice/dl',
+				action: 'print',
+			});
+			printAfterSave.current = false;
 		}
-	}, [result?.isLoading, result?.isSuccess]);
+	}, [result?.isSuccess]);
 
-	useRedirect({
-		isSuccess: result?.isSuccess,
-		path: `/sales/${result?.data?.doc?.id}`,
-		isLoading: result?.isLoading,
-	});
+	// Removed useRedirect so user stays on page.
 
 	const { data, isFetching, isSuccess } = useGetByIdQuery(
 		{
@@ -189,6 +185,7 @@ const CreatePurchase = ({ params }: any) => {
 			// origin: 'invoice',
 			shippingCharge: Number(invoice?.shipping || 0),
 			discount: Number(invoice?.discount || 0),
+			roundUpDiscount: Number(invoice?.roundUpDiscount || 0),
 			dueAmount: invoice?.total - Number(formData?.paidAmount || 0),
 			items: invoice?.items,
 			orderDate: formData?.date,
@@ -246,13 +243,20 @@ const CreatePurchase = ({ params }: any) => {
 				extraButtons={
 					<Button
 						size='sm'
-						colorScheme='green'
-						isLoading={result?.isLoading || exportResult?.isLoading}
+						colorScheme='blue'
+						isDisabled={!result?.isSuccess}
+						isLoading={exportResult?.isLoading}
 						onClick={() => {
-							printAfterSave.current = true;
-							formRef.current?.requestSubmit();
+							if (result?.data?.doc?.id) {
+								exportTrigger({
+									path: 'sales',
+									body: { id: result.data.doc.id },
+									type: 'invoice/dl',
+									action: 'print',
+								});
+							}
 						}}>
-						Save &amp; Print
+						Print
 					</Button>
 				}
 			/>

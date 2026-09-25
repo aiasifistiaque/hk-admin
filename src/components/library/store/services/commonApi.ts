@@ -94,7 +94,7 @@ export const userApi = mainApi.injectEndpoints({
 				...invalidate,
 			],
 		}),
-		export: builder.mutation<any, { path: string; body: any; invalidate?: string; type?: string }>({
+		export: builder.mutation<any, { path: string; body: any; invalidate?: string; type?: string; action?: 'download' | 'print' }>({
 			query: ({ path, body, invalidate, type = 'csv' }): any => ({
 				url: `${path}/export/${type}`,
 				method: 'POST',
@@ -106,6 +106,12 @@ export const userApi = mainApi.injectEndpoints({
 					const result = await queryFulfilled;
 
 					const url = window.URL.createObjectURL(result.data);
+
+					if (arg.action === 'print') {
+						window.open(url, '_blank');
+						return;
+					}
+
 					const link = document.createElement('a');
 					link.href = url;
 					const date = new Date();

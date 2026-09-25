@@ -5,6 +5,7 @@ export type OPDProps = {
 	total: number;
 	subTotal: number;
 	discount: number;
+	roundUpDiscount?: number;
 	shipping: number;
 	vat: number;
 };

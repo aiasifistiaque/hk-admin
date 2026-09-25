@@ -58,6 +58,7 @@ const VDataMenu: FC<any> = ({
 	subMenuKey,
 	menuAddOnKey,
 	unselect = true,
+	uniqueBy,
 	...props
 }) => {
 	const { onOpen, onClose, isOpen } = useDisclosure();
@@ -125,7 +126,16 @@ const VDataMenu: FC<any> = ({
 		}
 	}, [isOpen, onOpen, onClose]);
 
-	const renderMenuItems = data?.doc?.map((item: any, i: number) => (
+	const rawItems: any[] = data?.doc || [];
+	const items = uniqueBy
+		? rawItems.filter((item: any, index: number, self: any[]) => {
+				const val = getNestedValue(item, uniqueBy);
+				if (!val) return true;
+				return index === self.findIndex((t: any) => getNestedValue(t, uniqueBy) === val);
+		  })
+		: rawItems;
+
+	const renderMenuItems = items.map((item: any, i: number) => (
 		<ItemOfDataMenu
 			cursor='pointer'
 			id={item?._id}
