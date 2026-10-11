@@ -6,3 +6,4 @@ export { formFields } from './formFields';
 export { headings, exchangeHeadings } from './headings';
 export { reasonOptions, conditionOptions } from './options';
 export { getExchangeTotals } from './getExchangeTotals';
+export * from './payments';

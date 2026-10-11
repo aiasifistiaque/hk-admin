@@ -20,6 +20,9 @@ import {
 	ReturnItemsTable,
 	ExchangeItemsSection,
 	getExchangeTotals,
+	useExchangePayments,
+	ExchangePaymentsSection,
+	CashOnDeliverySection,
 } from './_components';
 
 type FormType = {
@@ -77,6 +80,17 @@ const CreateSaleExchange = () => {
 		returnItems,
 		exchangeItems,
 	});
+
+	const {
+		payments,
+		cod,
+		totalPaymentAmount,
+		validPayments,
+		updatePayment,
+		addPayment,
+		removePayment,
+		updateCod,
+	} = useExchangePayments();
 
 	const handleChange = (e: any) => {
 		setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -209,6 +223,12 @@ const CreateSaleExchange = () => {
 			return;
 		}
 
+		const isCustomerOwes = exchangeTotals.customerOwes;
+		const netDifference = Math.abs(exchangeTotals.priceDifference);
+		const amountPaid = isCustomerOwes ? totalPaymentAmount : 0;
+		const amountRefunded = isCustomerOwes ? 0 : totalPaymentAmount;
+		const dueAmount = isCustomerOwes ? Math.max(0, netDifference - amountPaid) : 0;
+
 		const createBody = {
 			sale: saleData._id,
 			saleInvoice: saleData.invoice,
@@ -218,12 +238,15 @@ const CreateSaleExchange = () => {
 			returnTotal: exchangeTotals.returnTotal,
 			exchangeTotal: exchangeTotals.exchangeTotal,
 			priceDifference: exchangeTotals.priceDifference,
-			amountPaid: exchangeTotals.customerOwes
-				? exchangeTotals.priceDifference
-				: 0,
-			amountRefunded: exchangeTotals.customerOwes
-				? 0
-				: Math.abs(exchangeTotals.priceDifference),
+			amountPaid,
+			amountRefunded,
+			dueAmount,
+			payments: validPayments,
+			account: validPayments[0]?.account || undefined,
+			paymentMethod: validPayments[0]?.method || (validPayments.length > 0 ? 'cash' : 'none'),
+			courier: cod.courier || undefined,
+			codAmount: cod.codAmount || 0,
+			courierFee: cod.courierFee || 0,
 			reason: normalizeReason(formData.reason),
 			reasonNote: formData.reasonNote,
 			condition: normalizeCondition(formData.condition),
@@ -234,7 +257,7 @@ const CreateSaleExchange = () => {
 		};
 
 		trigger({
-			invalidate: ['saleexchanges', 'sales', 'stocks', 'customers'],
+			invalidate: ['saleexchanges', 'sales', 'stocks', 'customers', 'customerpayments', 'payments'],
 			path: 'saleexchanges',
 			body: createBody,
 		});
@@ -329,8 +352,9 @@ const CreateSaleExchange = () => {
 
 								<Divider my={6} />
 
-								<Flex direction={{ base: 'column', md: 'row' }} justify="space-between" align="flex-start">
-									<Box w={{ base: '100%', md: '50%' }} mb={{ base: 4, md: 0 }}>
+								<Flex direction={{ base: 'column', lg: 'row' }} justify='space-between' align='flex-start' gap={6}>
+									{/* Left Column: Note + Summary details */}
+									<Box w={{ base: '100%', lg: '45%' }}>
 										<Label>Note</Label>
 										<Textarea 
 											name="note" 
@@ -339,26 +363,62 @@ const CreateSaleExchange = () => {
 											placeholder="Add exchange note..." 
 											bg="gray.50" 
 											_dark={{ bg: 'gray.700' }}
+											mb={4}
 										/>
+
+										<Box p={4} bg="gray.50" _dark={{ bg: 'gray.700' }} borderRadius="md" border="1px solid" borderColor="gray.200">
+											<Flex mb={2} justify="space-between">
+												<Text fontSize="sm" color="gray.600" _dark={{ color: 'gray.300' }}>Exchange Grand Total:</Text>
+												<Text fontWeight="bold">৳{exchangeTotals.exchangeTotal.toLocaleString()}</Text>
+											</Flex>
+											<Flex mb={2} justify="space-between">
+												<Text fontSize="sm" color="gray.600" _dark={{ color: 'gray.300' }}>Return Amount:</Text>
+												<Text fontWeight="bold" color="red.500">- ৳{exchangeTotals.returnTotal.toLocaleString()}</Text>
+											</Flex>
+											<Flex mb={2} justify="space-between">
+												<Text fontSize="sm" color="gray.600" _dark={{ color: 'gray.300' }}>Price Difference:</Text>
+												<Text fontWeight="bold" color={exchangeTotals.customerOwes ? 'red.500' : 'green.500'}>
+													৳{Math.abs(exchangeTotals.priceDifference).toLocaleString()}
+												</Text>
+											</Flex>
+											{totalPaymentAmount > 0 && (
+												<Flex mb={2} justify="space-between">
+													<Text fontSize="sm" color="gray.600" _dark={{ color: 'gray.300' }}>
+														{exchangeTotals.customerOwes ? 'Customer Paid:' : 'Refunded Amount:'}
+													</Text>
+													<Text fontWeight="bold" color="teal.500">৳{totalPaymentAmount.toLocaleString()}</Text>
+												</Flex>
+											)}
+											<Divider my={2} />
+											<Flex justify="space-between" fontSize="md">
+												<Text fontWeight="bold">
+													{exchangeTotals.customerOwes ? 'Due Amount (Customer Pays):' : 'Remaining Refund Due:'}
+												</Text>
+												<Text fontWeight="bold" color={exchangeTotals.customerOwes ? 'red.500' : 'green.500'}>
+													৳{Math.max(0, Math.abs(exchangeTotals.priceDifference) - totalPaymentAmount).toLocaleString()}
+												</Text>
+											</Flex>
+										</Box>
 									</Box>
 									
-									<Flex direction="column" align="flex-end" w={{ base: '100%', md: '50%' }}>
-										<Flex mb={2} w="350px" justify="space-between">
-											<Text>Exchange Grand Total:</Text>
-											<Text fontWeight="bold">৳{exchangeTotals.exchangeTotal.toLocaleString()}</Text>
-										</Flex>
-										<Flex mb={2} w="350px" justify="space-between">
-											<Text>Return Amount:</Text>
-											<Text fontWeight="bold" color="red.500">- ৳{exchangeTotals.returnTotal.toLocaleString()}</Text>
-										</Flex>
-										<Divider w="350px" my={2} />
-										<Flex mb={2} w="350px" justify="space-between" fontSize="lg">
-											<Text fontWeight="bold">{exchangeTotals.customerOwes ? 'Due Amount (Customer Pays):' : 'Refund to Customer:'}</Text>
-											<Text fontWeight="bold" color={exchangeTotals.customerOwes ? 'red.500' : 'green.500'}>
-												৳{Math.abs(exchangeTotals.priceDifference).toLocaleString()}
-											</Text>
-										</Flex>
-									</Flex>
+									{/* Right Column: Payments Box & Cash On Delivery Details */}
+									<Box w={{ base: '100%', lg: '55%' }}>
+										{Math.abs(exchangeTotals.priceDifference) > 0 && (
+											<ExchangePaymentsSection
+												payments={payments}
+												onUpdate={updatePayment}
+												onAdd={addPayment}
+												onRemove={removePayment}
+												totalPaymentAmount={totalPaymentAmount}
+												isCustomerOwes={exchangeTotals.customerOwes}
+											/>
+										)}
+
+										<CashOnDeliverySection
+											cod={cod}
+											onUpdate={updateCod}
+										/>
+									</Box>
 								</Flex>
 							</Box>
 						</Box>
