@@ -121,7 +121,7 @@ const PurchaseProduct: FC<PurchaseProductProps> = ({ item, i, setItem, isMobile,
 			<TD>
 				<Box
 					cursor='pointer'
-					onClick={() => deleteItem(item?._id)}>
+					onClick={() => deleteItem(item?._id, item?.variantId)}>
 					<Icon name='delete' />
 				</Box>
 			</TD>

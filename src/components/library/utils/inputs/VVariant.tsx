@@ -122,7 +122,7 @@ const VVariant: FC<FormDataType> = ({
 		if (formAttributes && Array.isArray(formAttributes) && formAttributes.length > 0) {
 			const combinations = generateVariantCombinations(formAttributes, customAttributes);
 
-			combinations.forEach((combo: any[]) => {
+			combinations.forEach((combo: any[], comboIdx: number) => {
 				const variantName = combo.map(attr => `${attr.label}-${attr.value}`).join(',');
 				const prodName = combo
 					.map(attr => `${attr.label.charAt(0).toUpperCase() + attr.label.slice(1)}=${attr.value}`)
@@ -134,6 +134,11 @@ const VVariant: FC<FormDataType> = ({
 				if (existingVariant) {
 					variantArr.push(existingVariant);
 				} else {
+					const baseCode = form?.code || form?.barcode || '';
+					const generatedBarcode = baseCode
+						? `${baseCode}${String(comboIdx + 1).padStart(2, '0')}`
+						: form?.barcode || '';
+
 					variantArr.push({
 						name: variantName,
 						price: form?.price,
@@ -141,7 +146,7 @@ const VVariant: FC<FormDataType> = ({
 						prodName: form?.name + ', ' + prodName,
 						stock: 0,
 						sku: form?.sku,
-						barcode: form?.barcode,
+						barcode: generatedBarcode,
 						images: [],
 						attributes: combo,
 						openingStock:

@@ -11,11 +11,17 @@ export const ROWS_PER_PAGE = 12;
 export const ITEMS_PER_PAGE = COLUMNS_PER_PAGE * ROWS_PER_PAGE; // 60 labels per A4 sheet
 
 export const getBarcodeValue = (product: any): string => {
-	if (product?.item?.barcode?.trim()) {
-		return product.item.barcode.trim();
+	if (product?.variantBarcode?.trim()) {
+		return product.variantBarcode.trim();
+	}
+	if (product?.variant?.barcode?.trim()) {
+		return product.variant.barcode.trim();
 	}
 	if (product?.barcode?.trim()) {
 		return product.barcode.trim();
+	}
+	if (product?.item?.barcode?.trim()) {
+		return product.item.barcode.trim();
 	}
 	const text = product?.variantName || product?.name || product?.item?.name || '';
 	const match = text.match(/HK[A-Za-z0-9]+/i);
