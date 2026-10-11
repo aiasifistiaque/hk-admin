@@ -20,7 +20,7 @@ interface BarcodePreviewProps {
 	isDownloading: boolean;
 	isPrinting: boolean;
 	printRef: RefObject<HTMLDivElement | null>;
-	printPages: any[][][];
+	printPages: any[][];
 	shopName: string;
 	onDownloadPDF: () => void;
 	onPrint: () => void;
@@ -41,7 +41,7 @@ const BarcodePreview: FC<BarcodePreviewProps> = ({
 			<CardHeader pb={2}>
 				<HStack justify='space-between'>
 					<Heading size='md'>Preview</Heading>
-					{showPreview && <Badge colorScheme='purple'>A4 Paper (48.5x25.4mm)</Badge>}
+					{showPreview && <Badge colorScheme='purple'>A4 Paper (38x24mm - 60 Labels/Sheet)</Badge>}
 				</HStack>
 			</CardHeader>
 			<CardBody

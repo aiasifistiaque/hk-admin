@@ -44,6 +44,7 @@ type FormSectionProps = {
 		deliveryDate: string;
 		deliveryTime: string;
 		delivered: boolean;
+		roundUpDiscount?: number;
 		note: string;
 		attachment: string;
 	};

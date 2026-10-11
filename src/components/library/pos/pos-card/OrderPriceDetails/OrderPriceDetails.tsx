@@ -25,7 +25,7 @@ const OrderPriceDetails: FC<OPDProps> = ({
 				<PriceItem title='Shipping (+)'>{shipping}</PriceItem>
 				<PriceItem title='Discount (-)'>{discount}</PriceItem>
 				{Number(roundUpDiscount) > 0 && (
-					<PriceItem title='Round-Up Discount (-)'>{roundUpDiscount}</PriceItem>
+					<PriceItem title='Round-Up Discount (-)'>{Number(roundUpDiscount)}</PriceItem>
 				)}
 			</>
 

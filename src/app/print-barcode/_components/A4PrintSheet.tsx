@@ -1,24 +1,23 @@
 import { FC, RefObject } from 'react';
-import { Box, Grid, Flex } from '@chakra-ui/react';
+import { Box } from '@chakra-ui/react';
 import BarcodeBox from './BarcodeBox';
-import { COLUMNS_PER_PAGE } from '../_utils/barcodePrint';
 
 interface A4PrintSheetProps {
 	printRef: RefObject<HTMLDivElement | null>;
-	printPages: any[][][];
+	printPages: any[][];
 	shopName: string;
 }
 
 const A4PrintSheet: FC<A4PrintSheetProps> = ({ printRef, printPages, shopName }) => {
 	return (
 		<Box ref={printRef} w='210mm'>
-			{printPages.map((pageColumns, pageIndex) => (
+			{printPages.map((pageItems, pageIndex) => (
 				<Box
 					key={pageIndex}
 					style={{
 						width: '210mm',
 						height: '297mm',
-						padding: '8.8mm 8mm',
+						padding: '5.4mm 10mm',
 						backgroundColor: 'white',
 						pageBreakAfter: 'always',
 						position: 'relative',
@@ -26,17 +25,16 @@ const A4PrintSheet: FC<A4PrintSheetProps> = ({ printRef, printPages, shopName })
 					}}
 					boxShadow='xl'
 					mb={pageIndex < printPages.length - 1 ? '20px' : '0'}>
-					<Grid templateColumns={`repeat(${COLUMNS_PER_PAGE}, 1fr)`} gap={0} h='full'>
-						{pageColumns.map((colBarcodes, colIndex) => (
-							<Flex key={colIndex} flexDirection='column' gap={0} w='48.5mm'>
-								{colBarcodes.map((product, index) => (
-									<Box key={index} w='100%'>
-										<BarcodeBox product={product} shopName={shopName} />
-									</Box>
-								))}
-							</Flex>
+					<Box
+						display='grid'
+						gridTemplateColumns='repeat(5, 38mm)'
+						gridAutoRows='23.85mm'
+						w='190mm'
+						h='286.2mm'>
+						{pageItems.map((product, index) => (
+							<BarcodeBox key={index} product={product} shopName={shopName} />
 						))}
-					</Grid>
+					</Box>
 				</Box>
 			))}
 		</Box>

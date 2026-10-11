@@ -6,9 +6,9 @@ export interface SelectedProduct {
 	quantity: number;
 }
 
-export const ITEMS_PER_COLUMN = 11;
-export const COLUMNS_PER_PAGE = 4;
-export const ITEMS_PER_PAGE = ITEMS_PER_COLUMN * COLUMNS_PER_PAGE;
+export const COLUMNS_PER_PAGE = 5;
+export const ROWS_PER_PAGE = 12;
+export const ITEMS_PER_PAGE = COLUMNS_PER_PAGE * ROWS_PER_PAGE; // 60 labels per A4 sheet
 
 export const getBarcodeValue = (product: any): string => {
 	if (product?.item?.barcode?.trim()) {
@@ -34,20 +34,17 @@ export const getBarcodeValue = (product: any): string => {
 export const formatProductTitle = (title: string): string => {
 	if (!title) return '';
 	return title
+		.replace(/Color\s*=\s*/gi, '')
 		.replace(/\s*,\s*Size\s*=\s*/gi, ' Size= ')
 		.replace(/\s*,\s*/g, ' ')
+		.replace(/\s+/g, ' ')
 		.trim();
 };
 
-export const buildPrintPages = (barcodes: any[]): any[][][] => {
-	const pages: any[][][] = [];
+export const buildPrintPages = (barcodes: any[]): any[][] => {
+	const pages: any[][] = [];
 	for (let i = 0; i < barcodes.length; i += ITEMS_PER_PAGE) {
-		const pageBarcodes = barcodes.slice(i, i + ITEMS_PER_PAGE);
-		const columns: any[][] = [];
-		for (let j = 0; j < pageBarcodes.length; j += ITEMS_PER_COLUMN) {
-			columns.push(pageBarcodes.slice(j, j + ITEMS_PER_COLUMN));
-		}
-		pages.push(columns);
+		pages.push(barcodes.slice(i, i + ITEMS_PER_PAGE));
 	}
 	return pages;
 };
@@ -65,14 +62,15 @@ export const generatePDFDocument = async (container: HTMLDivElement | null): Pro
 	for (let i = 0; i < pages.length; i++) {
 		const pageElement = pages[i] as HTMLElement;
 		const canvas = await html2canvas(pageElement, {
-			scale: 2,
+			scale: 3,
 			backgroundColor: '#ffffff',
 			logging: false,
+			useCORS: true,
 		});
 		const imgData = canvas.toDataURL('image/png');
 
 		if (i > 0) pdf.addPage();
-		pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+		pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
 	}
 
 	return pdf;
