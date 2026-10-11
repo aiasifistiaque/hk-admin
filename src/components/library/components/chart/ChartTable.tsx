@@ -81,7 +81,11 @@ const ChartTable: FC<ChartTableProps> = ({
 			</TableContainer>
 
 			{addButtonText && (
-				<DynamicCreateModal path={path || ''} readonlyFields={['category']} populate={filters}>
+				<DynamicCreateModal
+					path={path || ''}
+					title={`Add New ${title}`}
+					readonlyFields={['category']}
+					populate={filters}>
 					<Button my={3} size='sm' onClick={onAdd}>
 						{addButtonText}
 					</Button>

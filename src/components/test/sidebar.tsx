@@ -69,6 +69,12 @@ const sidebar: SidebarItemType[] = [
 		path: 'purchased-themes',
 	},
 	{
+		title: 'Purchase Returns',
+		href: '/purchasereturns',
+		icon: 'product',
+		path: 'purchasereturns',
+	},
+	{
 		startOfSection: true,
 		sectionTitle: 'Admin Management',
 		title: 'Admin List',

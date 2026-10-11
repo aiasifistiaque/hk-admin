@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
 	Box,
 	Table,
@@ -9,16 +9,20 @@ import {
 	Tr,
 	Th,
 	Td,
-	Checkbox,
+	Select,
 	NumberInput,
 	NumberInputField,
 	NumberInputStepper,
 	NumberIncrementStepper,
 	NumberDecrementStepper,
 	Text,
+	Flex,
+	IconButton,
+	Button,
+	Alert,
+	AlertIcon,
 } from '@chakra-ui/react';
-import { Section } from '@/components/library';
-import { headings } from './headings';
+import { DeleteIcon } from '@chakra-ui/icons';
 
 interface ReturnItemsTableProps {
 	saleItems: any[];
@@ -33,126 +37,135 @@ const ReturnItemsTable = ({
 	onItemChange,
 	isMobile,
 }: ReturnItemsTableProps) => {
-	const handleCheckboxChange = (index: number, checked: boolean) => {
-		const updated = [...returnItems];
-		if (checked) {
-			updated[index] = {
-				...updated[index],
-				returnQty: 1,
-			};
-		} else {
-			updated[index] = {
-				...updated[index],
-				returnQty: 0,
-			};
-		}
-		onItemChange(updated);
-	};
+	const [selectedItemId, setSelectedItemId] = useState('');
 
-	const handleQtyChange = (index: number, value: number) => {
-		const updated = [...returnItems];
-		const maxQty = saleItems[index]?.qty || saleItems[index]?.quantity || 1;
-		const qty = Math.min(Math.max(0, value), maxQty);
-		updated[index] = {
-			...updated[index],
-			returnQty: qty,
+	const handleAddItem = () => {
+		if (!selectedItemId) return;
+		const originalItem = saleItems.find((item, idx) => `${item.product}-${idx}` === selectedItemId);
+		if (!originalItem) return;
+
+		// Check if already in return items
+		const exists = returnItems.some((item) => item.originalItemId === selectedItemId);
+		if (exists) return; // Or maybe show a toast
+
+		const newItem = {
+			...originalItem,
+			originalItemId: selectedItemId,
+			returnQty: 1, // Default to 1
 		};
+		onItemChange([...returnItems, newItem]);
+		setSelectedItemId('');
+	};
+
+	const handleQtyChange = (originalItemId: string, value: number) => {
+		const updated = returnItems.map((item) => {
+			if (item.originalItemId === originalItemId) {
+				const maxQty = item.qty || item.quantity || 1;
+				const newQty = Math.min(Math.max(1, value), maxQty);
+				return { ...item, returnQty: newQty };
+			}
+			return item;
+		});
 		onItemChange(updated);
 	};
 
-	const selectedCount = returnItems.filter(item => item.returnQty > 0).length;
+	const handleRemoveItem = (originalItemId: string) => {
+		const updated = returnItems.filter((item) => item.originalItemId !== originalItemId);
+		onItemChange(updated);
+	};
 
 	return (
-		<Section heading={`Select Items to Return (${selectedCount} selected)`}>
-			<Box
-				overflowX='auto'
-				w='full'
-				bg='white'
-				_dark={{ bg: 'gray.800' }}
-				borderRadius='md'
-			>
-				<Table variant='simple' size={isMobile ? 'sm' : 'md'}>
-					<Thead>
-						<Tr>
-							{headings.map(h => (
-								<Th key={h.key} w={h.w}>
-									{h.label}
-								</Th>
-							))}
-						</Tr>
-					</Thead>
-					<Tbody>
-						{returnItems.map((item, index) => {
-							const isSelected = item.returnQty > 0;
-							const originalItem = saleItems[index];
-							return (
-								<Tr
-									key={index}
-									bg={isSelected ? 'red.50' : undefined}
-									_dark={isSelected ? { bg: 'red.900' } : undefined}
-								>
-									<Td>
-										<Checkbox
-											isChecked={isSelected}
-											onChange={e =>
-												handleCheckboxChange(index, e.target.checked)
-											}
-											colorScheme='red'
-										/>
-									</Td>
-									<Td>
-										<Text fontWeight={isSelected ? 'bold' : 'normal'}>
-											{item.name || originalItem?.product?.name || 'N/A'}
-										</Text>
-									</Td>
-									<Td>
-										<Text>
-											{originalItem?.qty || originalItem?.quantity || 0}
-										</Text>
-									</Td>
-									<Td>
-										<NumberInput
-											size='sm'
-											min={0}
-											max={originalItem?.qty || originalItem?.quantity || 0}
-											value={item.returnQty || 0}
-											onChange={(_, val) => handleQtyChange(index, val)}
-											isDisabled={!isSelected}
-											w='100px'
-											bg='white'
-											_dark={{ bg: 'gray.700' }}
-										>
-											<NumberInputField />
-											<NumberInputStepper>
-												<NumberIncrementStepper />
-												<NumberDecrementStepper />
-											</NumberInputStepper>
-										</NumberInput>
-									</Td>
-									<Td isNumeric>
-										<Text>
-											৳
-											{Number(
-												item.unitPrice || item.price || 0,
-											).toLocaleString()}
-										</Text>
-									</Td>
-									<Td isNumeric>
-										<Text fontWeight='bold'>
-											৳
-											{(
-												(item.returnQty || 0) *
-												(item.unitPrice || item.price || 0)
-											).toLocaleString()}
-										</Text>
-									</Td>
-								</Tr>
-							);
-						})}
-					</Tbody>
-				</Table>
-			</Box>
-		</Section>
+		<Box mb={6}>
+			<Text fontSize="lg" fontWeight="bold" mb={4}>
+				Return Items
+			</Text>
+
+			<Flex gap={2} mb={4} maxW="500px">
+				<Select
+					placeholder="Select Item from Invoice"
+					value={selectedItemId}
+					onChange={(e) => setSelectedItemId(e.target.value)}
+					bg="white"
+					_dark={{ bg: 'gray.800' }}
+				>
+					{saleItems.map((item, idx) => (
+						<option key={`${item.product}-${idx}`} value={`${item.product}-${idx}`}>
+							{item.name || item.product?.name || 'N/A'} (Available: {item.qty || item.quantity || 0})
+						</option>
+					))}
+				</Select>
+				<Button colorScheme="blue" onClick={handleAddItem} isDisabled={!selectedItemId}>
+					Add
+				</Button>
+			</Flex>
+
+			{returnItems.length === 0 ? (
+				<Alert status="info" borderRadius="md">
+					<AlertIcon />
+					No items selected for return. Please select an item above.
+				</Alert>
+			) : (
+				<Box overflowX="auto" w="full" bg="white" _dark={{ bg: 'gray.800' }} borderRadius="md" borderWidth={1}>
+					<Table variant="simple" size={isMobile ? 'sm' : 'md'}>
+						<Thead bg="gray.50" _dark={{ bg: 'gray.700' }}>
+							<Tr>
+								<Th>Item</Th>
+								<Th>Returned Quantity</Th>
+								<Th>Available Quantity to Return</Th>
+								<Th isNumeric>Price Per Unit</Th>
+								<Th isNumeric>Sub Total</Th>
+								<Th width="50px"></Th>
+							</Tr>
+						</Thead>
+						<Tbody>
+							{returnItems.map((item, index) => {
+								const maxQty = item.qty || item.quantity || 0;
+								return (
+									<Tr key={item.originalItemId}>
+										<Td>
+											<Text fontWeight="bold">{item.name || item.product?.name || 'N/A'}</Text>
+										</Td>
+										<Td>
+											<NumberInput
+												size="sm"
+												min={1}
+												max={maxQty}
+												value={item.returnQty || 1}
+												onChange={(_, val) => handleQtyChange(item.originalItemId, val)}
+												w="100px"
+												bg="white"
+												_dark={{ bg: 'gray.700' }}
+											>
+												<NumberInputField />
+												<NumberInputStepper>
+													<NumberIncrementStepper />
+													<NumberDecrementStepper />
+												</NumberInputStepper>
+											</NumberInput>
+										</Td>
+										<Td>{maxQty}</Td>
+										<Td isNumeric>৳{Number(item.unitPrice || item.price || 0).toLocaleString()}</Td>
+										<Td isNumeric fontWeight="bold">
+											৳{((item.returnQty || 0) * (item.unitPrice || item.price || 0)).toLocaleString()}
+										</Td>
+										<Td>
+											<IconButton
+												aria-label="Remove"
+												icon={<DeleteIcon />}
+												size="sm"
+												colorScheme="red"
+												variant="ghost"
+												onClick={() => handleRemoveItem(item.originalItemId)}
+											/>
+										</Td>
+									</Tr>
+								);
+							})}
+						</Tbody>
+					</Table>
+				</Box>
+			)}
+		</Box>
 	);
 };
 

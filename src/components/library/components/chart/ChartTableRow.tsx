@@ -25,7 +25,9 @@ const ChartTableRow: FC<ChartTableRowProps> = ({
 		<Tr _hover={{ bg: hoverBg }} transition='background 0.2s ease'>
 			<Td fontWeight='400'>{account.name}</Td>
 			{showBalance && (
-				<Td textAlign='center'>{account.openingBalance?.toLocaleString() || '0.00'}</Td>
+				<Td textAlign='center'>
+					{(account.amount ?? account.openingBalance)?.toLocaleString() || '0.00'}
+				</Td>
 			)}
 			{showAction && (
 				<Td textAlign='right' pr={4}>
