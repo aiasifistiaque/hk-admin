@@ -15,10 +15,7 @@ const ExpensePage = () => {
 				title='Expense'
 				type='expense'
 				addButtonText='+ Add New Expense'
-				path='expenses'
-				filters={{
-					category: 'expense',
-				}}
+				path='expensetransactions'
 			/>
 			<ChartTable
 				title='Purchase'
