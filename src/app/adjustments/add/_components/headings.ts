@@ -24,7 +24,6 @@ const headings: HeadingProps[] = [
 	// },
 	{
 		content: 'Adjusted Qty',
-		isNumeric: true,
 	},
 	{
 		content: 'delete',

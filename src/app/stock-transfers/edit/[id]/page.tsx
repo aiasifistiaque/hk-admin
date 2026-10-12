@@ -121,12 +121,22 @@ const EditStockTransfer = () => {
 			return;
 		}
 
+		const formattedItems = items.map((it: any) => {
+			const qtyVal = Number(it.transferredQuantity) || 0;
+			return {
+				...it,
+				transferredQuantity: qtyVal,
+				transferQty: qtyVal,
+				qty: qtyVal,
+			};
+		});
+
 		const updateBody = {
 			date: formData?.date,
 			note: formData?.note,
 			warehouseFrom: formData?.warehouseFrom,
 			warehouseTo: formData?.warehouseTo,
-			items: items,
+			items: formattedItems,
 		};
 
 		trigger({

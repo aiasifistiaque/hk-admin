@@ -36,11 +36,14 @@ const CreateStockTransfer = () => {
 	};
 
 	const setItem = ({ transferredQuantity, item }: any) => {
+		const val = Number(transferredQuantity) || 0;
 		const newItems: any[] = items.map((existingItem: any) => {
 			if (existingItem._id === item._id) {
 				return {
 					...existingItem,
-					transferredQuantity: transferredQuantity,
+					transferredQuantity: val,
+					transferQty: val,
+					qty: val,
 				};
 			}
 			return existingItem;
@@ -92,12 +95,37 @@ const CreateStockTransfer = () => {
 			return;
 		}
 
+		const hasInvalidQty = items.some(
+			(it: any) => !it.transferredQuantity || Number(it.transferredQuantity) <= 0
+		);
+		if (hasInvalidQty) {
+			toast({
+				title: 'Error',
+				description: 'Transfer quantity must be greater than 0 for all items',
+				status: 'error',
+				duration: 5000,
+				isClosable: true,
+				position: 'top-right',
+			});
+			return;
+		}
+
+		const formattedItems = items.map((it: any) => {
+			const qtyVal = Number(it.transferredQuantity) || 0;
+			return {
+				...it,
+				transferredQuantity: qtyVal,
+				transferQty: qtyVal,
+				qty: qtyVal,
+			};
+		});
+
 		const createBody = {
 			date: formData?.date,
 			note: formData?.note,
 			warehouseFrom: formData?.warehouseFrom,
 			warehouseTo: formData?.warehouseTo,
-			items: items,
+			items: formattedItems,
 		};
 
 		trigger({

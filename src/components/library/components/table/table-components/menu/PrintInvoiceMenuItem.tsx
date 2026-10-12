@@ -27,7 +27,14 @@ const PrintInvoiceMenuItem: FC<PrintInvoiceMenuItemProps> = ({
 		try {
 			const isCustomOrder = path === 'custom-order';
 			const isQuotation = path === 'quotations';
-			const exportPath = isCustomOrder ? 'custom-order' : isQuotation ? 'quotations' : 'sales';
+			const isStockTransfer = path === 'stock-transfers';
+			const exportPath = isCustomOrder
+				? 'custom-order'
+				: isQuotation
+				? 'quotations'
+				: isStockTransfer
+				? 'stock-transfers'
+				: 'sales';
 			const res = await fetch(`${URL}/${exportPath}/export/invoice/dl`, {
 				method: 'POST',
 				headers: {

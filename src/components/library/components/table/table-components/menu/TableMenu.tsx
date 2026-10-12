@@ -268,7 +268,7 @@ const TableMenu: FC<TableMenuProps> = ({
 							);
 
 						case 'view-server-modal':
-							return <ViewServerModal {...commonProps} title={item?.title} />;
+							return <ViewServerModal {...commonProps} title={item?.title} icon={item?.icon} />;
 
 						case 'custom':
 							return (

@@ -32,9 +32,10 @@ type Props = {
 	id: string;
 	path: string;
 	trigger?: any;
+	icon?: string;
 };
 
-const ViewItemModal: FC<Props> = ({ title, path, trigger, id }) => {
+const ViewItemModal: FC<Props> = ({ title, path, trigger, id, icon }) => {
 	const { isOpen, onOpen, onClose } = useDisclosure();
 	const [schema, setSchema] = useState<any>([]);
 
@@ -71,7 +72,7 @@ const ViewItemModal: FC<Props> = ({ title, path, trigger, id }) => {
 		} else {
 			return (
 				<MenuItem
-					icon='view-outline'
+					icon={icon || 'view-outline'}
 					onClick={onOpen}>
 					{title || 'View'}
 				</MenuItem>

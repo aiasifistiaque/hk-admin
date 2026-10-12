@@ -14,28 +14,33 @@ type TransferProductProps = {
 };
 
 const TransferProduct: FC<TransferProductProps> = ({ item, i, setItem, isMobile, deleteItem }) => {
-	const [qty, setQty] = useState(1);
-	const [transferredQuantity, setTransferredQuantity] = useState(0);
+	const [transferredQuantity, setTransferredQuantity] = useState(
+		item?.transferredQuantity !== undefined ? item.transferredQuantity : 1
+	);
 
 	useEffect(() => {
-		setQty(item?.qty);
-		setTransferredQuantity(item?.transferredQuantity || 0);
-	}, []);
+		if (item?.transferredQuantity !== undefined) {
+			setTransferredQuantity(item.transferredQuantity);
+		}
+	}, [item?.transferredQuantity]);
 
 	const handleQty = (e: any) => {
-		setTransferredQuantity(e.target.value);
+		const val = e.target.value;
+		setTransferredQuantity(val);
 		setItem({
-			transferredQuantity: e.target.value,
+			transferredQuantity: val,
 			item: item,
 		});
 	};
+
+	const inHandStock = item?.inHand !== undefined ? item.inHand : item?.qty ?? 0;
 
 	if (isMobile)
 		return (
 			<RowContainerBase>
 				<Td heading='#'>{i + 1}</Td>
 				<Td heading='Product Name'>{item?.name}</Td>
-				<Td heading='In Hand (From)'>{item?.qty}</Td>
+				<Td heading='In Hand (From)'>{inHandStock}</Td>
 
 				<Td heading='Transfer Qty'>
 					<InputElement
@@ -61,7 +66,7 @@ const TransferProduct: FC<TransferProductProps> = ({ item, i, setItem, isMobile,
 			<TD>{i + 1}</TD>
 			<TD>{item?.name}</TD>
 
-			<TD>{item?.qty}</TD>
+			<TD>{inHandStock}</TD>
 
 			<TD>
 				<InputElement
