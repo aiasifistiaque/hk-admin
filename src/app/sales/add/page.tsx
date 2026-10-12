@@ -97,7 +97,10 @@ const CreatePurchase = ({ params }: any) => {
 	const setItem = ({ item, qty, price }: { item: any; price: any; qty: number }) => {
 		// Create a new array with the updated items
 		const newItems: any[] = items.map((existingItem: any) => {
-			if (existingItem._id === item._id) {
+			const isMatch = item.variantId
+				? existingItem.variantId === item.variantId
+				: existingItem._id === item._id;
+			if (isMatch) {
 				return {
 					...existingItem,
 					qty: qty,
@@ -111,8 +114,12 @@ const CreatePurchase = ({ params }: any) => {
 		setItems(newItems);
 	};
 
-	const deleteItem = (_id: string) => {
-		setItems((prevItems: any) => prevItems.filter((item: any) => item._id !== _id));
+	const deleteItem = (_id: string, variantId?: string) => {
+		setItems((prevItems: any) =>
+			prevItems.filter((item: any) =>
+				variantId ? item.variantId !== variantId : item._id !== _id
+			)
+		);
 	};
 
 	const [trigger, result] = usePostMutation();

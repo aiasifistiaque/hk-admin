@@ -63,7 +63,7 @@ const FormSection: React.FC<FormSectionProps> = ({
 				_id: value?._id,
 				name: value?.variantName || value?.item?.name,
 				qty: value?.quantity,
-				adjustmentQty: 0,
+				adjustmentQty: value?.quantity ?? 0,
 				adjustedQty: 0,
 			};
 

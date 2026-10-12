@@ -52,9 +52,17 @@ const FormSection: React.FC<FormSectionProps> = ({
 		} else {
 			const newItem = {
 				_id: value?._id,
-				name: value?.variantName || value?.item?.name,
-				qty: value?.quantity, // stock in hand in warehouseFrom
-				transferredQuantity: 0,
+				stockId: value?._id,
+				item: typeof value?.item === 'object' ? value?.item?._id : value?.item,
+				variant: value?.variant,
+				variantName: value?.variantName,
+				variantShortName: value?.variantShortName,
+				variantBarcode: value?.variantBarcode,
+				code: value?.code,
+				name: value?.variantName || value?.item?.name || 'Item',
+				inHand: Number(value?.quantity) || 0,
+				qty: 1,
+				transferredQuantity: 1,
 			};
 
 			setItems((prevData: any) => [...prevData, newItem]);

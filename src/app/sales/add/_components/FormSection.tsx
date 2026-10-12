@@ -44,6 +44,7 @@ type FormSectionProps = {
 		deliveryDate: string;
 		deliveryTime: string;
 		delivered: boolean;
+		roundUpDiscount?: number;
 		note: string;
 		attachment: string;
 	};
@@ -70,7 +71,11 @@ const FormSection: React.FC<FormSectionProps> = ({
 
 	const handleSelectProduct = (e: any) => {
 		const { value } = e.target;
-		const ifExists = items?.some((item: any) => item?._id === value?._id);
+		const ifExists = items?.some((item: any) =>
+			value?.variant
+				? item?.variantId?.toString() === value?.variant?.toString()
+				: item?._id?.toString() === (value?.item || value?._id)?.toString()
+		);
 
 		if (value?.quantity < 1) {
 			toast({
@@ -96,13 +101,13 @@ const FormSection: React.FC<FormSectionProps> = ({
 			return;
 		} else {
 			const newItem = {
-				_id: value?.item || value?._id,
-				image: value?.image,
-				name: value?.variantName,
-				price: value?.variantPrice,
-				cost: value?.variantBuyPrice,
-				vat: value?.vat,
-				subTotal: value?.variantPrice,
+				_id: value?.item?._id || value?.item || value?._id,
+				image: value?.image || value?.item?.image,
+				name: value?.variantName || value?.item?.name || value?.name || 'Product',
+				price: value?.variantPrice ?? value?.item?.price ?? 0,
+				cost: value?.variantBuyPrice ?? value?.item?.buyPrice ?? 0,
+				vat: value?.vat || value?.item?.vat || 0,
+				subTotal: value?.variantPrice ?? value?.item?.price ?? 0,
 				qty: 1,
 				totalStock: value?.quantity,
 				variantId: value?.variant,
@@ -169,7 +174,8 @@ const FormSection: React.FC<FormSectionProps> = ({
 						<VDataMenu
 							label='Add Product'
 							menuKey='variantName'
-							model={`stocks?warehouse=${formData.warehouse}`}
+							model={`stocks?warehouse=${formData.warehouse}&inStock=true`}
+							inStockOnly={true}
 							type='object'
 							subMenuChildren='- Stock: '
 							subMenuKey='quantity'
