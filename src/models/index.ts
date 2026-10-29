@@ -46,3 +46,5 @@ export { default as jobPostSchema } from './job-post/jobposts.schema';
 export { default as jobApplicationSchema } from './job-post/jobapplications.schema';
 
 export { default as itemSchema } from './items/items.schema';
+export { default as todaysTransactionSchema } from './todays-transaction/schema';
+export { default as organizationSchema } from './organization/organization.schema';

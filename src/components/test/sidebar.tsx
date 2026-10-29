@@ -11,6 +11,12 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Shop Management',
+		title: 'My Companies',
+		href: '/organizations',
+		icon: 'shop',
+		path: 'organizations',
+	},
+	{
 		title: 'Shops',
 		href: '/shops',
 		icon: 'order',
@@ -73,6 +79,12 @@ const sidebar: SidebarItemType[] = [
 		href: '/purchasereturns',
 		icon: 'product',
 		path: 'purchasereturns',
+	},
+	{
+		title: 'Todays Transaction Report',
+		href: '/todaystransaction',
+		icon: 'product',
+		path: 'todaystransaction',
 	},
 	{
 		startOfSection: true,
