@@ -23,6 +23,12 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Shop Management',
+		title: 'My Companies',
+		href: '/organizations',
+		icon: 'shop',
+		path: 'organizations',
+	},
+	{
 		title: 'Shops Management',
 		href: '/shops',
 		icon: 'shop',
@@ -202,6 +208,12 @@ const sidebar: SidebarItemType[] = [
 		href: '/subscriptions',
 		icon: 'customer',
 		path: 'subscriptions',
+	},
+	{
+		title: 'Todays Transaction Report',
+		href: '/todaystransaction',
+		icon: 'invoice',
+		path: 'todaystransaction',
 	},
 	{
 		startOfSection: true,
