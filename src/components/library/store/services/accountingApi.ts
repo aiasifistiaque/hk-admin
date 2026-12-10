@@ -153,4 +153,4 @@ export const accountingApi = mainApi.enhanceEndpoints({ addTagTypes: [TAG] }).in
 	}),
 });
 
-export const { useGetAccountingLinesQuery, useGetAccountingDashboardQuery, useGetAccountStatementQuery, useGetAccountingDashboardPrefsQuery, useSaveAccountingDashboardPrefsMutation, useGetAccountingReportListQuery, useGetAccountingReportRunQuery } = accountingApi;
+export const { useGetAccountingLinesQuery, useLazyGetAccountingLinesQuery, useGetAccountingDashboardQuery, useGetAccountStatementQuery, useGetAccountingDashboardPrefsQuery, useSaveAccountingDashboardPrefsMutation, useGetAccountingReportListQuery, useGetAccountingReportRunQuery } = accountingApi;

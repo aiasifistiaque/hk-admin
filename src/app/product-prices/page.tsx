@@ -7,13 +7,14 @@ import { useRouter } from 'next/navigation';
 import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
 import { Dropdown, ErrorState } from '@/components/library/cl';
 import { styles } from '@/components/library/config';
-import { useGetAllQuery, useUpdateByIdMutation } from '@/components/library/store';
+import { useGetAllQuery, useLazyGetByIdQuery, useUpdateByIdMutation } from '@/components/library/store';
+import { useGetAccountingLinesQuery, type AccLine } from '@/components/library/store/services/accountingApi';
 import { toaster } from '@/components/ui/toaster';
-import { money, num, priceFromWithTax, priceWithTax, rateMap, unitOf } from '@/components/library/accounting/productTools';
+import { money, num } from '@/components/library/accounting/productTools';
 
 /**
- * Mint Accounting's Change Products Price (DiziCashier's /changeitemsprice): the products in a table with their
- * "Selling Price + Tax" in a box each. Change any number of them across pages and filters, press Review to see the
+ * HK Accounting's Change Products Price (DiziCashier's /changeitemsprice): the items — one row per variant — in a
+ * table with their selling price in a box each (GET /api/accounting/lines). Change any number of them across pages and filters, press Review to see the
  * changed ones (name and new amount), then Save writes them all. DiziCashier's layout, Mint's look.
  */
 
@@ -22,7 +23,8 @@ const ROW_CSS = { '&:nth-of-type(even)': { bg: 'bg.subtle' } };
 const PER_PAGE = ['10', '25', '50', '100'];
 
 type Change = { product: any; value: string };
-type SortKey = 'name' | 'barcode' | 'category' | 'inStock' | 'sellingPrice';
+type SortKey = 'name' | 'barcode' | 'inStock' | 'price';
+const titleOf = (p: AccLine) => (p.variantName ? `${p.name} — ${p.variantName}` : p.name);
 
 const SortHead: FC<{ label: string; k: SortKey; sort: string; onSort: (s: string) => void; end?: boolean }> = ({ label, k, sort, onSort, end }) => {
 	const on = sort === k || sort === `-${k}`;
@@ -52,7 +54,6 @@ const ProductPricesPage: FC = () => {
 	const [barcode, setBarcode] = useState('');
 	const [search, setSearch] = useState('');
 	const [code, setCode] = useState('');
-	const [category, setCategory] = useState('');
 	const [sort, setSort] = useState('name');
 	const [page, setPage] = useState(1);
 	const [limit, setLimit] = useState('50');
@@ -60,6 +61,7 @@ const ProductPricesPage: FC = () => {
 	const [reviewing, setReviewing] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [update] = useUpdateByIdMutation();
+	const [fetchItem] = useLazyGetByIdQuery();
 
 	// Type-ahead: wait for a pause before asking again.
 	useEffect(() => {
@@ -71,26 +73,28 @@ const ProductPricesPage: FC = () => {
 		return () => clearTimeout(t);
 	}, [name, barcode]);
 
-	const filters: Record<string, string> = { kind: 'product' };
-	if (category) filters.category = category;
-	if (code) filters.barcode = code;
-	const list = useGetAllQuery({ path: 'products', page, limit: Number(limit), sort, search, filters });
-	const categories = useGetAllQuery({ path: 'product-categories', limit: 1000, sort: 'name' });
-	const taxes = useGetAllQuery({ path: 'tax-categories', limit: 1000 });
+	const list = useGetAccountingLinesQuery({ kind: 'sale', search: code || search, limit: 500 });
+	const taxes = { isLoading: false };
 	const { data: settings } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
 	const currency = settings?.doc?.[0]?.currency || '৳';
 
-	const rates = useMemo(() => rateMap(taxes.data?.doc), [taxes.data]);
-	const rows: any[] = list.data?.doc || [];
-	const total = num(list.data?.totalDocs ?? rows.length);
-	const pages = Math.max(1, num(list.data?.totalPages) || 1);
+	const all: AccLine[] = list.data?.doc || [];
+	const sorted = useMemo(() => {
+		const key = sort.replace(/^-/, '') as SortKey;
+		const dir = sort.startsWith('-') ? -1 : 1;
+		const val = (p: AccLine) => (key === 'name' ? titleOf(p).toLowerCase() : key === 'barcode' ? p.barcode || '' : key === 'inStock' ? num(p.inStock) : num(p.price));
+		return [...all].sort((a, b) => (val(a) < val(b) ? -dir : val(a) > val(b) ? dir : 0));
+	}, [all, sort]);
+	const total = sorted.length;
+	const pages = Math.max(1, Math.ceil(total / Number(limit)));
+	const rows: AccLine[] = sorted.slice((page - 1) * Number(limit), page * Number(limit));
 
-	const valueOf = (p: any) => changes[p._id]?.value ?? String(priceWithTax(p, rates));
-	const edit = (p: any, value: string) =>
+	const valueOf = (p: AccLine) => changes[p.key]?.value ?? String(num(p.price));
+	const edit = (p: AccLine, value: string) =>
 		setChanges(c => {
 			const next = { ...c };
-			if (value !== '' && num(value) === priceWithTax(p, rates)) delete next[p._id];
-			else next[p._id] = { product: p, value };
+			if (value !== '' && num(value) === num(p.price)) delete next[p.key];
+			else next[p.key] = { product: p, value };
 			return next;
 		});
 
@@ -103,7 +107,7 @@ const ProductPricesPage: FC = () => {
 			return;
 		}
 		if (invalid.length) {
-			toaster.create({ title: 'Check the prices', description: `${invalid[0].product.name} needs a price of 0 or more.`, type: 'error' });
+			toaster.create({ title: 'Check the prices', description: `${titleOf(invalid[0].product)} needs a price of 0 or more.`, type: 'error' });
 			return;
 		}
 		setReviewing(true);
@@ -113,18 +117,24 @@ const ProductPricesPage: FC = () => {
 		setSaving(true);
 		const failed: string[] = [];
 		let done = 0;
+		// A plain item takes the price itself; a variant's price lives in the item's variant list, so that is sent back whole.
 		for (const c of changed) {
-			const res: any = await update({
-				path: 'products',
-				id: c.product._id,
-				body: { sellingPrice: priceFromWithTax(c.product, num(c.value), rates) },
-			});
-			if (res?.error) failed.push(c.product.name);
+			const p: AccLine = c.product;
+			const price = num(c.value);
+			let res: any;
+			if (!p.variantId) res = await update({ path: 'items', id: p.item, body: { price } });
+			else {
+				const item: any = await fetchItem({ path: 'items', id: p.item }).unwrap().catch(() => null);
+				const variants: any[] = item?.variant || [];
+				if (!variants.some(v => String(v._id) === p.variantId)) res = { error: true };
+				else res = await update({ path: 'items', id: p.item, body: { variant: variants.map(v => (String(v._id) === p.variantId ? { ...v, price } : v)) } });
+			}
+			if (res?.error) failed.push(titleOf(p));
 			else done++;
 		}
 		setSaving(false);
 		if (failed.length) {
-			setChanges(c => Object.fromEntries(Object.entries(c).filter(([, v]) => failed.includes(v.product.name))));
+			setChanges(c => Object.fromEntries(Object.entries(c).filter(([, v]) => failed.includes(titleOf(v.product)))));
 			toaster.create({
 				title: done ? `${done} price${done === 1 ? '' : 's'} saved, ${failed.length} not` : 'Prices not saved',
 				description: `Couldn’t save ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? '…' : ''}. Try again.`,
@@ -136,8 +146,6 @@ const ProductPricesPage: FC = () => {
 		setReviewing(false);
 		toaster.create({ title: `${done} price${done === 1 ? '' : 's'} saved`, type: 'success' });
 	};
-
-	const categoryItems = [{ value: '', label: 'All categories' }, ...(categories.data?.doc || []).map((c: any) => ({ value: String(c._id), label: c.name }))];
 
 	return (
 		<Layout
@@ -164,21 +172,6 @@ const ProductPricesPage: FC = () => {
 						value={barcode}
 						onChange={e => setBarcode(e.target.value)}
 					/>
-					<Box
-						flex='1'
-						minW='200px'
-						maxW='520px'>
-						<Dropdown
-							size='sm'
-							value={category}
-							onChange={v => {
-								setCategory(v);
-								setPage(1);
-							}}
-							placeholder='Category'
-							items={categoryItems}
-						/>
-					</Box>
 				</Flex>
 
 				{list.isError ? (
@@ -205,12 +198,6 @@ const ProductPricesPage: FC = () => {
 									onSort={setSort}
 								/>
 								<SortHead
-									label='Category'
-									k='category'
-									sort={sort}
-									onSort={setSort}
-								/>
-								<SortHead
 									label='In Stock'
 									k='inStock'
 									sort={sort}
@@ -218,8 +205,8 @@ const ProductPricesPage: FC = () => {
 									end
 								/>
 								<SortHead
-									label={`Selling Price + Tax (${currency})`}
-									k='sellingPrice'
+									label={`Selling Price (${currency})`}
+									k='price'
 									sort={sort}
 									onSort={setSort}
 									end
@@ -230,7 +217,7 @@ const ProductPricesPage: FC = () => {
 							{list.isLoading || taxes.isLoading
 								? [0, 1, 2].map(i => (
 										<Table.Row key={i}>
-											<Table.Cell colSpan={5}>
+											<Table.Cell colSpan={4}>
 												<Skeleton h='28px' />
 											</Table.Cell>
 										</Table.Row>
@@ -238,30 +225,29 @@ const ProductPricesPage: FC = () => {
 								: rows.length === 0 && (
 										<Table.Row>
 											<Table.Cell
-												colSpan={5}
+												colSpan={4}
 												textAlign='center'
 												color='fg.muted'
 												py={6}>
-												{search || code || category ? 'No products match these filters.' : 'No products yet.'}
+												{search || code ? 'No products match these filters.' : 'No products yet.'}
 											</Table.Cell>
 										</Table.Row>
 								  )}
 							{!list.isLoading &&
 								!taxes.isLoading &&
 								rows.map(p => {
-									const isChanged = !!changes[p._id];
+									const isChanged = !!changes[p.key];
 									return (
 										<Table.Row
-											key={p._id}
+											key={p.key}
 											css={ROW_CSS}>
-											<Table.Cell>{p.name}</Table.Cell>
+											<Table.Cell>{titleOf(p)}</Table.Cell>
 											<Table.Cell>{p.barcode || ''}</Table.Cell>
-											<Table.Cell>{p.category?.name || ''}</Table.Cell>
 											<Table.Cell
 												textAlign='right'
 												fontVariantNumeric='tabular-nums'
 												whiteSpace='nowrap'>
-												{money(p.inStock)} {unitOf(p)}
+												{money(p.inStock)} {p.unit || ''}
 											</Table.Cell>
 											<Table.Cell
 												textAlign='right'
@@ -273,7 +259,7 @@ const ProductPricesPage: FC = () => {
 													step='any'
 													textAlign='right'
 													fontVariantNumeric='tabular-nums'
-													aria-label={`Selling price with tax of ${p.name}`}
+													aria-label={`Selling price of ${titleOf(p)}`}
 													borderColor={isChanged ? 'accent.solid' : undefined}
 													value={valueOf(p)}
 													onChange={e => edit(p, e.target.value)}
@@ -389,14 +375,14 @@ const ProductPricesPage: FC = () => {
 						<Table.Body>
 							{changed.map(c => (
 								<Table.Row
-									key={c.product._id}
+									key={c.product.key}
 									css={ROW_CSS}>
-									<Table.Cell>{c.product.name}</Table.Cell>
+									<Table.Cell>{titleOf(c.product)}</Table.Cell>
 									<Table.Cell
 										textAlign='right'
 										color='fg.muted'
 										fontVariantNumeric='tabular-nums'>
-										{money(priceWithTax(c.product, rates))}
+										{money(c.product.price)}
 									</Table.Cell>
 									<Table.Cell
 										textAlign='right'

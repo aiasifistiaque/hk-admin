@@ -225,9 +225,10 @@ const ProductImportPage: FC = () => {
 	const [saving, setSaving] = useState<{ done: number; total: number } | null>(null);
 	const [post] = usePostMutation();
 
-	const categories = useGetAllQuery({ path: 'product-categories', limit: 1000, sort: 'name' });
+	const categories = useGetAllQuery({ path: 'categories', limit: 1000, sort: 'name' });
 	const units = useGetAllQuery({ path: 'units', limit: 1000, sort: 'name' });
-	const taxes = useGetAllQuery({ path: 'tax-categories', limit: 1000 });
+	const taxes = useGetAllQuery({ path: 'taxes', limit: 1000 });
+	const warehouses = useGetAllQuery({ path: 'warehouses', limit: 50 });
 
 	const dupes = useMemo(() => {
 		const seen = new Set<string>();
@@ -300,42 +301,37 @@ const ProductImportPage: FC = () => {
 			return;
 		}
 		const lower = (s: any) => String(s || '').trim().toLowerCase();
-		const categoryId = resolver('product-categories', categories.data?.doc || [], (d, w) => lower(d.name) === lower(w), w => ({ name: w }));
+		const categoryId = resolver('categories', categories.data?.doc || [], (d, w) => lower(d.name) === lower(w), w => ({ name: w }));
 		const unitId = resolver(
 			'units',
 			units.data?.doc || [],
 			(d, w) => (w.name && lower(d.name) === lower(w.name)) || (!w.name && lower(d.symbol) === lower(w.symbol)),
 			w => ({ name: w.name || w.symbol, symbol: w.symbol || w.name })
 		);
-		const taxId = resolver('tax-categories', taxes.data?.doc || [], (d, w) => num(d.percentage) === w, w => ({ name: `VAT ${w}%`, percentage: w }));
+		const taxId = resolver('taxes', taxes.data?.doc || [], (d, w) => num(d.percentage) === w, w => ({ name: `VAT ${w}%`, percentage: w }));
 
 		setSaving({ done: 0, total: checked.length });
 		const left: Row[] = [];
 		let made = 0;
 		for (const r of checked) {
 			try {
+				// HK's item: price is the selling price, buyPrice the cost; the sheet's "prices include tax" has no field.
 				const body: any = {
 					kind: 'product',
 					name: r.name.trim(),
-					purchasable: true,
-					sellable: true,
-					taxInclusive: r.inclusive,
-					buyingPrice: num(r.buyingPrice),
-					sellingPrice: num(r.sellingPrice),
+					buyPrice: num(r.buyingPrice),
+					price: num(r.sellingPrice),
 					isActive: true,
 				};
-				if (r.category) body.category = await categoryId(r.category);
+				if (r.category) body.categories = [await categoryId(r.category)];
 				if (r.unitName || r.unitSymbol) body.unit = await unitId({ name: r.unitName, symbol: r.unitSymbol });
-				if (num(r.tax) > 0) body.buyingTax = body.sellingTax = await taxId(num(r.tax));
+				if (num(r.tax) > 0) body.buyTax = body.saleTax = await taxId(num(r.tax));
 				if (r.minStock) body.minStock = num(r.minStock);
 				if (r.barcode) body.barcode = r.barcode;
 				if (r.description) body.description = r.description;
-				if (num(r.quantity) > 0) {
-					body.openingQty = num(r.quantity);
-					body.openingCost = num(r.buyingPrice);
-					body.openingDate = r.date;
-				}
-				const res: any = await post({ path: 'products', body });
+				const warehouse = (warehouses.data?.doc || [])[0]?._id;
+				if (num(r.quantity) > 0 && warehouse) body.openingStock = [{ warehouse, stock: num(r.quantity) }];
+				const res: any = await post({ path: 'items', body });
 				if (res?.error) throw new Error(res.error?.data?.message || 'Not saved');
 				made++;
 			} catch (e: any) {

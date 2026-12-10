@@ -8,8 +8,9 @@ import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, Disc
 import { Dropdown } from '@/components/library/cl';
 import { styles } from '@/components/library/config';
 import { useGetAllQuery, useLazyGetAllQuery } from '@/components/library/store';
+import { useGetAccountingLinesQuery, useLazyGetAccountingLinesQuery } from '@/components/library/store/services/accountingApi';
 import { toaster } from '@/components/ui/toaster';
-import { idOf, money, num, rateMap, rateOf } from '@/components/library/accounting/productTools';
+import { idOf, money, num } from '@/components/library/accounting/productTools';
 
 /**
  * Mint Accounting's Print Barcode/ Serial No, DiziCashier's /barcode in Mint's look, its rules kept:
@@ -51,6 +52,7 @@ const esc = (s: any) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 
 /** The code a label prints: the product's barcode (DiziCashier prints only products that have one). */
 const codeOf = (p: any) => String(p?.barcode || '').trim();
+const nameOf = (p: any) => (p?.variantName ? `${p.name} — ${p.variantName}` : p?.name || '');
 
 /** A Code 128 barcode as an SVG string that fills its box (bars only: the code is printed under it as text). */
 const barcodeSvg = (value: string) => {
@@ -72,10 +74,7 @@ const barcodeSvg = (value: string) => {
 };
 
 /** DiziCashier's price line: the selling price, and whether the tax is in it or comes on top. */
-const priceText = (p: any, currency: string, rates: Map<string, number>) => {
-	const taxed = rateOf(p, 'selling', rates) > 0;
-	return `Price: ${currency} ${money(p?.sellingPrice)}${taxed ? (p?.taxInclusive ? ' (incl. VAT)' : ' +(VAT)') : ''}`;
-};
+const priceText = (p: any, currency: string) => `Price: ${currency} ${money(p?.price)}`;
 
 const A4_COLUMNS = 5;
 const A4_USABLE_MM = 290.8; // 297 mm less DiziCashier's 3 mm top and bottom margins
@@ -87,7 +86,7 @@ const sheetLabelHeight = (withCompany: boolean, withPrice: boolean) => 16.2 + (w
 const labelsHtml = (
 	lines: Line[],
 	printer: Printer,
-	opts: { company: string; withCompany: boolean; withPrice: boolean; currency: string; rates: Map<string, number> }
+	opts: { company: string; withCompany: boolean; withPrice: boolean; currency: string; }
 ) => {
 	const { sheet } = printer;
 	const thin = !sheet && printer.h <= 12;
@@ -97,8 +96,8 @@ const labelsHtml = (
 	for (const l of lines) {
 		const code = codeOf(l.product);
 		if (!svgs.has(code)) svgs.set(code, barcodeSvg(code));
-		const price = opts.withPrice ? `<div class="pr">${esc(priceText(l.product, opts.currency, opts.rates))}</div>` : '';
-		const name = `<div class="nm">${esc(l.product.name)}</div>`;
+		const price = opts.withPrice ? `<div class="pr">${esc(priceText(l.product, opts.currency))}</div>` : '';
+		const name = `<div class="nm">${esc(nameOf(l.product))}</div>`;
 		const co = company ? `<div class="co">${company}</div>` : '';
 		const one = thin
 			? `<div class="label thin"><div class="left"><div class="bars">${svgs.get(code)}</div><div class="cd">${esc(code)}</div></div><div class="right">${name}${price}${co}</div></div>`
@@ -163,26 +162,21 @@ const newLine = (product: any = null, quantity = ''): Line => ({ key: `l${++seq}
  * that exactly matches one product's name or barcode picks it by itself (a barcode scanner types and presses Enter).
  */
 const ProductSearch: FC<{ row: number; picked: any; onPick: (p: any) => boolean }> = ({ row, picked, onPick }) => {
-	const [text, setText] = useState(picked?.name || '');
+	const [text, setText] = useState(nameOf(picked));
 	const [q, setQ] = useState('');
 	const [open, setOpen] = useState(false);
-	useEffect(() => setText(picked?.name || ''), [picked?._id]);
+	useEffect(() => setText(nameOf(picked)), [picked?.key]);
 	useEffect(() => {
-		const t = setTimeout(() => setQ(text.trim() === (picked?.name || '') ? '' : text.trim()), 250);
+		const t = setTimeout(() => setQ(text.trim() === nameOf(picked) ? '' : text.trim()), 250);
 		return () => clearTimeout(t);
-	}, [text, picked?.name]);
-	const byName = useGetAllQuery({ path: 'products', search: q, limit: 10, sort: 'name', filters: { kind: 'product' } }, { skip: !q });
-	const byCode = useGetAllQuery({ path: 'products', limit: 2, filters: { kind: 'product', barcode: q } }, { skip: !q });
-	const found: any[] = useMemo(() => {
-		if (!q) return [];
-		const out = new Map<string, any>();
-		for (const p of [...(byCode.data?.doc || []), ...(byName.data?.doc || [])]) out.set(String(p._id), p);
-		return [...out.values()];
-	}, [q, byName.data, byCode.data]);
-	const fetching = byName.isFetching || byCode.isFetching;
+	}, [text, picked?.key]);
+	// One row per item or variant; GET /api/accounting/lines matches name, barcode and SKU.
+	const lookup = useGetAccountingLinesQuery({ kind: 'sale', search: q, limit: 10 }, { skip: !q });
+	const found: any[] = useMemo(() => (q ? lookup.data?.doc || [] : []), [q, lookup.data]);
+	const fetching = lookup.isFetching;
 	const pick = (p: any) => {
 		const ok = onPick(p);
-		setText(ok ? p.name : picked?.name || '');
+		setText(ok ? nameOf(p) : nameOf(picked));
 		setQ('');
 		setOpen(false);
 	};
@@ -190,7 +184,7 @@ const ProductSearch: FC<{ row: number; picked: any; onPick: (p: any) => boolean 
 	useEffect(() => {
 		if (!q || fetching) return;
 		const low = q.toLowerCase();
-		const exact = found.filter(p => String(p.name || '').toLowerCase() === low || codeOf(p).toLowerCase() === low);
+		const exact = found.filter(p => nameOf(p).toLowerCase() === low || codeOf(p).toLowerCase() === low);
 		if (exact.length === 1 && (found.length === 1 || codeOf(exact[0]).toLowerCase() === low)) pick(exact[0]);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [q, fetching, found]);
@@ -243,7 +237,7 @@ const ProductSearch: FC<{ row: number; picked: any; onPick: (p: any) => boolean 
 					) : (
 						found.map(p => (
 							<Box
-								key={p._id}
+								key={p.key}
 								as='button'
 								display='block'
 								w='full'
@@ -253,7 +247,7 @@ const ProductSearch: FC<{ row: number; picked: any; onPick: (p: any) => boolean 
 								_hover={{ bg: 'bg.muted' }}
 								onMouseDown={e => e.preventDefault()}
 								onClick={() => pick(p)}>
-								<Text fontSize='sm'>{p.name}</Text>
+								<Text fontSize="sm">{nameOf(p)}</Text>
 								<Text
 									fontSize='xs'
 									color='fg.muted'>
@@ -290,13 +284,11 @@ const ProductBarcodesPage: FC = () => {
 	const frame = useRef<HTMLIFrameElement>(null);
 
 	const [findPurchases] = useLazyGetAllQuery();
-	const [findProducts] = useLazyGetAllQuery();
-	const taxes = useGetAllQuery({ path: 'tax-categories', limit: 1000 });
+	const [findLines] = useLazyGetAccountingLinesQuery();
 	const { data: settings } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
-	const { data: org } = useGetAllQuery({ path: 'organization-info', limit: 1 });
+	const { data: org } = useGetAllQuery({ path: 'organizations', limit: 1 });
 	const currency = settings?.doc?.[0]?.currency || '৳';
 	const company = org?.doc?.[0]?.name || org?.name || '';
-	const rates = useMemo(() => rateMap(taxes.data?.doc), [taxes.data]);
 	const printer = PRINTERS.find(p => p.value === printerKey) || PRINTERS[0];
 
 	/** Rows always end with an empty one to search in. */
@@ -324,20 +316,21 @@ const ProductBarcodesPage: FC = () => {
 		if (!code) return;
 		setLoadingSlip(true);
 		try {
-			const res: any = await findPurchases({ path: 'purchases', limit: 1, filters: { code } });
+			const res: any = await findPurchases({ path: 'purchases', limit: 1, filters: { invoice: code } });
 			const purchase = res?.data?.doc?.[0];
 			if (!purchase) {
 				toaster.create({ title: 'No purchase with that slip no', description: `Nothing found for “${code}”.`, type: 'error' });
 				return;
 			}
-			const items: any[] = (purchase.items || []).filter((it: any) => idOf(it.product));
-			const ids = [...new Set(items.map(it => idOf(it.product)))];
-			const pr: any = ids.length ? await findProducts({ path: 'products', limit: ids.length, filters: { _id_in: ids.join(',') } }) : null;
-			const byId = new Map<string, any>((pr?.data?.doc || []).map((p: any) => [String(p._id), p]));
-			// Each purchase line that has a barcode, with its purchased quantity (DiziCashier's loadPurchaseItems).
-			const loaded = items.filter(it => codeOf(byId.get(idOf(it.product)))).map(it => newLine(byId.get(idOf(it.product)), String(num(it.quantity))));
+			// A purchase line names its item and variant; the lines endpoint returns the matching row with its barcode.
+			const loaded: Line[] = [];
+			for (const it of (purchase.items || []) as any[]) {
+				const r: any = await findLines({ kind: 'purchase', search: it.name || '', limit: 50 });
+				const row = (r?.data?.doc || []).find((x: any) => x.item === idOf(it.item || it._id) && (x.variantId || '') === (it.variantId || ''));
+				if (row && codeOf(row)) loaded.push(newLine(row, String(num(it.qty))));
+			}
 			setLines(withBlank(loaded));
-			if (!loaded.length) toaster.create({ title: 'Items has no barcode.', description: `None of ${purchase.code || code}’s products has a barcode.`, type: 'warning' });
+			if (!loaded.length) toaster.create({ title: 'Items has no barcode.', description: `None of ${purchase.invoice || code}’s products has a barcode.`, type: 'warning' });
 		} finally {
 			setLoadingSlip(false);
 		}
@@ -351,7 +344,7 @@ const ProductBarcodesPage: FC = () => {
 			toaster.create({ title: 'No items added in list.', type: 'warning' });
 			return;
 		}
-		setPreview(labelsHtml(ready, printer, { company, withCompany, withPrice, currency, rates }));
+		setPreview(labelsHtml(ready, printer, { company, withCompany, withPrice, currency }));
 	};
 
 	return (
