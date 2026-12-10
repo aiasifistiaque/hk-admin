@@ -282,6 +282,8 @@ const ACCOUNTING_PAGES: Record<string, string> = {
 	// The product / service list with Show on site and variant rows (HK-23).
 	items: '/product-list',
 	products: '/product-list',
+	// The stock list per variant and warehouse with average cost and value (HK-24).
+	stocks: '/stock-list',
 	'products/import': '/product-import',
 	'products/barcode': '/product-barcodes',
 	// DiziCashier's Make Sale / Make Purchase worksheets (AC-07 / AC-09), not the stepped add form.
