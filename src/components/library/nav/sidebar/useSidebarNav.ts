@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sidebarData as fallback, useAppSelector, useGetQuery, useGetSelfQuery } from '../..';
-import { homeHref } from '../../config/lib/constants/panel';
+import { IS_ACCOUNTING_PANEL, homeHref } from '../../config/lib/constants/panel';
+import { hkNav } from '../../accounting/nav';
 
 const COLLAPSED_KEY = 'emint_sidebar_collapsed';
 
@@ -72,7 +73,10 @@ const useSidebarNav = () => {
 	const isLoading = isFetching || !Array.isArray(sidebarData);
 	const source: NavItem[] = useMemo(
 		// The sidebar's Home links to '/'; in the tenant panel that's the landing page (HOME).
-		() => withWebsiteSetup((isLoading ? fallback : sidebarData) as NavItem[]).map(item => ({ ...item, href: homeHref(item?.href) })),
+		() => {
+			const list = withWebsiteSetup((isLoading ? fallback : sidebarData) as NavItem[]);
+			return (IS_ACCOUNTING_PANEL && !isLoading ? hkNav(list) : list).map(item => ({ ...item, href: homeHref(item?.href) }));
+		},
 		[isLoading, sidebarData]
 	);
 

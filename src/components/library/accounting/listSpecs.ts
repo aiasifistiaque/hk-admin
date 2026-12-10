@@ -18,7 +18,8 @@ export type ListBox =
 	/** From / to numbers: `<field>_gte` and `<field>_lte`. */
 	| { kind: 'range'; label: string; field: string };
 
-export type ListQuick = { label: string; filters: Record<string, string> };
+/** A status tab. `tone` colours it (the Chakra palette: green Paid, red Unpaid, orange Partial…). */
+export type ListQuick = { label: string; filters: Record<string, string>; tone?: 'gray' | 'green' | 'red' | 'orange' | 'blue' | 'purple' | 'teal' };
 
 export type ListSpec = {
 	title: string;
@@ -30,21 +31,38 @@ export type ListSpec = {
 	fixed?: Record<string, string>;
 	/** Filters always applied to the rows, but not the values a new record starts with (kind_ne=service). */
 	where?: Record<string, string>;
+	/**
+	 * The row's Action menu in the panel's own words (the backend's `menu` entries' shapes, plus `print-pdf`
+	 * `{ kind, size }`); the route's own menu when absent. `{field}` in a custom-redirect address is the row's value.
+	 */
+	menu?: any[];
 };
 
 const customer = { kind: 'ref', label: 'Customer', field: 'customer', model: 'customers' } as const;
 const supplier = { kind: 'ref', label: 'Supplier', field: 'supplier', model: 'suppliers' } as const;
 const dateOn = (field: string): ListBox => ({ kind: 'date', label: 'Date range', field });
+/** DiziCashier's All / Paid / Unpaid / Partial Paid tabs on a sale or purchase (due and paid are the document's own). */
 const paid: ListQuick[] = [
-	{ label: 'All', filters: { isPaid: '', dueAmount_gt: '' } },
-	{ label: 'Paid', filters: { isPaid: 'true', dueAmount_gt: '' } },
-	{ label: 'Unpaid / Due', filters: { isPaid: '', dueAmount_gt: '0' } },
+	{ label: 'All', tone: 'gray', filters: { isPaid: '', dueAmount_gt: '', dueAmount_lte: '', paidAmount_gt: '', paidAmount_lte: '' } },
+	{ label: 'Paid', tone: 'green', filters: { isPaid: '', dueAmount_gt: '', dueAmount_lte: '0', paidAmount_gt: '', paidAmount_lte: '' } },
+	{ label: 'Unpaid', tone: 'red', filters: { isPaid: '', dueAmount_gt: '0', dueAmount_lte: '', paidAmount_gt: '', paidAmount_lte: '0' } },
+	{ label: 'Partial Paid', tone: 'orange', filters: { isPaid: '', dueAmount_gt: '0', dueAmount_lte: '', paidAmount_gt: '0', paidAmount_lte: '' } },
 ];
 const activeQuick: ListQuick[] = [
-	{ label: 'All', filters: { isActive: '' } },
-	{ label: 'Active', filters: { isActive: 'true' } },
-	{ label: 'Inactive', filters: { isActive: 'false' } },
+	{ label: 'All', tone: 'gray', filters: { isActive: '', balance_ne: '' } },
+	{ label: 'Active', tone: 'green', filters: { isActive: 'true', balance_ne: '' } },
+	{ label: 'Inactive', tone: 'red', filters: { isActive: 'false', balance_ne: '' } },
 ];
+/** The row menus the sales / purchases pages share (DiziCashier's Action column: view, edit, print, delete, return, exchange). */
+const printItems = (kind: string, noun: string) => [
+	{ type: 'print-pdf', title: `Print ${noun}`, kind, size: 'a4' },
+	{ type: 'print-pdf', title: `Print ${noun} (80 mm)`, kind, size: '80' },
+];
+const view = (title: string) => ({ type: 'view', title });
+const edit = { type: 'edit-server-modal', title: 'Edit' };
+const remove = { type: 'delete', title: 'Delete' };
+const go = (title: string, href: string, showIf?: any[]) => ({ type: 'custom-redirect', title, href, ...(showIf ? { showIf } : {}) });
+const due = [{ field: 'dueAmount', op: 'gt', value: 0 }];
 const returnCols = (who: 'customer' | 'supplier', invoiceKey: string): ListSpec['columns'] => [
 	['returnDate', 'Date'],
 	['invoice', 'Return Slip #'],
@@ -121,6 +139,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		add: 'Make Sale',
 		noun: 'Sales',
 		quick: paid,
+		menu: [view('View Sale'), edit, ...printItems('sale', 'Invoice'), go('Receive Payment', '/customerpayments/new?customer={customer._id}&sale={_id}', due), go('Return', '/salereturns/new?sale={invoice}'), go('Exchange', '/saleexchanges/new?sale={invoice}'), remove],
 		columns: [
 			['orderDate', 'Date'],
 			['invoice', 'Slip No'],
@@ -136,6 +155,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Quotation List',
 		add: 'New Quotation',
 		noun: 'Quotations',
+		menu: [view('View Quotation'), edit, ...printItems('quotation', 'Quotation'), { type: 'update-api', title: 'Convert to Sale', path: 'quotations/convert-to-sale', hideWhenTruthy: 'convertedSale', invalidate: ['quotations', 'sales', 'stocks'], prompt: { title: 'Convert Quotation to Sale', body: 'This will create a sale from this quotation and apply the sale stock/accounting effects. Continue?', btnText: 'Convert', successMsg: 'Quotation converted to sale successfully' } }, remove],
 		columns: [
 			['quotationDate', 'Date'],
 			['customer.name', 'Customer'],
@@ -148,6 +168,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Sales Return List',
 		add: 'New Return',
 		noun: 'Returns',
+		menu: [view('View Return'), edit, ...printItems('sale-return', 'Return'), remove],
 		columns: returnCols('customer', 'sale.invoice'),
 		boxes: [customer, { kind: 'search', label: 'Return slip #' }, dateOn('returnDate')],
 	},
@@ -155,6 +176,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Product Return List',
 		add: 'New Product Return',
 		noun: 'Returns',
+		menu: [view('View Return'), edit, ...printItems('sale-return', 'Return'), remove],
 		columns: returnCols('customer', 'sale.invoice'),
 		boxes: [customer, { kind: 'search', label: 'Return slip #' }, dateOn('returnDate')],
 	},
@@ -162,6 +184,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Sales Exchange List',
 		add: 'New Exchange',
 		noun: 'Exchanges',
+		menu: [view('View Exchange'), edit, ...printItems('exchange', 'Exchange'), remove],
 		columns: [
 			['exchangeDate', 'Date'],
 			['customer.name', 'Customer'],
@@ -177,6 +200,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		add: 'Add',
 		noun: 'Customers',
 		quick: activeQuick,
+		menu: [view('View'), edit, go('Receive Payment', '/customerpayments/new?customer={_id}'), go('Statement', '/reports/customer-statement?customer={_id}'), remove],
 		columns: [
 			['name', 'Name'],
 			['phone', 'Contact No'],
@@ -192,6 +216,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		add: 'Add',
 		noun: 'Suppliers',
 		quick: [...activeQuick, { label: 'Show with Balance', filters: { isActive: '', balance_ne: '0' } }],
+		menu: [view('View'), edit, go('Give Payment', '/supplierpayments/new?supplier={_id}'), go('Statement', '/reports/supplier-statement?supplier={_id}'), remove],
 		columns: [
 			['name', 'Name'],
 			['contactPerson', 'Contact Person'],
@@ -207,6 +232,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		add: 'Make Purchase',
 		noun: 'Purchases',
 		quick: paid,
+		menu: [view('View Purchase'), edit, ...printItems('purchase', 'Slip'), go('Give Payment', '/supplierpayments/new?supplier={supplier._id}&purchase={_id}', due), go('Return', '/purchasereturns/new?purchase={invoice}'), remove],
 		columns: [
 			['orderDate', 'Date'],
 			['supplier.name', 'Supplier'],
@@ -222,6 +248,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Purchase Order List',
 		add: 'Make Purchase Order',
 		noun: 'Orders',
+		menu: [view('View Purchase Order'), edit, ...printItems('po', 'Order'), remove],
 		columns: [
 			['orderDate', 'Date'],
 			['supplier.name', 'Supplier'],
@@ -235,6 +262,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Purchase Return List',
 		add: 'New Return',
 		noun: 'Returns',
+		menu: [view('View Return'), edit, ...printItems('purchase-return', 'Return'), remove],
 		columns: returnCols('supplier', 'purchase.invoice'),
 		boxes: [supplier, { kind: 'search', label: 'Return slip #' }, dateOn('returnDate')],
 	},
@@ -242,6 +270,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Supplier Payment List',
 		add: 'Pay Supplier',
 		noun: 'Payments',
+		menu: [{ type: 'print-pdf', title: 'Print Voucher', kind: 'receipt', size: 'a4' }, edit, remove],
 		columns: [
 			['date', 'Date'],
 			['supplier.name', 'Paid to (Supplier)'],
@@ -256,6 +285,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Customer Payment List',
 		add: 'Receive Payment',
 		noun: 'Payments',
+		menu: [{ type: 'print-pdf', title: 'Print Money Receipt', kind: 'receipt', size: 'a4' }, { type: 'print-pdf', title: 'Print Receipt (80 mm)', kind: 'receipt', size: '80' }, edit, remove],
 		columns: [
 			['date', 'Date'],
 			['customer.name', 'Received from (Customer)'],

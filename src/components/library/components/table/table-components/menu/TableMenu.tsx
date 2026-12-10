@@ -42,6 +42,8 @@ import AddRelatedDialog from './AddRelatedDialog';
 import { useDownloadPdf } from '../../../../pdf/DownloadPdf';
 import { DownloadFormatDialog, RichFormat, useDownloadRichText } from '../../../../utils/DownloadRichText';
 import { useGetPdfTemplatesQuery } from '../../../../store/services/pdfTemplatesApi';
+import { openPdf } from '../../../../accounting/pdf';
+import { toaster } from '@/components/ui/toaster';
 
 type TableMenuProps = {
 	data: any;
@@ -103,6 +105,7 @@ const iconFor = (item: any) => {
 		case 'add-related':
 			return <FilePlus {...ICON} />;
 		case 'print-invoice':
+		case 'print-pdf':
 			return <Printer {...ICON} />;
 		case 'download-pdf':
 			return <FileDown {...ICON} />;
@@ -218,6 +221,19 @@ const TableMenu: FC<TableMenuProps> = ({
 						{item?.title}
 					</MenuItem>
 				);
+			// HK: the backend's PDF of this row (accounting/pdf.ts), A4 or a thermal size, opened in a new tab.
+			case 'print-pdf':
+				return (
+					<MenuItem
+						key={i}
+						onClick={() =>
+							openPdf(item.kind, id, { size: item.size }).catch((e: any) =>
+								toaster.create({ type: 'error', title: e?.message || 'The PDF could not be made' })
+							)
+						}>
+						{item?.title}
+					</MenuItem>
+				);
 			case 'download-pdf':
 				if (!pdfOffered(item)) return null;
 				return (
@@ -255,6 +271,10 @@ const TableMenu: FC<TableMenuProps> = ({
 					customHref = String(item.hrefPattern).replace('{id}', String(doc?.[item.hrefKey] ?? ''));
 				else if (item?.href && item?.hrefKey) customHref = `${item.href}/${doc?.[item.hrefKey] ?? ''}`;
 				else if (item?.href) customHref = item.href;
+				// {field} / {customer._id} in the address stand for the row's own values.
+				customHref = customHref.replace(/\{([\w.]+)\}/g, (_: string, key: string) =>
+					encodeURIComponent(String(key.split('.').reduce((v: any, k: string) => v?.[k], doc) ?? ''))
+				);
 				return (
 					<MenuItem
 						closeOnSelect={false}
@@ -524,7 +544,7 @@ const TableMenu: FC<TableMenuProps> = ({
 
 	/** Every option with its icon; destructive ones last, after one divider. */
 	const renderOptions = () => {
-		const printable = IS_ACCOUNTING_PANEL && !!invoicePrintPath(path, id);
+		const printable = IS_ACCOUNTING_PANEL && !!invoicePrintPath(path, id) && !(data || []).some((d: any) => String(d?.type || '').startsWith('print'));
 		// Index -1: not one of `data`'s, so the dialogs (found by index) stay where they were.
 		const entries = [...(printable ? [{ item: { type: 'print-invoice', title: 'Print' }, i: -1 }] : []), ...(data || []).map((item: any, i: number) => ({ item, i }))];
 		const render = ({ item, i }: any) => {

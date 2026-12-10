@@ -68,7 +68,9 @@ const ServerPage: FC<TableProps> = ({ route, extraMenu, above }) => {
 
 	const selectable = table?.select?.show ? true : false;
 	const tableFilters = table?.filters !== undefined ? table?.filters : true;
-	const menu = extraMenu?.length ? [...(table?.menu || []), ...extraMenu] : table?.menu;
+	// Mint Accounting: the page's Action column in DiziCashier's words (accounting/listSpecs `menu`), else the route's own.
+	const baseMenu = spec?.menu || table?.menu;
+	const menu = extraMenu?.length ? [...(baseMenu || []), ...extraMenu] : baseMenu;
 	// Get the table state from the redux store
 	const { data, isLoading, isError, error, isSuccess } = useGetAllQuery(
 		{

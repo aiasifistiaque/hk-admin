@@ -38,14 +38,19 @@ const ListBar: FC<{ spec: ListSpec }> = ({ spec }) => {
 					wrap='wrap'>
 					{quick.map(q => {
 						const on = isOn(q.filters);
+						const tone = q.tone || 'gray';
 						return (
 							<Button
 								key={q.label}
 								size='sm'
 								h='32px'
 								px={4}
-								variant={on ? 'solid' : 'outline'}
+								variant='outline'
 								aria-pressed={on}
+								borderColor={on ? `${tone}.solid` : 'border'}
+								bg={on ? `${tone}.solid` : 'transparent'}
+								color={on ? `${tone}.contrast` : tone === 'gray' ? 'fg' : `${tone}.fg`}
+								_hover={{ bg: on ? `${tone}.solid` : `${tone}.subtle` }}
 								onClick={() => Object.entries(q.filters).forEach(([k, v]) => set(k, v))}>
 								{q.label}
 							</Button>
