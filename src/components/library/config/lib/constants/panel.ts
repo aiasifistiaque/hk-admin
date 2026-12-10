@@ -164,6 +164,7 @@ export const PROJECT_PAGES = new Set([
 	'product-prices',
 	'product-import',
 	'product-barcodes',
+	'product-form',
 	'sale-new',
 	'purchase-new',
 	'sale-edit',
@@ -278,6 +279,11 @@ const ACCOUNTING_PAGES: Record<string, string> = {
 	// DiziCashier's Make Sale / Make Purchase worksheets (AC-07 / AC-09), not the stepped add form.
 	'sales/new': '/sale-new',
 	'purchases/new': '/purchase-new',
+	// The product / service page with its variants and opening stock (HK-08).
+	'items/new': '/product-form',
+	'items/add': '/product-form',
+	'items/create': '/product-form',
+	'services/new': '/product-form',
 };
 
 /** The app page a Mint Accounting address stands for, or null when it's an ordinary one. */
@@ -291,7 +297,7 @@ export const accountingPagePath = (segments: string[]): string | null => {
 		return `/${segments[0] === 'sales' ? 'sale' : 'purchase'}-edit/${segments[2]}`;
 	// A product's or service's Edit opens the full edit page in DiziCashier's form layout, not the drawer.
 	if ((segments[0] === 'items' || segments[0] === 'products' || segments[0] === 'services') && segments[1] === 'edit' && segments.length === 3)
-		return `/t/items/edit/${segments[2]}`;
+		return `/product-form/${segments[2]}`;
 	// A sale's invoice, DiziCashier's /UI/Invoice: A4 or thermal by the books' Invoice layout setting.
 	if (segments[0] === 'sales' && segments[1] === 'print' && segments.length === 3) return `/sale-print/${segments[2]}`;
 	if (path === 'reports') return '/accounting-reports';
