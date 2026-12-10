@@ -4,15 +4,11 @@ import {
 	Heading,
 	Button,
 	ButtonProps,
-	useColorModeValue,
 	Grid,
 	FlexProps,
 	HeadingProps,
-	Text,
-	Link,
 } from '@chakra-ui/react';
-import { Align, Icon, padding, radius, shadow } from '../..';
-import { ExternalLinkIcon } from '@chakra-ui/icons';
+import { Icon, padding, radius, shadow } from '../..';
 
 const P = { base: padding.CONTAINER.BASE, md: padding.CONTAINER.MD, lg: padding.CONTAINER.LG };
 
@@ -25,17 +21,15 @@ type SettingsEditContainerProps = {
 	children: ReactNode;
 	heading: string;
 	cols?: string;
-	subTitle?: string;
-	footerData?: { title: string; link?: string; href?: string };
 };
 
 const headingContainerProps: FlexProps = {
 	pt: P,
-	px: { base: 4, md: 6 },
+	px: P,
 	w: '100%',
-	// alignItems: 'center',
+	alignItems: 'center',
 	justifyContent: 'space-between',
-	gap: 4,
+	gap: 2,
 };
 
 const headingProps: HeadingProps = {
@@ -54,7 +48,7 @@ const containerProps: FlexProps = {
 		bg: 'container.newDark',
 		borderColor: 'container.borderDark',
 	},
-	borderRadius: '8px',
+	borderRadius: radius.CONTAINER,
 	borderWidth: 1,
 };
 
@@ -63,16 +57,14 @@ const SettingsEditContainer: FC<SettingsEditContainerProps> = ({
 	openEdit,
 	closeEdit,
 	handleSubmit,
-	subTitle,
 	isLoading,
 	children,
 	heading,
 	cols,
-	footerData,
 }) => {
 	const editState = editing ? (
 		<EditButtons
-			isLoading={isLoading}
+			loading={isLoading}
 			closeEdit={closeEdit}
 		/>
 	) : (
@@ -80,7 +72,7 @@ const SettingsEditContainer: FC<SettingsEditContainerProps> = ({
 	);
 
 	const bodyProps = {
-		px: { base: 4, md: 6 },
+		px: P,
 		pt: 6,
 		pb: 2,
 		row: 2,
@@ -91,42 +83,15 @@ const SettingsEditContainer: FC<SettingsEditContainerProps> = ({
 	return (
 		<Flex {...containerProps}>
 			{heading && (
-				<Flex
-					{...headingContainerProps}
-					flexDir={subTitle ? 'column' : 'row'}>
+				<Flex {...headingContainerProps}>
 					<Heading {...headingProps}>{heading}</Heading>
-					{subTitle && (
-						<Heading
-							maxW={{ base: 'full', md: '90%' }}
-							fontSize='.85rem'
-							color='gray.700'
-							fontWeight='300'>
-							{subTitle}
-						</Heading>
-					)}
 				</Flex>
 			)}
 			<form
 				onSubmit={handleSubmit}
 				style={{ width: '100%' }}>
 				<Grid {...bodyProps}>{children}</Grid>
-				<Footer justifyContent={footerData ? 'space-between' : 'flex-end'}>
-					{footerData && (
-						<Align gap={2}>
-							<Text fontSize='.85rem'>
-								{footerData?.title}{' '}
-								{footerData?.link && (
-									<Link
-										fontSize='.85rem'
-										color='dodgerblue'
-										href={footerData?.href}
-										isExternal>
-										{footerData?.link} <ExternalLinkIcon mx='2px' />
-									</Link>
-								)}
-							</Text>
-						</Align>
-					)}
+				<Footer>
 					<Fragment>{editState}</Fragment>
 				</Footer>
 			</form>
@@ -135,17 +100,14 @@ const SettingsEditContainer: FC<SettingsEditContainerProps> = ({
 };
 
 const footerProps: FlexProps = {
-	px: { base: 4, md: 6 },
-
+	px: P,
 	borderTopWidth: 1,
 	h: '52px',
 	_light: { bg: 'background.light', borderColor: 'container.borderLight' },
 	w: '100%',
 	alignItems: 'center',
-	bg: 'background.dark',
-
 	gap: 2,
-	borderBottomRadius: '8px',
+	borderBottomRadius: radius.CONTAINER,
 	justifyContent: 'flex-end',
 };
 
@@ -164,7 +126,7 @@ const EditButtons: FC<ButtonProps & { closeEdit: () => void }> = ({ closeEdit, .
 		<Button
 			mr={2}
 			size='sm'
-			variant='white'
+			colorPalette='white'
 			onClick={closeEdit}>
 			Discard
 		</Button>
@@ -178,18 +140,15 @@ const EditButtons: FC<ButtonProps & { closeEdit: () => void }> = ({ closeEdit, .
 );
 
 const ToEditButton: FC<ButtonProps & { children: ReactNode }> = ({ children, ...props }) => {
-	const iconColor = useColorModeValue('white', '#222');
 	return (
 		<Button
 			size='sm'
 			pl={3}
-			leftIcon={
-				<Icon
-					name='edit'
-					color={iconColor}
-				/>
-			}
 			{...props}>
+			<Icon
+				name='edit'
+				color='accent.fg'
+			/>
 			{children}
 		</Button>
 	);

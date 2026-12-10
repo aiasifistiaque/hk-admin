@@ -70,7 +70,7 @@ const EditorLayout: FC<LayoutProps> = ({
 	}, []);
 
 	const { history, next, display } = useAppSelector(state => state.builder);
-	const [isLargerThan800] = useMediaQuery('(min-width: 800px)');
+	const [isLargerThan800] = useMediaQuery(['(min-width: 800px)']);
 	const type = isLargerThan800 ? (props?.type == 'pos' ? 'pos' : 'default') : 'pos';
 
 	const isMobile = useIsMobile();
@@ -103,25 +103,22 @@ const EditorLayout: FC<LayoutProps> = ({
 	const iconContainer = {
 		borderRadius: 4,
 		p: '2px',
-		bg: '#eee',
-		_dark: {
-			bg: 'black',
-		},
+		bg: 'bg.muted',
 		h: '36px',
 		align: 'center',
 	};
 
 	const iconStyle = {
 		borderColor: 'transparent',
-		variant: 'white',
+		colorPalette: 'white',
 		h: '32px',
 		w: '44px',
-		size: 'lg',
+		// size: 'lg',
 		borderRadius: 4,
-		_hover: { bg: 'white' },
+		_hover: { bg: 'bg.panel' },
 		_dark: {
 			bg: 'navbar.dark',
-			_hover: { bg: 'black' },
+			_hover: { bg: 'bg.muted' },
 		},
 	};
 
@@ -136,11 +133,12 @@ const EditorLayout: FC<LayoutProps> = ({
 							gap={2}
 							align='center'>
 							<Button
-								isLoading={result.isLoading}
+								loading={result.isLoading}
 								onClick={handleUndo}
-								isDisabled={history?.length < 1}
-								variant='white'
-								leftIcon={<Icon name='undo' />}>
+								disabled={history?.length < 1}
+								colorPalette='white'
+								// leftIcon={<Icon name='undo' />}
+							>
 								Undo
 							</Button>
 							<Flex {...iconContainer}>
@@ -148,24 +146,18 @@ const EditorLayout: FC<LayoutProps> = ({
 									{...iconStyle}
 									aria-label='large display'
 									onClick={largeDisplay}
-									bg={display == 'lg' ? 'white' : '#eee'}
-									_dark={{
-										bg: display == 'lg' ? 'black' : '#333',
-									}}
-									borderRightRadius={0}
-									icon={<Icon name='desktop' />}
-								/>
+									bg={display == 'lg' ? 'bg.panel' : 'bg.muted'}
+									borderRightRadius={0}>
+									<Icon name='desktop' />
+								</IconButton>
 								<IconButton
 									{...iconStyle}
 									aria-label='small display'
 									onClick={smallDisplay}
-									bg={display == 'sm' ? 'white' : '#eee'}
-									_dark={{
-										bg: display == 'sm' ? 'black' : '#333',
-									}}
-									borderLeftRadius={0}
-									icon={<Icon name='mobile' />}
-								/>
+									bg={display == 'sm' ? 'bg.panel' : 'bg.muted'}
+									borderLeftRadius={0}>
+									<Icon name='mobile' />
+								</IconButton>
 							</Flex>
 
 							{/* <Button
@@ -189,7 +181,7 @@ const EditorLayout: FC<LayoutProps> = ({
 				</EditorNavbar>
 				<Body
 					_light={{
-						bg: 'white',
+						bg: 'bg.panel',
 					}}>
 					{type == 'default' && (
 						<EditorSidebar
@@ -232,7 +224,7 @@ const mainProps: FlexProps = {
 	overflowY: 'hidden',
 	h: `calc(100vh - ${sizes.NAV_HEIGHT})`,
 	borderTopRightRadius: { base: `0`, md: THEME == 'basic' ? 0 : 'xl' },
-	bg: { base: 'white', md: 'white' },
+	bg: 'bg.panel',
 	_dark: { bg: 'background.dark', borderTopRightRadius: 0 },
 	pb: '32px',
 	w: 'full',

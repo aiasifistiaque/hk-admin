@@ -1,8 +1,8 @@
 import { ReactNode, FC } from 'react';
-import { Center, FlexProps, Heading } from '@chakra-ui/react';
+import { Center, CenterProps, Heading } from '@chakra-ui/react';
 import { Icon } from '../..';
 
-type AddImageButtonProps = FlexProps & {
+type AddImageButtonProps = CenterProps & {
 	children?: ReactNode;
 	h?: string | number;
 	w?: string | number;
@@ -23,7 +23,7 @@ const AddImageButton: FC<AddImageButtonProps> = ({ children, h, w, size, ...prop
 				size={30}
 			/>
 			<Heading
-				color='#ccc'
+				color='fg.subtle'
 				size='xs'>
 				{children || 'Add Image'}
 			</Heading>
@@ -31,16 +31,13 @@ const AddImageButton: FC<AddImageButtonProps> = ({ children, h, w, size, ...prop
 	);
 };
 
-const imageCss: FlexProps = {
+const imageCss: CenterProps = {
 	cursor: 'pointer',
 	flexDir: 'column',
 	border: '2px dashed',
-	borderColor: 'border.light',
-	_dark: {
-		borderColor: 'border.dark',
-	},
+	borderColor: 'border',
 	borderRadius: '8px',
-	color: '#ccc',
+	color: 'fg.subtle',
 	userSelect: 'none',
 	gap: 2,
 };

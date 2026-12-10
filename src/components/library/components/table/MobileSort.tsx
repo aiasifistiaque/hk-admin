@@ -9,7 +9,6 @@ import {
 	GridProps,
 	IconButtonProps,
 	Tooltip,
-	CheckboxProps,
 	Flex,
 	FlexProps,
 } from '@chakra-ui/react';
@@ -28,7 +27,7 @@ import {
 import { updateTable } from '../../store';
 
 const MobileSort = ({ tableData, show = false }: { tableData: any; show?: boolean }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open, onOpen, onClose } = useDisclosure();
 	const { fields = [], preferences = [], sort: val } = useAppSelector(state => state.table);
 	const [selected, setSelected] = useState<string[]>([]);
 	const dispatch = useAppDispatch();
@@ -80,25 +79,39 @@ const MobileSort = ({ tableData, show = false }: { tableData: any; show?: boolea
 
 	return (
 		<>
-			<Tooltip
-				placement='bottom'
-				label='Sort results by'>
-				<span>
-					<IconButton
-						onClick={onOpen}
-						{...style.iconButton}
-						icon={
+			{isMobile ? (
+				<IconButton
+					onClick={() => onOpen()}
+					{...style.iconButton}>
+					<Icon
+						name='sort'
+						size={14}
+					/>
+				</IconButton>
+			) : (
+				<Tooltip.Root lazyMount positioning={{ placement: 'bottom' }}>
+					<Tooltip.Trigger asChild>
+						<IconButton
+							onClick={onOpen}
+							{...style.iconButton}>
 							<Icon
 								name='sort'
-								size={16}
+								size={14}
 							/>
-						}
-					/>
-				</span>
-			</Tooltip>
+						</IconButton>
+					</Tooltip.Trigger>
+					<Tooltip.Positioner>
+						<Tooltip.Content>Sort results by</Tooltip.Content>
+					</Tooltip.Positioner>
+				</Tooltip.Root>
+			)}
 
+			{/* forceModal: a small picker, so a centered modal on desktop even when the
+			    admin prefers drawers for the big forms (mobile keeps the bottom sheet). */}
 			<MenuModal
-				isOpen={isOpen}
+				forceModal
+				placement={isMobile ? 'bottom' : 'center'}
+				isOpen={open}
 				onClose={closeModal}>
 				{/* <MenuModalOverlay />
 				<MenuModalContent> */}
@@ -121,7 +134,7 @@ type Style = {
 	checkboxGrid: GridProps;
 	errorText: TextProps;
 	iconButton: IconButtonProps;
-	checkbox: CheckboxProps;
+	checkbox: any;
 };
 
 const sortItemsCss: FlexProps = {
@@ -148,27 +161,27 @@ const style: Style = {
 	checkbox: {
 		size: 'md',
 		fontWeight: '500',
-		colorScheme: 'brand',
+		colorPalette: 'brand',
 	},
 	errorText: {
 		color: 'red',
 		textAlign: 'right',
 	},
+	// Outline + field tokens, matching TableRefresh. It used to be a solid `gray`
+	// button with its bg overridden, which left the icon in `gray.contrast`
+	// (near-black) on a near-black bg — invisible in dark mode.
 	iconButton: {
-		'aria-label': 'Select Table Fields',
-		colorScheme: 'gray',
-		size: 'md',
-		borderWidth: 1,
+		'aria-label': 'Sort results',
+		size: 'sm',
+		variant: 'outline',
 		h: sizes?.SEARCH_BAR_HEIGHT,
 		w: sizes?.SEARCH_BAR_HEIGHT,
+		minW: sizes?.SEARCH_BAR_HEIGHT,
 		borderRadius: radius?.BUTTON,
-		_dark: {
-			borderWidth: 0,
-		},
-		_light: {
-			borderColor: 'container.borderLight',
-			bg: 'container.newLight',
-		},
+		color: 'fg.muted',
+		bg: 'field.bg',
+		borderColor: 'field.border',
+		_hover: { bg: 'bg.subtle', color: 'fg', borderColor: 'border.emphasized' },
 	},
 };
 

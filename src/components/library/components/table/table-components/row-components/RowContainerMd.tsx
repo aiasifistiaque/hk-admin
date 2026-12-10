@@ -1,5 +1,8 @@
 import { FC, ReactNode } from 'react';
-import { Tr, TextProps } from '@chakra-ui/react';
+import { Table, TextProps } from '@chakra-ui/react';
+import { theme } from '../../../..';
+
+const { TABLE } = theme;
 
 type RowContainerMdProps = TextProps & {
 	children: ReactNode;
@@ -7,9 +10,14 @@ type RowContainerMdProps = TextProps & {
 
 const RowContainerMd: FC<RowContainerMdProps> = ({ children, ...props }) => {
 	return (
-		<Tr
-			h='60px'
+		<Table.Row
+			h={TABLE.row.height}
 			bg='table.row.light'
+			transition='background-color .12s ease'
+			_hover={{
+				bg: TABLE.row.hover.light,
+				_dark: { bg: TABLE.row.hover.dark },
+			}}
 			_dark={{
 				bg: 'table.row.dark',
 				borderBottomColor: 'table.innerBorder.dark',
@@ -17,10 +25,13 @@ const RowContainerMd: FC<RowContainerMdProps> = ({ children, ...props }) => {
 			_notLast={{
 				borderBottom: '1px solid',
 				borderBottomColor: 'table.innerBorder.light',
+				_dark: {
+					borderBottomColor: 'table.innerBorder.dark',
+				},
 			}}
 			{...props}>
 			{children}
-		</Tr>
+		</Table.Row>
 	);
 };
 

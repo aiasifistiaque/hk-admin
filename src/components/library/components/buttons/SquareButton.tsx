@@ -1,30 +1,60 @@
-import { Center, FlexProps, Text, Tooltip, Flex } from '@chakra-ui/react';
+import { Center, CenterProps, Tooltip, Portal } from '@chakra-ui/react';
 import { ReactNode, FC } from 'react';
+import { radius, sizes } from '../../config';
 
-type SquareButtonProps = FlexProps & {
+type SquareButtonProps = CenterProps & {
 	label: string;
 	children: ReactNode;
+	disabled?: boolean;
 };
 
-const SquareButton: FC<SquareButtonProps> = ({ children, label, ...props }) => {
+/**
+ * The compact icon buttons in the pagination bar. They sit shoulder to
+ * shoulder, so the target stays square and hover fills it — a drop shadow on a
+ * 30px control just reads as a smudge.
+ */
+const SquareButton: FC<SquareButtonProps> = ({ children, label, disabled, ...props }) => {
 	return (
-		<Flex
-			// whileTap={{ scale: 0.8 }}
-			onClick={props.onClick}>
-			<Tooltip label={label}>
+		<Tooltip.Root
+			lazyMount
+			openDelay={300}
+			closeDelay={80}
+			disabled={disabled}
+			positioning={{ placement: 'top' }}>
+			<Tooltip.Trigger asChild>
 				<Center
+					as='button'
 					userSelect='none'
-					boxSize={8}
+					boxSize={sizes.CONTROL_HEIGHT_SM}
 					cursor='pointer'
-					borderRadius={1}
-					_hover={{
-						boxShadow: 'md',
+					borderRadius={radius.BUTTON}
+					color='fg.muted'
+					transitionProperty='background-color, color'
+					transitionDuration='120ms'
+					_hover={{ bg: 'bg.muted', color: 'fg' }}
+					_active={{ bg: 'bg.emphasized' }}
+					_focusVisible={{
+						outline: '2px solid',
+						outlineColor: 'field.focusRing',
+						outlineOffset: '1px',
 					}}
+					aria-label={label}
+					aria-disabled={disabled}
+					{...(disabled && {
+						opacity: 0.35,
+						pointerEvents: 'none' as const,
+						cursor: 'default',
+					})}
 					{...props}>
-					<Text>{children}</Text>
+					{children}
 				</Center>
-			</Tooltip>
-		</Flex>
+			</Tooltip.Trigger>
+			<Portal>
+				<Tooltip.Positioner>
+					<Tooltip.Content>{label}</Tooltip.Content>
+				</Tooltip.Positioner>
+			</Portal>
+		</Tooltip.Root>
 	);
 };
 

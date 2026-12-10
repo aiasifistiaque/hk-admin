@@ -1,7 +1,7 @@
 'use client';
 
-import React, { FC, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { FC, ReactNode, useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 
 // Direct imports instead of barrel export
 import { useAppDispatch, useAppSelector } from '../../hooks/useReduxHooks';
@@ -14,15 +14,25 @@ import { setFields, setPreferences } from '../../store/slices/tableSlice';
 import { useGetAllQuery, useGetConfigQuery, useGetSelfQuery, useGetRouteQuery } from '../../store';
 import Column from '../../containers/Column';
 import ServerPageHeading from '../../components/table/ServerPageHeading';
-import { Flex } from '@chakra-ui/react';
+import SingleTypePage from './SingleTypePage';
+import { IS_ACCOUNTING_PANEL } from '../../config/lib/constants/panel';
+import { listSpecOf, specColumns, specSchema } from '../../accounting/listSpecs';
+import ListBar from '../../accounting/ListBar';
+import { specForm } from '../../accounting/formSpecs';
+import { ListNounContext } from '../../components/table/table-components/pagination/ResultContainer';
 
 type TableProps = {
 	route: string;
-	children?: React.ReactNode;
+	// Frontend-only row-menu entries (e.g. a 'custom' item backed by a real
+	// component) appended to the backend-authored `table.menu`, since the
+	// backend config is plain JSON and can't carry a component reference.
+	extraMenu?: any[];
+	/** Shown between the heading and the table (Website → SEO's health card). */
+	above?: ReactNode;
 };
 
 // Define the PageTable component
-const ServerPage: FC<TableProps> = ({ route, children }) => {
+const ServerPage: FC<TableProps> = ({ route, extraMenu, above }) => {
 	const { page, limit, search, sort, filters, preferences, selectedItems }: any = useAppSelector(
 		(state: any) => state.table
 	);
@@ -34,20 +44,30 @@ const ServerPage: FC<TableProps> = ({ route, children }) => {
 	const dispatch = useAppDispatch();
 	const [col, setCol] = useState<number>(5);
 	const router = useRouter();
+	// Mint Accounting: DiziCashier's title, columns, quick buttons and filter boxes for this page (AC-12).
+	const pathname = usePathname() || '';
+	const spec = IS_ACCOUNTING_PANEL ? listSpecOf(pathname, route) : null;
+	// The add form of a page kept to its own rows (Customers, Suppliers, Services): the page's
+	// own values are set and not asked again (accounting/listSpecs `fixed`, formSpecs).
+	const addForm = useMemo(
+		() => (spec?.fixed ? specForm(route, schemaData?.form, spec.fixed) : schemaData?.form),
+		[route, schemaData, spec]
+	);
 
 	useEffect(() => {
 		if (schemaData) {
-			const tableFields = schemaData?.table;
+			const tableFields = specSchema(schemaData?.table, spec);
 			setSchema(tableFields);
 			const defaultFields = tableFields
 				? tableFields?.filter((item: any) => item.type !== 'menu').map((item: any) => item?.dataKey)
 				: [];
 			dispatch(setFields(defaultFields));
 		}
-	}, [schemaData, schemaLoading]);
+	}, [schemaData, schemaLoading, spec]);
 
 	const selectable = table?.select?.show ? true : false;
 	const tableFilters = table?.filters !== undefined ? table?.filters : true;
+	const menu = extraMenu?.length ? [...(table?.menu || []), ...extraMenu] : table?.menu;
 	// Get the table state from the redux store
 	const { data, isLoading, isError, error, isSuccess } = useGetAllQuery(
 		{
@@ -55,11 +75,13 @@ const ServerPage: FC<TableProps> = ({ route, children }) => {
 			limit: table?.limit || limit,
 			search,
 			sort,
-			filters: table?.preFilters ?? (tableFilters ? filters : null),
+			filters: spec?.fixed
+				? { ...(table?.preFilters ?? (tableFilters ? filters : {})), ...spec.fixed }
+				: table?.preFilters ?? (tableFilters ? filters : null),
 			path: route,
 		},
 		{
-			skip: !table,
+			skip: !table || table?.single,
 			pollingInterval: 10000, // Poll every 10 seconds (set your desired interval in ms)
 		}
 	);
@@ -74,16 +96,16 @@ const ServerPage: FC<TableProps> = ({ route, children }) => {
 				return;
 			}
 		}
-		const defaultPreferences = schema
-			? schema?.filter((item: any) => item.default).map((item: any) => item?.dataKey)
-			: [];
+		const defaultPreferences =
+			specColumns(schema, spec) ||
+			(schema ? schema?.filter((item: any) => item.default).map((item: any) => item?.dataKey) : []);
 		if (userData && userData?.preferences) {
 			const preference = userData?.preferences[table?.path];
 			const value = preference && preference?.length > 0 ? preference : defaultPreferences;
 			dispatch(setPreferences(value));
 			setCol(value.length + 1);
 		}
-	}, [userData, table, schema]);
+	}, [userData, table, schema, spec]);
 
 	// Create the table headers
 	const header = (
@@ -93,7 +115,7 @@ const ServerPage: FC<TableProps> = ({ route, children }) => {
 			tableData={schema}
 			isLoading={schemaLoading || isLoading}
 			data={data?.doc}
-			showMenu={table?.menu ? true : false}
+			showMenu={menu ? true : false}
 		/>
 	);
 	// Create the table body by mapping over the data and creating a TableRowComponent for each item
@@ -104,33 +126,45 @@ const ServerPage: FC<TableProps> = ({ route, children }) => {
 			fields={preferences}
 			item={item}
 			data={schema}
-			menu={table?.menu}
+			menu={menu}
 			path={table?.path}
 			key={item?._id}
 			clickable={table?.clickable}
 		/>
 	));
 
+	// A single type opens its one record (docs/cms D2).
+	if (table?.single)
+		return (
+			<SingleTypePage
+				route={route}
+				title={table?.title}
+			/>
+		);
+
 	// Return the layout, page heading, table, and toast components
 	return (
-		<>
+		<ListNounContext.Provider value={spec?.noun || null}>
 			<Layout
 				pb='32px'
-				title={table?.title}
+				showFooter={false}
+				title={spec?.title || table?.title}
 				path={route}>
 				<Column gap={2}>
 					<ServerPageHeading
 						isLoading={!table}
-						data={schemaData?.form}
+						data={addForm}
+						defaults={spec?.fixed}
 						table={table}
-						title={table?.title} //Heading of the page
-						button={table?.button?.title} //Button Title
+						title={spec?.title || table?.title} //Heading of the page
+						button={spec?.add || table?.button?.title} //Button Title
 						href={table?.button?.path} //Page where button would redirect to
 						isModal={table?.button?.isModal || table?.isModal} //If create page should be modal
 						path={table?.path} //Path of the table
 						export={table?.export} //If export button should be displayed
 					/>
-					<Flex>{children}</Flex>
+					{above}
+					{spec && <ListBar spec={spec} />}
 
 					<CustomTable
 						schema={schema} //Schema of the table
@@ -158,7 +192,7 @@ const ServerPage: FC<TableProps> = ({ route, children }) => {
 				error={error}
 				isError={isError}
 			/>
-		</>
+		</ListNounContext.Provider>
 	);
 };
 

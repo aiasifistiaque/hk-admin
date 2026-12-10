@@ -1,18 +1,11 @@
 'use client';
 
-import {
-	AlertDialog,
-	AlertDialogBody,
-	AlertDialogFooter,
-	AlertDialogOverlay,
-	Button,
-	useDisclosure,
-	Text,
-	Select,
-} from '@chakra-ui/react';
+import { Dialog, Button, useDisclosure, Text, Portal } from '@chakra-ui/react';
 import { useEffect, useRef, FC, useState } from 'react';
-import { useCustomToast, MenuItem, AlertDialogHeader, AlertDialogContent } from '../../../..';
+import { useCustomToast, MenuItem } from '../../../..';
 import { useUpdateManyMutation } from '../../../../store';
+import Dropdown from '../../../../cl/Dropdown';
+import ModalFooter from '../../../../modals/modal-components/CustomModalFooter';
 
 type EditManyModalType = {
 	title?: string;
@@ -41,9 +34,12 @@ const EditSelectedModal: FC<EditManyModalType> = ({
 	keyType = 'string',
 	val,
 }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 	const cancelRef = useRef<any>(undefined);
-	const [value, setValue] = useState<any>(val);
+	// `val` is `undefined` until a caller passes one, which would start the
+	// select uncontrolled and then flip it controlled the moment a value
+	// exists — React warns about exactly that transition.
+	const [value, setValue] = useState<any>(val ?? '');
 
 	const [trigger, result] = useUpdateManyMutation();
 	const { isLoading, isSuccess, isError, error, reset } = result;
@@ -75,7 +71,7 @@ const EditSelectedModal: FC<EditManyModalType> = ({
 	}, [isLoading]);
 
 	useCustomToast({
-		successText: `Batch Item Updated Successfully`,
+		successText: `Batch item updated successfully`,
 		isSuccess,
 		isError,
 		isLoading,
@@ -86,63 +82,70 @@ const EditSelectedModal: FC<EditManyModalType> = ({
 		<>
 			<MenuItem onClick={onOpen}>{title}</MenuItem>
 
-			<AlertDialog
-				isOpen={isOpen}
-				leastDestructiveRef={cancelRef}
-				onClose={closeItem}>
-				<AlertDialogOverlay>
-					<form onSubmit={handleSubmit}>
-						<AlertDialogContent>
-							<AlertDialogHeader>{prompt?.title || `Edit Item`}</AlertDialogHeader>
+			<Dialog.Root
+				lazyMount
+				unmountOnExit
+				open={isOpen}
+				onOpenChange={e => !e.open && closeItem()}
+				role='alertdialog'>
+				<Portal>
+					<Dialog.Backdrop />
+					<Dialog.Positioner>
+						<form onSubmit={handleSubmit}>
+							<Dialog.Content>
+								<Dialog.Header>
+									<Dialog.Title>{prompt?.title || `Edit Item`}</Dialog.Title>
+								</Dialog.Header>
 
-							<AlertDialogBody pt={4}>
-								<Text>{prompt?.body || 'Please select an option'}</Text>
-								<Select
-									isRequired={true}
-									borderRadius='md'
-									size='sm'
-									mt={4}
-									value={value}
-									onChange={e => setValue(e.target.value)}>
-									<option
-										selected
-										disabled>
-										Select option
-									</option>
-									{options?.map(({ label, value }: { label: string; value: any }, i: number) => (
-										<option
-											key={i}
-											value={value}>
-											{label}
-										</option>
-									))}
-								</Select>
-							</AlertDialogBody>
-
-							<AlertDialogFooter>
-								{!isLoading && (
-									<Button
-										ref={cancelRef}
-										onClick={closeItem}
+								<Dialog.Body pt={4}>
+									<Text>{prompt?.body || 'Please select an option'}</Text>
+									<Dropdown
 										size='sm'
-										colorScheme='gray'>
-										Discard
+										mt={4}
+										value={value}
+										onChange={v => setValue(v)}>
+										<option
+											disabled
+											value=''>
+											Select option
+										</option>
+										{options?.map(({ label, value }: { label: string; value: any }, i: number) => (
+											<option
+												key={i}
+												value={value}>
+												{label}
+											</option>
+										))}
+									</Dropdown>
+								</Dialog.Body>
+
+								<ModalFooter>
+									{!isLoading && (
+										<Dialog.CloseTrigger asChild>
+											<Button
+												ref={cancelRef}
+												px={3}
+												size='sm'
+												variant='outline'>
+												Discard
+											</Button>
+										</Dialog.CloseTrigger>
+									)}
+									<Button
+										type='submit'
+										disabled={!value}
+										loading={isLoading}
+										colorPalette='brand'
+										px={3}
+										size='sm'>
+										Edit
 									</Button>
-								)}
-								<Button
-									type='submit'
-									isDisabled={!value}
-									isLoading={isLoading}
-									colorScheme='brand'
-									ml={2}
-									size='sm'>
-									Edit
-								</Button>
-							</AlertDialogFooter>
-						</AlertDialogContent>
-					</form>
-				</AlertDialogOverlay>
-			</AlertDialog>
+								</ModalFooter>
+							</Dialog.Content>
+						</form>
+					</Dialog.Positioner>
+				</Portal>
+			</Dialog.Root>
 		</>
 	);
 };

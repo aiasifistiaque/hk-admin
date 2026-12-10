@@ -1,6 +1,6 @@
 'use client';
 
-import { FC } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { Box, Flex, Text } from '@chakra-ui/react';
 
 import { CARD_BG, CARD_BORDER, SITE_URL, TEXT_BODY, TEXT_FAINT, TEXT_MUTED, tone } from './constants';
@@ -9,6 +9,8 @@ type Props = {
 	title?: string;
 	description?: string;
 	path?: string;
+	/** The site's own domain, when known (a website project's) — else this panel's host. */
+	host?: string;
 };
 
 /**
@@ -16,8 +18,12 @@ type Props = {
  * writing in the shape a searcher will read it. Deliberately not pixel-exact:
  * its job is to catch truncation and empty fields, not to be a mock.
  */
-const SerpPreview: FC<Props> = ({ title, description, path }) => {
-	const host = SITE_URL.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+const SerpPreview: FC<Props> = ({ title, description, path, host: siteHost }) => {
+	// The server can't know the browser's host: render the fallback first and
+	// swap in the real one after mount, or hydration fails on this text.
+	const [site, setSite] = useState(process.env.NEXT_PUBLIC_WEBSITE_URL || 'https://example.com');
+	useEffect(() => setSite(SITE_URL), []);
+	const host = (siteHost || site).replace(/^https?:\/\//, '').replace(/\/+$/, '');
 	const crumb = (path || '/').split('/').filter(Boolean).join(' › ');
 
 	const shownTitle = title?.trim() || 'Your meta title will appear here';
@@ -49,7 +55,7 @@ const SerpPreview: FC<Props> = ({ title, description, path }) => {
 				<Text
 					fontSize='12px'
 					{...tone(TEXT_MUTED)}
-					noOfLines={1}>
+					lineClamp={1}>
 					{host}
 					{crumb ? ` › ${crumb}` : ''}
 				</Text>
@@ -58,14 +64,14 @@ const SerpPreview: FC<Props> = ({ title, description, path }) => {
 					lineHeight='1.3'
 					color='#1a0dab'
 					_dark={{ color: '#8ab4f8' }}
-					noOfLines={1}>
+					lineClamp={1}>
 					{shownTitle}
 				</Text>
 				<Text
 					fontSize='13px'
 					lineHeight='1.5'
 					{...tone(TEXT_BODY)}
-					noOfLines={2}>
+					lineClamp={2}>
 					{shownDescription}
 				</Text>
 			</Flex>

@@ -1,34 +1,22 @@
 'use client';
 
 import {
-	AlertDialog,
-	AlertDialogBody,
-	AlertDialogFooter,
-	AlertDialogOverlay,
+	Dialog,
 	Button,
 	Flex,
 	Heading,
 	Text,
 	useDisclosure,
 	Input,
-	FormControl,
+	Field,
 	Stack,
-	Wrap,
-	Center,
+	Portal,
 } from '@chakra-ui/react';
 import { ReactNode, useState, FC, useRef } from 'react';
 
-import {
-	AlertDialogHeader,
-	AlertDialogContent,
-	Column,
-	useAppDispatch,
-	Label,
-	Price,
-	useQtyInCart,
-	addToVariantCart,
-} from '../../..';
+import { Column, useAppDispatch, addToCart, Label, Price, useQtyInCart } from '../../..';
 import CardContainer from '../../../pos/pos-card/CardContainer';
+import ModalFooter from '../../../modals/modal-components/CustomModalFooter';
 
 type DeleteItemModalProps = {
 	item: any;
@@ -36,16 +24,15 @@ type DeleteItemModalProps = {
 };
 
 const AddToCartModal: FC<DeleteItemModalProps> = ({ children, item }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 	const cancelRef = useRef<any>(undefined);
 	const inputRef = useRef<HTMLInputElement>(null);
 
+	const inCart = useQtyInCart(item?._id);
+
 	const [qty, setQty] = useState<number>();
+
 	const dispatch = useAppDispatch();
-
-	const [selectedVariant, setSelectedVariant] = useState<string>();
-
-	const inCart = useQtyInCart(selectedVariant || '');
 
 	const closeItem = () => {
 		setQty(undefined);
@@ -53,14 +40,10 @@ const AddToCartModal: FC<DeleteItemModalProps> = ({ children, item }) => {
 	};
 
 	const outOfStock = () => {
-		if (!selectedVariant) {
+		if (item?.stock < 1) {
 			return true;
 		}
-		const stockItem = item?.variations?.find((v: any) => v?._id === selectedVariant);
-		if (stockItem?.stock < 1) {
-			return true;
-		}
-		if (stockItem?.stock < Number(inCart) + (Number(qty) || 1)) {
+		if (item?.stock < inCart + (qty || 1)) {
 			return true;
 		}
 	};
@@ -70,31 +53,7 @@ const AddToCartModal: FC<DeleteItemModalProps> = ({ children, item }) => {
 		if (outOfStock()) {
 			return;
 		} else {
-			const getVariation = item?.variations?.find((v: any) => v?._id === selectedVariant);
-			const selectedSize = getVariation?.attributes?.find(
-				(attr: any) => attr?.label === 'size'
-			)?.value;
-			const selectedColor = getVariation?.attributes?.find(
-				(attr: any) => attr?.label === 'color'
-			)?.value;
-			const product: any = {
-				_id: String(item?._id),
-				id: String(item?._id),
-				name: item?.name,
-				price: getVariation?.price || item.price,
-				vat: getVariation?.vat || 0,
-				image: item?.image,
-				selectedSize,
-				selectedColor,
-				variationId: getVariation?._id,
-				variantStock: getVariation?.stock,
-				stock: getVariation?.stock,
-				variantName: getVariation?.name,
-				sku: item?.sku,
-			};
-
-			dispatch(addToVariantCart({ item: product, qty }));
-
+			dispatch(addToCart({ item, qty }));
 			closeItem();
 		}
 	};
@@ -110,109 +69,95 @@ const AddToCartModal: FC<DeleteItemModalProps> = ({ children, item }) => {
 		<>
 			<CardContainer onClick={onModalOpen}>{children}</CardContainer>
 
-			<AlertDialog
-				closeOnOverlayClick={false}
-				isOpen={isOpen}
-				leastDestructiveRef={cancelRef}
-				onClose={closeItem}>
-				<AlertDialogOverlay>
-					<AlertDialogContent>
-						<AlertDialogHeader>Add Item To cart</AlertDialogHeader>
-						<form onSubmit={handleDelete}>
-							<AlertDialogBody>
-								<Column
-									pt={4}
-									gap={2}>
-									<Heading size='md'>{item?.name}</Heading>
-									{item?.unitValue && (
-										<Text>
-											{item?.unitValue} {item?.unit}
-										</Text>
-									)}
-									<Text fontSize='1rem'>
-										SKU: <strong>{item?.sku}</strong>
-									</Text>
-									<Text fontSize='.8rem'>
-										Barcode:{' '}
-										{selectedVariant
-											? item?.variations?.find((v: any) => v?._id === selectedVariant)?._id
-											: item?.barcode}
-									</Text>
-									<Heading size='xs'>Select Variant</Heading>
-									<Wrap gap={2}>
-										{item?.variations?.map((variation: any, i: number) => (
-											<Center
-												onClick={e => setSelectedVariant(variation?._id)}
-												key={i}
-												px={2}
-												py={1}
-												fontSize='14px'
-												border='1px solid'
-												bg={selectedVariant === variation?._id ? 'brand.500' : 'transparent'}
-												color={selectedVariant === variation?._id ? 'white' : 'inherit'}
-												cursor='pointer'
-												borderColor={{ _light: 'gray.300', _dark: 'gray.600' }}>
-												{variation?.name}
-											</Center>
-										))}
-									</Wrap>
-									<Text fontSize='.8rem'>
-										Stock:{' '}
-										{selectedVariant
-											? item?.variations?.find((v: any) => v?._id === selectedVariant)?.stock
-											: 'Please Select Variant'}
-									</Text>
-									<Text fontSize='.8rem'>In Cart: {inCart}</Text>
-									<Heading size='xs'>Qty: {qty}</Heading>
-									{/* <JsonView data={item?.variations[0]} /> */}
-
-									<Heading size='sm'>
-										Unit Price: <Price>{item?.price}</Price>
-									</Heading>
-									<Flex pt={4}>
-										<FormControl gap={4}>
-											<Stack
-												spacing={2}
-												w='full'>
-												<Label>Enter Quantity</Label>
+			<Dialog.Root
+				lazyMount
+				unmountOnExit
+				closeOnInteractOutside={false}
+				open={isOpen}
+				onOpenChange={e => !e.open && closeItem()}
+				role='alertdialog'>
+				<Portal>
+					<Dialog.Backdrop />
+					<Dialog.Positioner>
+						<Dialog.Content>
+							<Dialog.Header>
+								<Dialog.Title>Add Item To cart</Dialog.Title>
+							</Dialog.Header>
+							<form onSubmit={handleDelete}>
+								<Dialog.Body>
+									<Column
+										pt={4}
+										gap={2}>
+										<Heading size='md'>{item?.name}</Heading>
+										{item?.unitValue && (
+											<Text>
+												{item?.unitValue} {item?.unit}
+											</Text>
+										)}
+										<Text fontSize='.8rem'>SKU: {item?.sku}</Text>
+										<Text fontSize='.8rem'>Barcode: {item?.barcode}</Text>
+										<Text fontSize='.8rem'>Stock: {item?.stock}</Text>
+										<Text fontSize='.8rem'>In Cart: {inCart}</Text>
+										<Heading size='xs'>Qty: {qty}</Heading>
+										<Heading size='sm'>
+											Unit Price: <Price>{item?.price}</Price>
+										</Heading>
+										<Flex pt={4}>
+											<Field.Root gap={4}>
 												<Stack
-													spacing={1}
+													gap={2}
 													w='full'>
-													<Input
-														value={qty}
-														ref={inputRef}
-														onChange={(e: any) => setQty(e.target.value)}
-														type='number'
-													/>
+													<Field.Label>Enter Quantity</Field.Label>
+													<Stack
+														gap={1}
+														w='full'>
+														<Input
+															value={qty}
+															ref={inputRef}
+															onChange={(e: any) => setQty(e.target.value)}
+															type='number'
+														/>
+													</Stack>
 												</Stack>
-											</Stack>
-										</FormControl>
-									</Flex>
-								</Column>
-							</AlertDialogBody>
+											</Field.Root>
+										</Flex>
+									</Column>
+								</Dialog.Body>
 
-							<AlertDialogFooter>
-								<Button
-									ref={cancelRef}
-									onClick={closeItem}
-									size='sm'
-									colorScheme='gray'>
-									Discard
-								</Button>
+								<ModalFooter>
+									<Dialog.CloseTrigger asChild>
+										<Button
+											ref={cancelRef}
+											px={3}
+											size='sm'
+											variant='outline'>
+											Discard
+										</Button>
+									</Dialog.CloseTrigger>
 
-								<Button
-									isDisabled={!selectedVariant || outOfStock()}
-									colorScheme={outOfStock() ? 'red' : 'brand'}
-									type='submit'
-									ml={2}
-									size='sm'>
-									{outOfStock() ? 'Out Of Stock' : 'Add To Cart'}
-								</Button>
-							</AlertDialogFooter>
-						</form>
-					</AlertDialogContent>
-				</AlertDialogOverlay>
-			</AlertDialog>
+									{outOfStock() ? (
+										<Button
+											colorPalette='brand'
+											disabled
+											px={3}
+											size='sm'>
+											Out Of Stock
+										</Button>
+									) : (
+										<Button
+											colorPalette='brand'
+											type='submit'
+											px={3}
+											size='sm'>
+											Add To Cart
+										</Button>
+									)}
+								</ModalFooter>
+							</form>
+						</Dialog.Content>
+					</Dialog.Positioner>
+				</Portal>
+			</Dialog.Root>
 		</>
 	);
 };

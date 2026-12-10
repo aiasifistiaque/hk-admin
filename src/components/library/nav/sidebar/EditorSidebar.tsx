@@ -1,6 +1,7 @@
 'use client';
-import { FlexProps, Heading, Stack, Flex, useColorMode, useColorModeValue } from '@chakra-ui/react';
+import { FlexProps, Heading, Stack, Flex } from '@chakra-ui/react';
 import { ReactNode, FC } from 'react';
+import { useColorMode } from '@/components/ui/color-mode';
 import SidebarItem from './SidebarItem';
 
 import { sidebarData, THEME, Icon, DecisionAlert, EditContentModal, sizes, styles } from '../..';
@@ -16,10 +17,12 @@ const EditorSidebar: FC<FlexProps & { closeBtn?: ReactNode; data?: any; doc?: an
 	...props
 }) => {
 	const router = useRouter();
-	const sidebar = data || sidebarData;
-	const textColor = useColorModeValue('text.dark', 'text.light');
+	const { colorMode } = useColorMode();
 
-	const handleExit = () => router.replace('/');
+	const sidebar = data || sidebarData;
+	const textColor = colorMode === 'light' ? 'text.dark' : 'text.light';
+
+	const handleExit = () => router.replace('/storefront');
 
 	const decisionModal = (
 		<DecisionAlert
@@ -42,7 +45,11 @@ const EditorSidebar: FC<FlexProps & { closeBtn?: ReactNode; data?: any; doc?: an
 				<Heading
 					color={THEME == 'basic' ? 'inherit' : 'text.dark'}
 					size='md'
-					fontFamily='Bebas Neue'>
+					fontFamily='inherit'
+					fontSize='12px'
+					fontWeight='300'
+					letterSpacing='0.16em'
+					textTransform='uppercase'>
 					Exit Editor
 				</Heading>
 			</Flex>
@@ -68,9 +75,6 @@ const EditorSidebar: FC<FlexProps & { closeBtn?: ReactNode; data?: any; doc?: an
 						{item?.type == 'page' ? (
 							<Link href={item?.href}>
 								<SidebarItem
-									sx={{
-										color: textColor,
-									}}
 									href={item?.href}
 									path={item?.path}
 									icon={item?.icon}>
@@ -80,16 +84,12 @@ const EditorSidebar: FC<FlexProps & { closeBtn?: ReactNode; data?: any; doc?: an
 						) : item?.type == 'component' ? (
 							<EditContentModal
 								cursor='pointer'
-								slug={item?.slug || ''}
 								dataModel={item?.dataModel}
 								data={doc[item?.dataPath]}
 								contentType={item?.dataPath}
 								title={item?.title}
-								path={item?.path || 'contents'}>
+								path={item?.path}>
 								<SidebarItem
-									sx={{
-										color: textColor,
-									}}
 									path={item?.path}
 									icon={item?.icon}>
 									{item?.title}

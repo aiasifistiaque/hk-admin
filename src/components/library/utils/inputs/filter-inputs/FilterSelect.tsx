@@ -1,28 +1,24 @@
 import { FC, ReactNode } from 'react';
-import { Select, SelectProps } from '@chakra-ui/react';
+import Dropdown, { DropdownProps } from '../../../cl/Dropdown';
 
-import { Icon } from '../../..';
-
-type FilterSelectProps = SelectProps & {
+type FilterSelectProps = Omit<DropdownProps, 'onChange' | 'value'> & {
 	children: ReactNode;
+	name?: string;
+	value?: any;
+	/** Called with `{ target: { name, value } }`, as a native select's change event was. */
+	onChange?: (e: any) => void;
 };
 
-const FilterSelect: FC<FilterSelectProps> = ({ children, ...props }) => {
-	return (
-		<Select
-			icon={<Icon name='select' />}
-			size='xs'
-			borderRadius='md'
-			h={{ base: '42px', md: '28px' }}
-			boxShadow='md'
-			borderColor='selectBorder.light'
-			_dark={{
-				borderColor: 'selectBorder.dark',
-			}}
-			{...props}>
-			{children}
-		</Select>
-	);
-};
+const FilterSelect: FC<FilterSelectProps> = ({ children, name, value, onChange, ...props }) => (
+	<Dropdown
+		size='sm'
+		w='full'
+		name={name}
+		value={value}
+		onChange={v => onChange?.({ target: { name, value: v } })}
+		{...props}>
+		{children}
+	</Dropdown>
+);
 
 export default FilterSelect;

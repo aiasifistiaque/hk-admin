@@ -1,6 +1,6 @@
 import { FC } from 'react';
 
-import { FormControl, Stack, Flex, Text } from '@chakra-ui/react';
+import { Stack, Flex, Text } from '@chakra-ui/react';
 import { HelperText, Label, Column } from '../../..';
 import DeleteSection from './DeleteSection';
 import ArrayStringModal from './ArrayStringModal';
@@ -25,14 +25,25 @@ const VArrayString: FC<FormDataType> = ({
 	name,
 	...props
 }) => {
+	// A new record has no rows yet, and a form may hand an empty string for them.
+	const rows: any[] = Array.isArray(value) ? value : [];
 	return (
-		<FormControl isRequired={isRequired}>
+		<Stack>
 			<Stack w='full'>
-				<Label fontSize='22px'>{label}</Label>
+				<Label fontSize='22px'>
+					{label}{' '}
+					{isRequired && (
+						<Text
+							as='span'
+							color='red.500'>
+							*
+						</Text>
+					)}
+				</Label>
 				<Column
 					gap={4}
 					my={4}>
-					{value?.map((item: any, i: number) => (
+					{rows.map((item: any, i: number) => (
 						<Column
 							key={i}
 							gap={4}>
@@ -71,7 +82,7 @@ const VArrayString: FC<FormDataType> = ({
 				</Flex>
 				{helper && <HelperText>{helper}</HelperText>}
 			</Stack>
-		</FormControl>
+		</Stack>
 	);
 };
 

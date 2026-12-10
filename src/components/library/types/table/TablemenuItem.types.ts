@@ -18,9 +18,7 @@ type Item =
 	| 'custom-redirect'
 	| 'duplicate'
 	| 'view-server-modal'
-	| 'edit-server-modal'
-	| 'print-invoice'
-	| 'customer-refund';
+	| 'edit-server-modal';
 
 type BaseMenuItem = {
 	title: string;
@@ -29,7 +27,6 @@ type BaseMenuItem = {
 	id?: any;
 	path?: string;
 	renderCondition?: (data: any) => boolean;
-	hideWhenTruthy?: string;
 	invalidate?: string[];
 	fields?: string[];
 	layout?: FormLayout;
@@ -54,10 +51,6 @@ type RedirectMenuItem = BaseMenuItem & {
 type CustomRedirectItem = BaseMenuItem & {
 	type: 'custom-redirect';
 	href: (data: any) => string;
-	hrefKey?: string;
-	hrefParam?: string;
-	hrefPattern?: string;
-	icon?: string;
 };
 
 type UpdateApiItem = BaseMenuItem & {
@@ -68,7 +61,7 @@ type UpdateApiItem = BaseMenuItem & {
 	bodyFn?: (data: any) => object;
 };
 
-export type UpdateKeyItem = BaseMenuItem & {
+type UpdateKeyItem = BaseMenuItem & {
 	type: 'update-key';
 	dataPath?: string;
 	keyType: 'data-menu' | 'string' | 'number' | 'boolean' | 'array' | 'select';

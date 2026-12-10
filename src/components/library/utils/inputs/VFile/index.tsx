@@ -1,15 +1,17 @@
 'use client';
 
 import { FC, useRef, useState, useEffect, ChangeEvent } from 'react';
-import { Button, InputProps, Input, Link, Flex, Text } from '@chakra-ui/react';
+import { Button, InputProps, Input, Flex, Text } from '@chakra-ui/react';
 import { FormControl } from '../';
 import { Icon, useAddFileMutation } from '../../../';
+import Link from 'next/link';
+import { ExternalLinkIcon } from 'lucide-react';
 
 type InputContainerProps = InputProps & {
 	label: string;
 	isRequired?: boolean;
 	helper?: string;
-	value: string | number | undefined;
+	value: any;
 	placeholder?: any;
 };
 
@@ -30,63 +32,47 @@ const VFile: FC<InputContainerProps> = ({
 		}
 	};
 
-	const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-		const selectedFile = event.target.files?.[0];
-		if (selectedFile) {
-			setFile(selectedFile);
+	const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+		const file = event.target.files?.[0];
+		if (file) {
+			setFile(file);
 			// Create a new FormData object
 			const formData = new FormData();
 
 			// Append the file to the FormData object
-			formData.append('file', selectedFile);
+			formData.append('file', file);
 			formData.append('folder', 'products');
 
-			try {
-				const res = await trigger(formData).unwrap();
-				const uploadedUrl = res?.data?.url || res?.file?.Location || res?.url;
-				if (uploadedUrl && props.onChange) {
-					const syntheticEvent = {
-						target: {
-							name: props?.name,
-							value: uploadedUrl,
-						},
-					} as any;
-					props.onChange(syntheticEvent);
-				}
-			} catch (err) {
-				console.error('Upload error:', err);
-			}
+			// Trigger the mutation with the FormData object
+			trigger(formData);
 		}
 	};
 
 	const onRemoveFile = () => {
-		if (props.onChange) {
-			const syntheticEvent = {
+		if (value && props.onChange) {
+			const event = {
 				target: {
 					name: props?.name,
-					value: '',
+					value: null,
 				},
 			} as any;
-			props.onChange(syntheticEvent);
+			props.onChange(event); // Call onChange with the synthetic event
 		}
 	};
 
 	useEffect(() => {
-		if (!result?.isLoading && result?.isSuccess && result?.data) {
+		if (!result?.isLoading && result?.isSuccess) {
 			if (props.onChange) {
-				const uploadedUrl = result?.data?.data?.url || result?.data?.file?.Location || result?.data?.url;
-				if (uploadedUrl) {
-					const syntheticEvent = {
-						target: {
-							name: props?.name,
-							value: uploadedUrl,
-						},
-					} as any;
-					props.onChange(syntheticEvent);
-				}
+				const event = {
+					target: {
+						name: props?.name,
+						value: result?.data?.data?.url,
+					},
+				} as any;
+				props.onChange(event); // Call onChange with the synthetic event
 			}
 		}
-	}, [result?.isLoading, result?.isSuccess, result?.data]);
+	}, [result?.isLoading]);
 
 	return (
 		<FormControl
@@ -94,13 +80,15 @@ const VFile: FC<InputContainerProps> = ({
 			label={label}
 			helper={helper}>
 			<Button
-				isDisabled={result?.isLoading}
-				isLoading={result?.isLoading}
+				px={3}
+				size='sm'
+				disabled={result?.isLoading}
+				loading={result?.isLoading}
 				loadingText='Uploading'
 				spinnerPlacement='start'
 				onClick={onRefClick}
-				variant='white'
-				leftIcon={<Icon name='copy' />}>
+				// leftIcon={<Icon name='copy' />}
+			>
 				{value ? 'Change File' : 'Upload File'}
 			</Button>
 			{value && (
@@ -110,9 +98,10 @@ const VFile: FC<InputContainerProps> = ({
 					justify='space-between'
 					gap={4}>
 					<Link
-						{...linkCss}
+						target='_blank'
+						rel='noopener noreferrer'
 						href={value}>
-						View Uploaded File
+						<Text {...linkCss}>View Uploaded File</Text>
 					</Link>
 					<Flex
 						align='center'
@@ -128,7 +117,6 @@ const VFile: FC<InputContainerProps> = ({
 				ref={ref}
 				{...inputCss}
 				type='file'
-				accept='application/pdf,.pdf'
 				placeholder={placeholder ? placeholder : label}
 				onChange={handleFileChange}
 			/>
@@ -140,7 +128,8 @@ const linkCss: any = {
 	fontSize: '12px',
 	color: 'blue.500',
 	fontWeight: '500',
-	isExternal: true,
+	textDecoration: 'underline',
+	// isExternal: true,
 };
 
 const inputCss: InputProps = {

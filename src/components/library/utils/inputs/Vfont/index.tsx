@@ -1,14 +1,6 @@
 'use client';
 
-import {
-	Menu,
-	MenuGroup,
-	Flex,
-	Input,
-	useDisclosure,
-	MenuDivider,
-	InputProps,
-} from '@chakra-ui/react';
+import { Menu, Flex, Input, useDisclosure, InputProps } from '@chakra-ui/react';
 
 import { ReactNode, useState, FC, useRef } from 'react';
 
@@ -32,6 +24,10 @@ type VDataMenuProps = InputProps & {
 	helper?: string;
 	hideNew?: boolean;
 	unselect?: boolean;
+	// FormInput hands these to every field input; stripped before the DOM spread.
+	formData?: any;
+	setFormData?: any;
+	setChangedData?: any;
 };
 
 const VFont: FC<VDataMenuProps> = ({
@@ -43,9 +39,13 @@ const VFont: FC<VDataMenuProps> = ({
 	hideNew = false,
 	type = 'value',
 	unselect = true,
+	// FormInput's form-state props — not DOM attributes, so keep them out of `...props`.
+	formData: _formData,
+	setFormData: _setFormData,
+	setChangedData: _setChangedData,
 	...props
 }) => {
-	const { onOpen, onClose, isOpen } = useDisclosure();
+	const { onOpen, onClose, open: isOpen } = useDisclosure();
 
 	const [title, setTitle] = useState<string>(`Select ${label}`);
 	const [search, setSearch] = useState<string>('');
@@ -98,67 +98,60 @@ const VFont: FC<VDataMenuProps> = ({
 
 	return (
 		<Flex w='full'>
-			<Menu onClose={closeMenu}>
-				{({ isOpen }) => (
-					<>
-						<FormControl
-							isRequired={isRequired}
-							label={label}
-							helper={helper}
-							w='full'>
-							<DataMenuButton
-								isFont
-								{...(value && { fontFamily: value })}
-								value={value}
-								isActive={isOpen}>
-								{value ? value : `Select ${label}`}
-							</DataMenuButton>
-							<Input
-								ref={inputRef}
-								isRequired={isRequired}
-								value={value}
-								{...selectInputCSS}
-								{...props}
-							/>
-						</FormControl>
+			<Menu.Root onOpenChange={e => (e.open ? onOpen() : closeMenu())}>
+				<FormControl
+					isRequired={isRequired}
+					label={label}
+					helper={helper}
+					w='full'>
+					<DataMenuButton
+						isFont
+						{...(value && { fontFamily: value })}
+						value={value}>
+						{value ? value : `Select ${label}`}
+					</DataMenuButton>
+					<Input
+						ref={inputRef}
+						required={isRequired}
+						value={value}
+						{...selectInputCSS}
+						{...props}
+					/>
+				</FormControl>
 
-						<MenuContainer w={WIDTH}>
-							<MenuGroup>
-								<Flex
-									p={2}
-									py={0.5}>
-									<Input
-										{...searchInputCSS}
-										value={search}
-										onChange={handleSearch}
-									/>
-								</Flex>
-							</MenuGroup>
-							<MenuDivider mb={1} />
+				<MenuContainer w={WIDTH}>
+					<Flex
+						p={2}
+						py={0.5}>
+						<Input
+							{...searchInputCSS}
+							value={search}
+							onChange={handleSearch}
+						/>
+					</Flex>
+					<Menu.Separator mb={1} />
 
-							<MenuDivider
-								mt={1}
-								mb={0}
-							/>
-							<MenuItemScrollContainer>
-								{unselect && (
-									<MenuItem
-										w={WIDTH}
-										onClick={() => handleChange({ label: ``, value: undefined })}>
-										Unselect
-									</MenuItem>
-								)}
-								{renderMenuItems}
-							</MenuItemScrollContainer>
-						</MenuContainer>
-					</>
-				)}
-			</Menu>
+					<Menu.Separator
+						mt={1}
+						mb={0}
+					/>
+					<MenuItemScrollContainer>
+						{unselect && (
+							<MenuItem
+								w={WIDTH}
+								onClick={() => handleChange({ label: ``, value: undefined })}>
+								Unselect
+							</MenuItem>
+						)}
+						{renderMenuItems}
+					</MenuItemScrollContainer>
+				</MenuContainer>
+			</Menu.Root>
 		</Flex>
 	);
 };
 
-const searchInputCSS = {
+const searchInputCSS: any = {
 	borderRadius: 6,
 	size: 'sm',
 	placeholder: 'Search',
@@ -167,7 +160,7 @@ const searchInputCSS = {
 const selectInputCSS = {
 	h: '1px',
 	color: 'transparent',
-	focusBorderColor: 'transparent',
+	// focusBorderColor: 'transparent', // Chakra v2 prop — v3 forwards it to the DOM
 	border: 'none',
 };
 

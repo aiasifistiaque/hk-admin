@@ -19,6 +19,40 @@ type TableProps = {
 	preferences?: string[]; // The preferences
 	selectedItems: any[]; // The selected items
 	currentPath?: string; // The current path
+	/** Desktop only: render rows as table rows, or as the mobile card grid. */
+	viewMode: TableViewMode;
+};
+
+export type TableViewMode = 'table' | 'cards';
+
+// Per browser, not per account: this is a way of looking at a page, like a
+// collapsed sidebar, not data other people need to see. Keyed by table path so
+// a card view on Leads doesn't follow you onto Products.
+const VIEW_MODE_KEY = 'emint_table_view_mode';
+
+const readViewModes = (): Record<string, TableViewMode> => {
+	try {
+		return JSON.parse(window.localStorage.getItem(VIEW_MODE_KEY) || '{}');
+	} catch {
+		// Blocked or corrupt storage just means everything starts as a table.
+		return {};
+	}
+};
+
+export const readViewMode = (path?: string): TableViewMode => {
+	if (typeof window === 'undefined' || !path) return 'table';
+	return readViewModes()[path] === 'cards' ? 'cards' : 'table';
+};
+
+const persistViewMode = (path: string, mode: TableViewMode) => {
+	try {
+		const all = readViewModes();
+		if (mode === 'table') delete all[path];
+		else all[path] = mode;
+		window.localStorage.setItem(VIEW_MODE_KEY, JSON.stringify(all));
+	} catch {
+		// A preference that fails to persist is a convenience lost, not an error.
+	}
 };
 
 // Define the type for the update properties
@@ -43,6 +77,9 @@ const initialState: TableProps = {
 	fields: [], // Default fields is an empty array
 	selectedItems: [], // Default selected is an empty array
 	currentPath: '', // Default current path is an empty string
+	// Always 'table' on the server and on the first client render, so hydration
+	// matches; setCurrentPath below swaps in the stored value once mounted.
+	viewMode: 'table',
 };
 export const tableSlice = createSlice({
 	name: 'table', // Name of the slice
@@ -51,21 +88,57 @@ export const tableSlice = createSlice({
 		// Define a reducer for updating the table
 		updateTable: (state, action: PayloadAction<UpdateProps>) => {
 			if (
-				(action.payload.page !== undefined && action.payload.page !== state.page) ||
-				(action.payload.search !== undefined && action.payload.search !== state.search) ||
-				(action.payload.sort !== undefined && action.payload.sort !== state.sort)
+				action.payload.page !== state.page ||
+				action.payload.search !== state.search ||
+				action.payload.sort !== state.sort
 			) {
 				state.selectedItems = [];
 			}
 			// Update the state with the new properties
-			if (action.payload.page !== undefined) state.page = action.payload.page;
-			if (action.payload.limit !== undefined) state.limit = action.payload.limit;
-			if (action.payload.search !== undefined) state.search = action.payload.search;
-			if (action.payload.sort !== undefined) state.sort = action.payload.sort;
+			state.page = action.payload.page || state.page;
+			state.limit = action.payload.limit || state.limit;
+			state.search = action.payload.search || state.search;
+			state.sort = action.payload.sort || state.sort;
+		},
+		// `updateTable` falls back to the existing value for anything falsy
+		// (`payload.search || state.search`), which is right for a partial
+		// update — typing in the search box shouldn't reset the sort — but
+		// wrong for hydrating from the URL on load, where an *absent* query
+		// param means "page 1 / no search / default sort", not "leave
+		// whatever was already there". This sets the values exactly as given.
+		// Filters live in the same action (rather than a second `setFilters`
+		// dispatch) so this is one state update, not two — react-redux can
+		// render synchronously in between two separate dispatches made outside
+		// a React event handler (e.g. from inside a plain `useEffect`), which
+		// let a sibling effect observe page/sort already updated but filters
+		// still the old value, and write that half-updated state to the URL.
+		hydrateTable: (
+			state,
+			action: PayloadAction<{
+				page: number;
+				limit: number;
+				search: string;
+				sort: string;
+				filters: FilterPayload;
+			}>
+		) => {
+			state.page = action.payload.page;
+			state.limit = action.payload.limit;
+			state.search = action.payload.search;
+			state.sort = action.payload.sort;
+			state.filters = action.payload.filters || {};
 		},
 		setCurrentPath: (state, action: PayloadAction<string>) => {
 			// Update the current path in the state
 			state.currentPath = action.payload;
+			// Each table carries its own view preference, so switching pages picks
+			// up that table's stored choice rather than inheriting the last one.
+			state.viewMode = readViewMode(action.payload);
+		},
+
+		setViewMode: (state, action: PayloadAction<TableViewMode>) => {
+			state.viewMode = action.payload;
+			if (state.currentPath) persistViewMode(state.currentPath, action.payload);
 		},
 		updateSearch: (state, action: PayloadAction<string>) => {
 			// Update the state with the new properties
@@ -136,7 +209,9 @@ export const tableSlice = createSlice({
 // Export the actions generated by createSlice
 export const {
 	refresh,
+	setViewMode,
 	updateTable,
+	hydrateTable,
 	applyFilters,
 	clearFilters,
 	setFields,

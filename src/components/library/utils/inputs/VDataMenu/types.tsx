@@ -1,6 +1,6 @@
 import { InputProps } from '@chakra-ui/react';
 
-export type VDataMenuProps = Omit<InputProps, 'type' | 'value' | 'item' | 'form'> & {
+export type VDataMenuProps = InputProps & {
 	label: string;
 	isRequired?: boolean;
 	placeholder?: string;
@@ -9,17 +9,17 @@ export type VDataMenuProps = Omit<InputProps, 'type' | 'value' | 'item' | 'form'
 	model: string;
 	dataModel?: any;
 	hideNew?: boolean;
-	form: boolean;
 	item?: any;
 	field?: string;
 	type?: 'object' | 'value' | string;
 	dataKey?: 'string';
 	unselect?: boolean;
 	menuKey?: string;
-	subMenuChildren?: string;
-	subMenuKey?: string;
 	menuAddOnKey?: string;
 	addItem?: boolean;
 	valueKey?: string;
-	uniqueBy?: string;
+	// FormInput hands these to every field input; stripped before the DOM spread.
+	formData?: any;
+	setFormData?: any;
+	setChangedData?: any;
 };

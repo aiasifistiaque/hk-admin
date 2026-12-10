@@ -1,9 +1,10 @@
+import React from 'react';
 import { TableObjectProps } from '@/components/library';
 import TableCustom from '../library/sections/table/TableCustom';
 
 const viewAll: TableObjectProps = {
 	title: 'Top Products',
-	path: 'analytics/products/top-selling?orderDate_last=days_7',
+	path: 'products/top-selling',
 	clickable: true,
 	toPath: '/view/products',
 	export: false,

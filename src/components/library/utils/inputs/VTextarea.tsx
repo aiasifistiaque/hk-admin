@@ -1,16 +1,20 @@
 'use client';
 import { FC } from 'react';
-import { useColorModeValue, Textarea, TextareaProps } from '@chakra-ui/react';
-import { FormControl } from '../..';
+import { Textarea, TextareaProps } from '@chakra-ui/react';
+import { FormControl, styles } from '../..';
 
 type InputContainerProps = TextareaProps & {
 	label: string;
 	isRequired?: boolean;
 	helper?: string;
 	placeholder?: any;
+	// FormInput hands these to every field input; stripped before the DOM spread.
+	formData?: any;
+	setFormData?: any;
+	setChangedData?: any;
 };
 
-const MIN_H = '200px';
+const MIN_H = '180px';
 
 const VTextarea: FC<InputContainerProps> = ({
 	label,
@@ -18,10 +22,12 @@ const VTextarea: FC<InputContainerProps> = ({
 	placeholder,
 	value,
 	helper,
+	// FormInput's form-state props — not DOM attributes, so keep them out of `...props`.
+	formData: _formData,
+	setFormData: _setFormData,
+	setChangedData: _setChangedData,
 	...props
 }) => {
-	const borderColor = useColorModeValue('brand.500', 'brand.200');
-	const color = useColorModeValue('text.500', 'gray,300');
 	return (
 		<FormControl
 			isRequired={isRequired}
@@ -35,12 +41,11 @@ const VTextarea: FC<InputContainerProps> = ({
 				}}
 				minH={MIN_H}
 				size='sm'
-				px={3}
-				borderRadius='lg'
-				focusBorderColor={borderColor}
-				color={color}
+				{...(styles.FIELD as TextareaProps)}
+				py={2.5}
+				lineHeight='1.6'
+				resize='vertical'
 				placeholder={placeholder ? placeholder : label}
-				_placeholder={{ fontSize: 14, fontWeight: '500' }}
 				value={value}
 				{...props}
 			/>

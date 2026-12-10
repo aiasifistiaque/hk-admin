@@ -1,20 +1,25 @@
 import { FC, ReactNode } from 'react';
 import { Button, ButtonProps } from '@chakra-ui/react';
+import { radius, styles } from '../../../config';
 
 type ModalSubmitButtonProps = ButtonProps & {
 	isLoading: boolean;
 	children?: ReactNode;
 };
 
-const ModalSubmitButton: FC<ModalSubmitButtonProps> = ({ children, isLoading, ...props }) => {
+/** The drawer's one primary action. Matches DiscardButton's metrics exactly. */
+const ModalSubmitButton: FC<ModalSubmitButtonProps> = ({ children, isLoading, loading, ...props }) => {
 	return (
 		<Button
-			size='sm'
+			// `isLoading` is the v2 name callers still pass; Chakra v3 only knows `loading`.
+			loading={isLoading || loading}
+			loadingText='Processing'
+			spinnerPlacement='start'
+			{...(styles.MODAL_BUTTON as ButtonProps)}
+			borderRadius={radius.BUTTON}
 			type='submit'
-			pointerEvents={isLoading ? 'none' : 'auto'}
-			opacity={isLoading ? 0.6 : 1}
 			{...props}>
-			{isLoading ? 'Processing...' : children || 'Confirm'}
+			{children || 'Confirm'}
 		</Button>
 	);
 };

@@ -3,17 +3,21 @@ import {
 	FormDivision,
 	FormInput,
 	getFieldValue,
-	handleChange,
-	handleImage,
-	handleSwitch,
-	handleImageArray,
-	handleNestedImage,
-	handleNestedString,
+	getOnChangeHandler as resolveOnChangeHandler,
 	FormDivisionAccordion,
 	FormItemAccordion,
-	JsonView,
 } from '../../..';
-import { Accordion, Text } from '@chakra-ui/react';
+import { Accordion, Grid, Text } from '@chakra-ui/react';
+import { hiddenFormFields } from '../../../functions/formRules';
+import { withFormulaValues } from '../../../functions/formula';
+import { useLinkedFormulaValues } from './LinkedFormulaValues';
+import LinkedFiller from './LinkedFiller';
+import TaxNote from './TaxNote';
+import DiscountNote from './DiscountNote';
+import LinkedPreview from './LinkedPreview';
+import BarcodeField from '../../../accounting/BarcodeField';
+import { meets } from '../../../functions/fieldLocks';
+import { lockedFills } from '../../../functions/linkedFill';
 
 type FormMainType = {
 	fields: any;
@@ -21,15 +25,27 @@ type FormMainType = {
 	setFormData: any;
 	setChangedData: any;
 	isModal?: boolean;
+	/**
+	 * Form in pages (docs/multi-page-forms): draw only the sections this says yes to (by
+	 * the section's first field, which carries its `step`). Every field still counts for
+	 * formulas, autofill and conditions — only the drawing is limited.
+	 */
+	showSection?: (first: any) => boolean;
+	/** Put sections marked `side` in a column on the right (wide screens). */
+	sideColumn?: boolean;
 };
 
 const FormMain: FC<FormMainType> = ({
-	fields,
+	fields: rawFields,
 	formData,
 	setFormData,
 	setChangedData,
 	isModal = false,
+	showSection,
+	sideColumn = false,
 }) => {
+	// Read-only autofills (fillFrom.readonly) are drawn as a muted copy of what they follow; the field keeps its own kind.
+	const fields = useMemo(() => lockedFills(rawFields), [rawFields]);
 	const sections = useMemo(() => {
 		let section: any[] = [];
 		let sections: any[][] = [];
@@ -47,42 +63,11 @@ const FormMain: FC<FormMainType> = ({
 		return sections;
 	}, [fields]);
 
-	const getOnChangeHandler = (type: string, key?: string) => {
-		const params = { formData, setFormData, setChangedData };
-
-		switch (type) {
-			case 'image':
-				return (e: any) => handleImage({ e, dataKey: key || 'image', ...params });
-			case 'file':
-				return (e: any) =>
-					handleImage({
-						e: typeof e === 'object' && e?.target ? e.target.value : e,
-						dataKey: key || 'file',
-						...params,
-					});
-			case 'icon':
-				return (e: any) => handleImage({ e, dataKey: key || 'icon', ...params });
-			case 'switch':
-			case 'image-array':
-				return (e: any, type?: string) =>
-					handleImageArray({ e, dataKey: key || 'image', type, ...params });
-			case 'checkbox':
-				return (e: any) => handleSwitch({ e, ...params });
-			case 'nested-image':
-				return (e: any) => handleNestedImage({ e, dataKey: key || 'image', ...params });
-			case 'nested-string':
-				return (e: any) => handleNestedString({ e, ...params });
-			case 'nested-select':
-				return (e: any) => handleNestedString({ e, ...params });
-			case 'nested-data-menu':
-				return (e: any) => handleNestedString({ e, ...params });
-			case 'video':
-				return (e: any) => handleImage({ e, dataKey: key || 'image', ...params });
-
-			default:
-				return (e: any) => handleChange({ e, ...params });
-		}
-	};
+	// WO-12: was a local duplicate of functions/getOnChangeHandler.ts that had
+	// drifted (extra icon/video cases FormPage.tsx's copy never got). Both shells
+	// now call the one shared resolver.
+	const getOnChangeHandler = (type: string, key?: string) =>
+		resolveOnChangeHandler({ type, key, formData, setFormData, setChangedData });
 
 	// return <Text>{JSON.stringify(fields)}</Text>;
 
@@ -138,70 +123,137 @@ const FormMain: FC<FormMainType> = ({
 		);
 	};
 
-	const evaluateCondition = (item: any, formData: any) => {
-		const condition = item?.renderIf;
-		if (!condition) return false;
-		const { field, operator, value } = condition;
-		switch (operator) {
-			case 'neq':
-				return formData[field] == value ? false : true;
-			case 'eq':
-				return formData[field] !== value;
-			case 'true':
-				return !formData[field];
-			case 'false':
-				return formData[field];
-			case 'bool':
-				return Boolean(formData[field]) !== (value === 'true');
-			default:
-				return true;
-		}
-	};
+	// Conditional fields (functions/formRules.ts): hidden while their rule
+	// doesn't hold. Rules chain — a hidden field reads as empty to the rules
+	// that depend on it — so if A shows B and B shows C, clearing A hides both.
+	const hidden = hiddenFormFields(fields, formData);
 
-	return (
-		<Accordion
-			gap={4}
-			allowToggle
-			defaultIndex={[0, ...Array.from({ length: sections.length - 1 }, (_, i) => i + 1)]}
-			allowMultiple>
-			{sections.map((section: any, i: number) => (
+	// Formula inputs show their value from the form as it will be saved: every
+	// formula calculated, so one that uses another reads its result, not 0.
+	// A formula reading a linked record's number (`tax.amount`) gets it from the picked record.
+	const { linked, readers: linkedReaders } = useLinkedFormulaValues(fields, formData);
+	const calculated = useMemo(() => withFormulaValues(formData, fields, linked), [formData, fields, linked]);
+
+	// Linked Relationships: a field a rule copies or asks for is required while
+	// the rule's conditions hold — ticking "Mark as paid" makes Payment date required.
+	const requiredNow = (item: any) =>
+		Array.isArray(item?.requiredIf) && item.requiredIf.some((r: any) => !r?.when?.length || meets(formData, r.when, r.match, { this: formData }));
+
+	// The linked preview waits for every shown required field: until then it has nothing useful to say.
+	const blank = (v: any) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+	const filled = (fields || []).every(
+		(item: any) =>
+			!item?.name || !(item?.isRequired || requiredNow(item)) || hidden.has(item.name) || item?.hideInForm || (item?.renderCondition && !item.renderCondition(formData)) || !blank(formData?.[item.name])
+	);
+
+	// Which sections this form draws, and where (a stepped page's side column).
+	const drawn = sections.map((section: any, i: number) => ({ section, i })).filter(({ section }) => !showSection || showSection(section?.[0]));
+	const side = sideColumn ? drawn.filter(({ section }) => section?.[0]?.side) : [];
+	const main = side.length ? drawn.filter(({ section }) => !section?.[0]?.side) : drawn;
+	const field = (item: any) => (
+		<FormInput
+			formData={item?.type === 'formula' || item?.type === 'dateformula' ? calculated : formData}
+			setFormData={setFormData}
+			setChangedData={setChangedData}
+			isRequired={item?.isRequired || requiredNow(item)}
+			name={item?.name}
+			label={item?.label}
+			type={item?.type}
+			value={getFieldValue({ name: item?.name, formData })}
+			onChange={getOnChangeHandler(item?.type, item?.name)}
+			model={item?.model}
+			placeholder={item?.placeholder}
+			options={item?.options}
+			dataModel={item?.dataModel}
+			item={item}
+		/>
+	);
+	const renderSections = (list: { section: any[]; i: number }[]) => (
+		<Accordion.Root
+			// A form in pages draws other sections on the next page: start them open too.
+			key={list.map(({ i }) => i).join(',')}
+			display='flex'
+			flexDirection='column'
+			gap={isModal ? 0 : 4}
+			minW={0}
+			multiple
+			defaultValue={list.map(({ i }) => String(i))}>
+			{list.map(({ section, i }) => {
+				// Every field hidden — by its own condition or its section's (form[].showIf,
+				// set on each field as renderIf) — hides the section, heading and all.
+				// `hideInForm`: kept for its value, never drawn (Mint Accounting's forms, accounting/formSpecs.ts).
+				const isHidden = (item: any) => hidden.has(item?.name) || item?.hideInForm || (item?.renderCondition && !item?.renderCondition(formData));
+				if (section?.length && section.every(isHidden)) return null;
+				return (
 				<FormDivisionAccordion
-					title={section?.[0]?.sectionTitle || 'Section Title'}
+					title={section?.[0]?.sectionTitle || (sections.length > 1 ? `Section ${i + 1}` : 'Details')}
+					description={section?.[0]?.sectionTitle ? section?.[0]?.description : undefined}
+					value={String(i)}
 					key={i}
 					isModal={isModal}>
 					{section?.map((item: any, i: number) => (
 						<FormItemAccordion
 							collapsible={true}
-							isHidden={
-								evaluateCondition(item, formData) ||
-								(item?.renderCondition && !item?.renderCondition(formData))
-							}
+							isHidden={isHidden(item)}
 							item={item}
 							key={i}>
-							{/* <JsonView data={item} /> */}
-							<>
-								<FormInput
+							{item?.generate === 'barcode' ? (
+								// Mint Accounting: "Generate Barcode" beside a product's empty Barcode (accounting/BarcodeField.tsx).
+								<BarcodeField
+									name={item?.name}
+									value={getFieldValue({ name: item?.name, formData })}
 									formData={formData}
 									setFormData={setFormData}
-									setChangedData={setChangedData}
-									isRequired={item?.isRequired || false}
-									name={item?.name}
-									label={item?.label}
-									type={item?.type}
-									value={getFieldValue({ name: item?.name, formData })}
-									onChange={getOnChangeHandler(item?.type, item?.name)}
-									model={item?.model}
-									placeholder={item?.placeholder}
-									options={item?.options}
-									dataModel={item?.dataModel}
-									item={item}
-								/>
-							</>
+									setChangedData={setChangedData}>
+									{field(item)}
+								</BarcodeField>
+							) : (
+								field(item)
+							)}
 						</FormItemAccordion>
 					))}
 				</FormDivisionAccordion>
-			))}
-		</Accordion>
+				);
+			})}
+		</Accordion.Root>
+	);
+
+	return (
+		<>
+		{linkedReaders}
+		{/* Fields filled from a linked record when it's picked (settings fillFrom). */}
+		<LinkedFiller
+			fields={fields}
+			formData={formData}
+			setFormData={setFormData}
+			setChangedData={setChangedData}
+		/>
+		<TaxNote
+			fields={fields}
+			formData={formData}
+		/>
+		<DiscountNote
+			fields={fields}
+			formData={formData}
+		/>
+		{side.length ? (
+			<Grid
+				templateColumns={{ base: '1fr', lg: 'minmax(0, 1fr) 320px' }}
+				gap={4}
+				alignItems='start'>
+				{renderSections(main)}
+				{renderSections(side)}
+			</Grid>
+		) : (
+			renderSections(main)
+		)}
+		{/* What saving will also change in the records this form picks. */}
+		<LinkedPreview
+			fields={fields}
+			formData={formData}
+			ready={filled}
+		/>
+		</>
 	);
 };
 

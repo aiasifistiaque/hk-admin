@@ -13,7 +13,7 @@ import {
 	BsThreeDots,
 	BsThreeDotsVertical,
 } from 'react-icons/bs';
-import { useColorModeValue } from '@chakra-ui/react';
+// import { useColorModeValue } from '@chakra-ui/react';
 import { TbArrowForward, TbDownload, TbSettings, TbSelector } from 'react-icons/tb';
 import {
 	LuAlignEndVertical,
@@ -25,10 +25,18 @@ import {
 	LuAlignVerticalJustifyCenter,
 	LuImagePlus,
 	LuSettings2,
+	LuSlidersHorizontal,
+	LuPalette,
 } from 'react-icons/lu';
 import { DiNpm } from 'react-icons/di';
-import { TbArrowsExchange } from 'react-icons/tb';
-import { TbFileInvoice, TbTruckDelivery, TbBrandPatreonFilled, TbFileExport } from 'react-icons/tb';
+
+import {
+	TbFileInvoice,
+	TbTruckDelivery,
+	TbBrandPatreonFilled,
+	TbFileExport,
+	TbRefresh,
+} from 'react-icons/tb';
 import {
 	FaTruck,
 	FaTshirt,
@@ -149,6 +157,7 @@ import {
 
 import { RxSpaceBetweenHorizontally, RxSpaceEvenlyHorizontally } from 'react-icons/rx';
 import iconOptionsArrayData from './iconOptionsArrayData';
+import iconColor from './iconColor';
 import { FiEdit, FiFilter, FiImage, FiUser } from 'react-icons/fi';
 import { TfiLayoutSidebarRight } from 'react-icons/tfi';
 
@@ -163,8 +172,6 @@ type IconProps = {
 const icons: any = {
 	// dashboard: MdSpaceDashboard,
 	// role: BsFillUnlockFill,
-	exchange: GiReturnArrow,
-	transactions: TbArrowsExchange,
 	purchase: BsCart3,
 	mainteinance: GiAutoRepair,
 	project: FaFileCode,
@@ -232,6 +239,7 @@ const icons: any = {
 	feedback: FcFeedback,
 	feedbacks: MdFeedback,
 	fields: FaTable,
+	preferences: LuSlidersHorizontal,
 	home: GoHomeFill,
 	info: FaCircleInfo,
 	inventory: MdInventory,
@@ -265,6 +273,7 @@ const icons: any = {
 	options: IoIosOptions,
 	'settings-fill': RiSettings3Fill,
 	config: LuSettings2,
+	palette: LuPalette,
 	sidebaritems: PiSidebarFill,
 	sidebarcategories: TfiLayoutSidebarRight,
 	shop: BsShop,
@@ -277,6 +286,8 @@ const icons: any = {
 	undo: HiArrowUturnLeft,
 	user: FaUserFriends,
 	sort: BiSortAZ,
+
+	refresh: TbRefresh,
 
 	//zhoei icons
 	'z-cart': IoBagOutline,
@@ -309,16 +320,19 @@ const icons: any = {
 	folder: FaFolder,
 	files: FiImage,
 };
-// transactions
+
 const Icon: FC<IconProps> = ({ name, ...props }) => {
 	const IconComponent = icons[name] || GrStatusUnknown;
-	const brandColor = useColorModeValue('brand.light', 'brand.dark');
-	const defaultColor = useColorModeValue('#4a4a4a', 'white');
+	// const brandColor = useColorModeValue('brand.light', 'brand.dark');
+	// const defaultColor = useColorModeValue('#4a4a4a', 'white');
+	// react-icons writes `color` into the svg's style, so a token has to be its
+	// CSS variable to apply; with none the icon takes the text colour around it.
+	const { color, ...rest } = props as any;
 	return (
 		<IconComponent
+			{...rest}
 			size={props.size}
-			color={name == 'arrow' ? brandColor : props.color ? props.color : defaultColor}
-			{...props}
+			color={iconColor(name == 'arrow' ? 'accent.fg' : color) || 'currentColor'}
 		/>
 	);
 };

@@ -1,15 +1,5 @@
-import {
-	Modal,
-	ModalOverlay,
-	ModalHeader,
-	ModalBody,
-	ModalCloseButton,
-	Button,
-	useDisclosure,
-	Flex,
-	ModalFooter,
-	Text,
-} from '@chakra-ui/react';
+import { Button, useDisclosure, Flex, Text } from '@chakra-ui/react';
+import { useColorMode } from '@/components/ui/color-mode';
 
 import {
 	IconButton,
@@ -23,9 +13,15 @@ import {
 	useGetByIdQuery,
 	DiscardButton,
 	Address,
-	setVariantCartAddress,
+	removeAddress,
+	setAddress,
+	GenericModal,
+	GenericModalHeader,
+	GenericModalCloseButton,
+	GenericModalBody,
+	GenericModalFooter,
+	GenericModalContent,
 } from '../..';
-import { useEffect } from 'react';
 
 const inputFields: InputData<Address>[] = [
 	{
@@ -37,6 +33,7 @@ const inputFields: InputData<Address>[] = [
 	{
 		name: 'email',
 		label: 'Recipient Email',
+		isRequired: true,
 		type: 'text',
 		span: 1,
 	},
@@ -48,17 +45,46 @@ const inputFields: InputData<Address>[] = [
 		span: 1,
 	},
 	{
-		name: 'address',
-		label: 'Full Address',
+		name: 'street',
+		label: 'Street Address',
 		isRequired: true,
 		type: 'textarea',
+	},
+	{
+		name: 'city',
+		label: 'City',
+		isRequired: true,
+		type: 'text',
+		span: 1,
+	},
+	{
+		name: 'state',
+		label: 'State',
+		isRequired: false,
+		type: 'text',
+		span: 1,
+	},
+	{
+		name: 'country',
+		label: 'Country',
+		isRequired: false,
+		type: 'text',
+		span: 1,
+	},
+	{
+		name: 'postalCode',
+		label: 'Post Code',
+		isRequired: true,
+		type: 'text',
+		span: 1,
 	},
 ];
 
 const AddressWidget = ({ id }: { id?: string }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 	const dispatch = useAppDispatch();
-	const { isAddressSet, address, user }: any = useAppSelector(state => state.variantCart);
+	const { isAddressSet, address, user }: any = useAppSelector(state => state.cart);
+	const { colorMode } = useColorMode();
 
 	const { data, isFetching } = useGetByIdQuery(
 		{
@@ -72,18 +98,12 @@ const AddressWidget = ({ id }: { id?: string }) => {
 
 	const [formData, setFormData] = useFormData<any>(inputFields);
 
-	useEffect(() => {
-		if (address) {
-			setFormData({
-				name: address?.name,
-				email: address?.email,
-				phone: address?.phone,
-				address: address?.address,
-			});
-		}
-	}, [address]);
-
 	const onModalOpen = () => {
+		setFormData({
+			name: data?.name,
+			email: data?.email,
+			phone: data?.phone,
+		});
 		onOpen();
 	};
 
@@ -94,43 +114,32 @@ const AddressWidget = ({ id }: { id?: string }) => {
 
 	const handleSubmit = (e: any) => {
 		e.preventDefault();
-		dispatch(setVariantCartAddress(formData));
+		dispatch(setAddress(formData));
 		onModalClose();
 	};
 
 	const deleteAddress = (e: any) => {
-		setFormData({
-			name: address?.name,
-			email: address?.email,
-			phone: address?.phone,
-			address: address?.address,
-		});
-		onOpen();
+		dispatch(removeAddress());
 	};
 
 	const addressIsSet = (
 		<Flex
 			justify='space-between'
 			flex={1}>
-			<Column gap={1}>
+			<Column gap={0}>
 				<Text
-					fontSize='.85rem'
+					fontSize='.8rem'
 					fontWeight='600'>
-					{`${address?.name} (${address?.phone})`}
-				</Text>
-				<Text fontSize='.8rem'>
-					<strong>Address: </strong>
-					{address?.address}
+					{`${address?.street}, ${address?.city},`} {`${address?.postalCode}, ${address?.country}`}
 				</Text>
 			</Column>
 
 			<IconButton
-				tooltip='Edit Address'
-				aria-label='Edit Address'
-				colorScheme='brand'
+				tooltip='Delete Address'
+				aria-label='Delete Address'
+				colorPalette='red'
 				variant='outline'
-				borderRadius='sm'
-				iconName='edit'
+				iconName='delete'
 				size='xs'
 				onClick={deleteAddress}
 			/>
@@ -141,7 +150,7 @@ const AddressWidget = ({ id }: { id?: string }) => {
 		<Button
 			size='sm'
 			fontWeight='700'
-			variant='link'
+			variant='plain'
 			onClick={onModalOpen}>
 			Add Delivery Address
 		</Button>
@@ -155,31 +164,27 @@ const AddressWidget = ({ id }: { id?: string }) => {
 				{isAddressSet ? addressIsSet : addressNotSet}
 			</Flex>
 
-			<Modal
-				size='4xl'
+			<GenericModal
+				size='xl'
 				isOpen={isOpen}
 				onClose={onClose}>
-				<ModalOverlay />
-
-				<ModalContainer>
-					<ModalCloseButton />
-					<ModalHeader>Delivery Address</ModalHeader>
+				<GenericModalContent>
+					<GenericModalCloseButton />
+					<GenericModalHeader>Delivery Address</GenericModalHeader>
 					<form onSubmit={handleSubmit}>
-						<ModalBody>
+						<GenericModalBody>
 							<FormContent
 								formData={formData}
 								setFormData={setFormData}
 								data={inputFields}
 							/>
-						</ModalBody>
-						<ModalFooter>
+						</GenericModalBody>
+						<GenericModalFooter>
 							<DiscardButton
 								size='sm'
-								_light={{
-									borderWidth: 1,
-									borderColor: 'container.borderLight',
-									bg: 'container.newLight',
-								}}
+								borderWidth={colorMode === 'light' ? 1 : 0}
+								borderColor={colorMode === 'light' ? 'container.borderLight' : undefined}
+								bg={colorMode === 'light' ? 'container.newLight' : undefined}
 								mr={2}
 								onClick={onModalClose}>
 								Discard
@@ -189,10 +194,10 @@ const AddressWidget = ({ id }: { id?: string }) => {
 								type='submit'>
 								Submit
 							</Button>
-						</ModalFooter>
+						</GenericModalFooter>
 					</form>
-				</ModalContainer>
-			</Modal>
+				</GenericModalContent>
+			</GenericModal>
 		</>
 	);
 };

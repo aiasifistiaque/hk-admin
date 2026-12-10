@@ -1,23 +1,9 @@
 'use client';
-import React, { useCallback, useState } from 'react';
-import {
-	Input,
-	InputProps,
-	FormControl,
-	Stack,
-	useColorModeValue,
-	InputGroup,
-	InputRightElement,
-	IconButton,
-	Tag,
-	Wrap,
-	WrapItem,
-	TagLabel,
-	TagCloseButton,
-	Select,
-} from '@chakra-ui/react';
+import React, { useCallback } from 'react';
+import { InputProps, Flex } from '@chakra-ui/react';
 
-import { Label, Icon, HelperText } from '../..';
+import { Label, HelperText, FormControl } from '../..';
+import Dropdown from '../../cl/Dropdown';
 
 type InputContainerProps = InputProps & {
 	label: string;
@@ -37,33 +23,16 @@ const VSelectTags: React.FC<InputContainerProps> = ({
 	options,
 	...props
 }) => {
-	const borderColor = useColorModeValue('brand.500', 'brand.200');
-	const [tag, setTag] = useState<string>('');
-
-	const handleChange = useCallback((e: any) => {
-		const lowerCaseValue = e.target.value.toLowerCase().replace(/\s/g, '-');
-		setTag(lowerCaseValue);
-	}, []);
-
-	const addTag = useCallback(() => {
-		if (tag && tag.length > 0 && !value?.includes(tag)) {
-			// const newArr = [...value, tag];
-			let newArr = [];
-			if (Array.isArray(value)) newArr = [...value, tag];
-			else newArr = [tag];
-
-			if (props.onChange) {
-				const event = {
-					target: {
-						name: props.name,
-						value: newArr,
-					},
-				} as any;
-				props.onChange(event); // Call onChange with the synthetic event
-			}
-		}
-		setTag('');
-	}, [tag, props.onChange]); // Add props.onChange to the dependency array
+	// Picking an option adds it at once. The values are the options' own, as
+	// given — a model's allowed values are case-sensitive.
+	const addTag = useCallback(
+		(tag: string) => {
+			if (!tag || value?.includes(tag)) return;
+			const newArr = Array.isArray(value) ? [...value, tag] : [tag];
+			props.onChange?.({ target: { name: props.name, value: newArr } } as any);
+		},
+		[value, props.onChange, props.name]
+	);
 
 	const deleteTag = useCallback(
 		(tagToDelete: string) => {
@@ -85,88 +54,67 @@ const VSelectTags: React.FC<InputContainerProps> = ({
 		<FormControl
 			isRequired={isRequired}
 			gap={4}>
-			<Stack
-				spacing={2}
+			<Flex
+				flexDir='column'
+				gap={2}
 				w='full'>
 				<Label>{label}</Label>
 
-				<Stack
-					spacing={1}
+				<Flex
+					flexDir='column'
+					gap={1}
 					w='full'>
-					<InputGroup>
-						{/* <Input
-							value={tag}
-							onChange={handleChange}
-							px={3}
-							borderRadius='lg'
-							size='sm'
-							focusBorderColor={borderColor}
-							color='text.500'
-							_dark={{
-								color: 'gray.300',
-							}}
-							placeholder={placeholder ? placeholder : label}
-							_placeholder={{ fontSize: 14, fontWeight: '500' }}
-						/> */}
-						<Select
-							icon={<Icon name='select' />}
-							size='sm'
-							value={tag}
-							borderRadius='lg'
-							onChange={handleChange}
-							focusBorderColor={borderColor}
-							color='text.500'
-							borderColor='selectBorder.light'
-							_dark={{
-								color: 'gray.300',
-								borderColor: 'selectBorder.dark',
-							}}
-							boxShadow='sm'
-							_placeholder={{ fontSize: 14, fontWeight: '500' }}>
+					<Dropdown
+						size='sm'
+						borderRadius='lg'
+						flex={1}
+						value=''
+						placeholder={placeholder || 'Add…'}
+						onChange={addTag}>
+						{options?.map((option: any, i: number) => (
 							<option
-								value=''
-								disabled
-								selected>
-								Select option
+								disabled={value?.includes(option?.value ?? option)}
+								key={i}
+								value={option?.value ?? option}>
+								{option?.label || option?.value || option}
 							</option>
-							{options?.map((option: any, i: number) => (
-								<option
-									disabled={value?.includes(option?.value || option)}
-									//x
-									key={i}
-									value={option?.value || option}>
-									{option?.label || option?.value || option}
-								</option>
-							))}
-						</Select>
-						<InputRightElement
-							h='32px'
-							p={0}>
-							<IconButton
-								onClick={addTag}
-								size='xs'
-								colorScheme='gray'
-								aria-label='add tag'
-								icon={<Icon name='add' />}
-							/>
-						</InputRightElement>
-					</InputGroup>
+						))}
+					</Dropdown>
 
 					{helper && <HelperText>{helper}</HelperText>}
-				</Stack>
-				<Wrap
+				</Flex>
+				<Flex
+					flexWrap='wrap'
 					gap={1}
 					pt={2}>
 					{value?.map((item: string, i: number) => (
-						<WrapItem key={i}>
-							<Tag variant='subtle'>
-								<TagLabel> {item}</TagLabel>
-								<TagCloseButton onClick={() => deleteTag(item)} />
-							</Tag>
-						</WrapItem>
+						<Flex key={i}>
+							<Flex
+								px={2.5}
+								py={1}
+								bg='bg.muted'
+								borderRadius='md'
+								alignItems='center'
+								gap={2}>
+								<Flex
+									as='span'
+									fontSize='sm'>
+									{(options as any[])?.find((o: any) => (o?.value ?? o) === item)?.label || item}
+								</Flex>
+								<Flex
+									as='button'
+									onClick={() => deleteTag(item)}
+									cursor='pointer'
+									fontSize='lg'
+									opacity={0.7}
+									_hover={{ opacity: 1 }}>
+									×
+								</Flex>
+							</Flex>
+						</Flex>
 					))}
-				</Wrap>
-			</Stack>
+				</Flex>
+			</Flex>
 		</FormControl>
 	);
 };

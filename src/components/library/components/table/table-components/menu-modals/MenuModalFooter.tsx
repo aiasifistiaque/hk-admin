@@ -1,33 +1,40 @@
 import { FC, ReactNode } from 'react';
-import { useIsMobile, ModalFooter } from '../../../..';
-import { DrawerFooter } from '@chakra-ui/react';
+import { useIsMobile } from '../../../..';
+import { styles } from '../../../../config';
+import { Drawer, Dialog } from '@chakra-ui/react';
+import { useResolvedModalLayout } from './ModalLayoutContext';
 
-type MenuModalBodyProps = {
+type MenuModalFooterProps = {
 	children: ReactNode;
+	[key: string]: any;
 };
 
-const MenuModalFooter: FC<MenuModalBodyProps> = ({ children }) => {
+// The shared modal footer look (styles.MODAL_FOOTER), in a drawer too —
+// inset like this modal's header and body.
+const footerCss = { ...(styles.MODAL_FOOTER as any), px: { base: 4, md: 6 } };
+
+const MenuModalFooter: FC<MenuModalFooterProps> = ({ children, ...props }) => {
 	const isMobile = useIsMobile();
-	if (isMobile) {
+	const layout = useResolvedModalLayout();
+
+	if (layout === 'drawer') {
 		return (
-			<DrawerFooter
-				_light={{ bg: 'background.light' }}
-				gap={2}>
+			<Drawer.Footer
+				{...footerCss}
+				// Clear of the home indicator on phones without a button.
+				{...(isMobile ? { pt: 3, pb: 'max(16px, env(safe-area-inset-bottom))' } : {})}
+				{...props}>
 				{children}
-			</DrawerFooter>
+			</Drawer.Footer>
 		);
 	}
 
 	return (
-		<ModalFooter
-			w='full'
-			gap={2}
-			py={2}
-			_light={{ bg: 'background.light' }}
-			justifyContent='flex-end'
-			alignItems='center'>
+		<Dialog.Footer
+			{...footerCss}
+			{...props}>
 			{children}
-		</ModalFooter>
+		</Dialog.Footer>
 	);
 };
 

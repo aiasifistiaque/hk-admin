@@ -46,6 +46,13 @@ const FormContent: FC<FormPageType> = ({
 		return sections;
 	}, [data]);
 
+	// useCustomToast({
+	// 	successText: type == 'update' ? 'Information Updated Successfully' : 'Item added successfully',
+	// 	isSuccess,
+	// 	isError,
+	// 	isLoading: isLoading,
+	// 	error: error,
+	// });
 
 	const handleChange = (e: any) => {
 		if (e.target.name.includes('.')) {
@@ -121,7 +128,7 @@ const FormContent: FC<FormPageType> = ({
 			borderWidth={0}
 			p={0}
 			bg='transparent'
-			_dark={{ bg: 'trasnparent' }}>
+			_dark={{ bg: 'transparent' }}>
 			{section?.map((item: any, i: number) => (
 				<FormItem
 					item={item}

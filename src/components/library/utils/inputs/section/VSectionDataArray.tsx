@@ -1,9 +1,11 @@
-import { FC, useState } from 'react';
+import { FC } from 'react';
 
-import { FormControl, Image, Stack, Flex, Text, Heading } from '@chakra-ui/react';
-import { HelperText, Label, ImageContainer, Column, SpaceBetween } from '../../..';
+import { Image, Stack, Flex, Text } from '@chakra-ui/react';
+import { HelperText, Column, SpaceBetween } from '../../..';
 import DeleteSection from './DeleteSection';
 import AddSectionDataModal from './AddSectionDataModal';
+import { SectionRows } from '../../../components/view/utils/render-view-item/SectionValues';
+import RowTable from '../../../accounting/RowTable';
 
 type FormDataType = {
 	value: any;
@@ -14,7 +16,6 @@ type FormDataType = {
 	isDisabled?: boolean;
 	name: any;
 	hasImage?: boolean;
-	isLucideIcon?: boolean;
 	limit?: number;
 	section?: any;
 };
@@ -25,33 +26,93 @@ const VSectionDataArray: FC<FormDataType> = ({
 	isRequired = false,
 	label,
 	helper,
-	isLucideIcon,
 	isDisabled = false,
 	name,
 	limit = 999,
 	section,
 	...props
 }) => {
-	const imageComponent = (
-		<ImageContainer>
-			<Image
-				h='100%'
-				w='100%'
-				objectFit='contain'
-				src={value}
-			/>
-		</ImageContainer>
-	);
-
-	if (isDisabled) return imageComponent;
+	// A new record has no rows yet, and a form may hand an empty string for them.
+	const rows: any[] = Array.isArray(value) ? value : [];
+	// An accounting form's line items: typed in place, as DiziCashier lays them out (accounting/rowTables.ts).
+	if (section?.rowTable)
+		return (
+			<Stack gap={2}>
+				{label && (
+					<Text
+						fontSize='sm'
+						fontWeight='600'>
+						{label}
+					</Text>
+				)}
+				<RowTable
+					name={name}
+					value={value}
+					onChange={onChange}
+					dataModel={section?.dataModel || []}
+					spec={section.rowTable}
+					addLabel={section?.addBtnText}
+					isDisabled={isDisabled}
+				/>
+				{helper && <HelperText>{helper}</HelperText>}
+			</Stack>
+		);
 	return (
-		<FormControl isRequired={isRequired}>
-			<Stack w='full'>
-				<Label fontSize='22px'>{label}</Label>
+		<Stack>
+			<Stack
+				w='full'
+				gap={2}>
+				{label && (
+					<Text
+						fontSize='sm'
+						fontWeight='600'>
+						{label}
+						{isRequired && (
+							<Text
+								as='span'
+								color='red.500'>
+								{' '}
+								*
+							</Text>
+						)}
+					</Text>
+				)}
+				{/* A model builder list: its rows as a table, number columns added up. */}
+				{section?.table && Array.isArray(value) && value.length > 0 && (
+					<SectionRows
+						rows={value}
+						dataModel={section?.dataModel || []}
+						actions={
+							isDisabled
+								? undefined
+								: i => (
+										<Flex gap={1}>
+											<AddSectionDataModal
+												value={value}
+												type='edit'
+												handleDataChange={onChange}
+												name={name}
+												index={i}
+												prevVal={value[i]}
+												section={section}
+												dataModel={section?.dataModel}
+											/>
+											<DeleteSection
+												idx={i}
+												handleDataChange={onChange}
+												name={name}
+												value={value}
+											/>
+										</Flex>
+								  )
+						}
+					/>
+				)}
 				<Column
 					gap={4}
-					my={4}>
-					{value?.map((item: any, i: number) => (
+					my={section?.table ? 0 : 4}
+					display={section?.table ? 'none' : undefined}>
+					{rows.map((item: any, i: number) => (
 						<Flex
 							key={i}
 							w='full'
@@ -69,21 +130,14 @@ const VSectionDataArray: FC<FormDataType> = ({
 								gap={4}
 								w='full'>
 								<SpaceBetween>
-									<Heading size='md'>{item?.[section?.display?.title]}</Heading>
-									{section?.dataModel && (
-										<Column gap={2}>
-											{section?.dataModel?.map((field: any, idx: number) => (
-												<Text
-													key={idx}
-													fontSize='14px'
-													color='text.500'
-													_dark={{ color: 'gray.400' }}>
-													<strong>{field?.label}:</strong> {item?.[field?.name]}
-												</Text>
-											))}
-										</Column>
-									)}
-									<Flex gap={1}>
+									<Text
+										fontSize='sm'
+										fontWeight='600'>
+										{item?.[section?.display?.title]}
+									</Text>
+									<Flex
+										gap={1}
+										display={isDisabled ? 'none' : undefined}>
 										<AddSectionDataModal
 											value={value}
 											type='edit'
@@ -103,12 +157,12 @@ const VSectionDataArray: FC<FormDataType> = ({
 									</Flex>
 								</SpaceBetween>
 
-								<Text noOfLines={6}>{item?.[section?.display?.description]}</Text>
+								<Text lineClamp={6}>{item?.[section?.display?.description]}</Text>
 							</Column>
 						</Flex>
 					))}
 				</Column>
-				{value && value?.length >= limit ? null : (
+				{isDisabled || (value && value?.length >= limit) ? null : (
 					<Flex>
 						<AddSectionDataModal
 							value={value}
@@ -123,7 +177,7 @@ const VSectionDataArray: FC<FormDataType> = ({
 				)}
 				{helper && <HelperText>{helper}</HelperText>}
 			</Stack>
-		</FormControl>
+		</Stack>
 	);
 };
 

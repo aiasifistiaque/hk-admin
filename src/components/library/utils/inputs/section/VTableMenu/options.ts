@@ -79,8 +79,4 @@ export const options = [
 		label: 'Custom Modal',
 		value: 'custom-modal',
 	},
-	{
-		label: 'Customer Refund',
-		value: 'customer-refund',
-	},
 ];

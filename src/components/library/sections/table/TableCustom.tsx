@@ -3,7 +3,7 @@
 import { FC, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { JsonView, useGetSelfQuery } from '../../';
+import { useGetSelfQuery } from '../../';
 
 import {
 	TableObjectProps,
@@ -22,11 +22,10 @@ type TableProps = {
 	table: TableObjectProps;
 	isModal?: boolean;
 	inputFields?: any;
-	debug?: boolean;
 };
 
 // Define the PageTable component
-const TableCustom: FC<TableProps> = ({ table, inputFields, debug }) => {
+const TableCustom: FC<TableProps> = ({ table, inputFields }) => {
 	const { page, limit, search, sort, filters, fields, preferences, selectedItems }: any =
 		useAppSelector((state: any) => state.table);
 	const dispatch = useAppDispatch();
@@ -94,7 +93,6 @@ const TableCustom: FC<TableProps> = ({ table, inputFields, debug }) => {
 
 	return (
 		<>
-			{debug && <JsonView data={data} />}
 			<CustomTable
 				schema={table?.data}
 				search={table?.search}

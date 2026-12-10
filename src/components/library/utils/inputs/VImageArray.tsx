@@ -2,18 +2,17 @@ import { FC, useState, useRef } from 'react';
 
 import {
 	Center,
-	FormControl,
 	Image,
 	Stack,
 	InputProps,
 	GridProps,
 	FlexProps,
 	ImageProps,
-	Wrap,
+	Grid,
 	Box,
 } from '@chakra-ui/react';
 
-import { UploadModal, HelperText, Label, ImageContainer } from '../..';
+import { UploadModal, HelperText, Label, ImageContainer, FormControl } from '../..';
 
 type FormDataType = InputProps &
 	GridProps & {
@@ -25,7 +24,6 @@ type FormDataType = InputProps &
 		isDisabled?: boolean;
 		limit?: number;
 		folder?: string;
-		tileSize?: string;
 	};
 
 const VImageArray: FC<FormDataType> = ({
@@ -37,7 +35,6 @@ const VImageArray: FC<FormDataType> = ({
 	isDisabled = false,
 	folder,
 	limit = 999,
-	tileSize = '200px',
 }) => {
 	const type = value ? 'edit' : 'add';
 	const length = value?.length || 0;
@@ -104,7 +101,9 @@ const VImageArray: FC<FormDataType> = ({
 		<FormControl isRequired={isRequired}>
 			<Stack w='full'>
 				<Label>{label}</Label>
-				<Wrap gap={2}>
+				<Grid
+					gap={2}
+					templateColumns={{ base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(auto-fill, 200px)' }}>
 					{value?.map((image: string, i: number) => (
 						<Box
 							key={i}
@@ -123,19 +122,18 @@ const VImageArray: FC<FormDataType> = ({
 							outlineColor='blue.400'
 							outlineOffset='2px'>
 							<Center
-								{...getContainerCSS(tileSize)}
+								{...containerCSS}
 								bg={dragOverIndex === i && draggedIndex !== i ? 'blue.50' : 'transparent'}
 								borderRadius='md'
 								position='relative'>
 								<UploadModal
 									folder={folder}
-									size={tileSize}
 									type='delete'
 									handleImage={onChange}
 									handleDelete={() => onChange(image, 'delete')}
 									multiple={true}
 								/>
-								<ImageContainer size={parseInt(tileSize, 10) || 200}>
+								<ImageContainer>
 									<Image
 										{...imageCss}
 										src={image}
@@ -149,12 +147,12 @@ const VImageArray: FC<FormDataType> = ({
 										position='absolute'
 										top='2'
 										left='2'
-										bg='white'
+										bg='bg.panel'
 										borderRadius='md'
 										p='1'
 										boxShadow='sm'
 										fontSize='xs'
-										color='gray.600'
+										color='fg.muted'
 										opacity='0.8'
 										pointerEvents='none'>
 										⋮⋮
@@ -164,17 +162,19 @@ const VImageArray: FC<FormDataType> = ({
 						</Box>
 					))}
 					{value && value?.length >= limit ? null : (
-						<Center {...getContainerCSS(tileSize)}>
+						<Center {...containerCSS}>
 							<UploadModal
 								type='add'
-								size={tileSize}
-								folder={folder}
 								handleImage={onChange}
 								multiple={true}
+								// Adding new images is the one place a picker makes
+								// sense to multi-select from — per-image tiles above
+								// only ever browse to replace/delete that one image.
+								multiSelect={true}
 							/>
 						</Center>
 					)}
-				</Wrap>
+				</Grid>
 
 				{helper && <HelperText>{helper}</HelperText>}
 			</Stack>
@@ -182,14 +182,14 @@ const VImageArray: FC<FormDataType> = ({
 	);
 };
 
-const getContainerCSS = (tileSize: string): FlexProps => ({
-	h: tileSize,
-	w: tileSize,
+const containerCSS: any = {
+	// Phones: two square tiles a row; larger screens: fixed 200px tiles.
+	h: { base: 'auto', md: '200px' },
+	w: { base: 'full', md: '200px' },
+	aspectRatio: { base: '1 / 1', md: 'auto' },
 	bg: 'transparent',
 	position: 'relative',
-	overflow: 'hidden',
-	flexShrink: 0,
-});
+};
 
 const imageCss: ImageProps = {
 	h: '100%',

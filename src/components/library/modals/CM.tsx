@@ -45,7 +45,7 @@ const CreateModal = (props: CreateModalProps) => {
 	const { data, trigger, path, title, type, id, invalidate, children, doc, prompt, populate } =
 		props;
 
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 
 	const [fetch, { data: prevData, isFetching, isUninitialized }] = useLazyGetByIdToEditQuery();
 	const [formData, setFormData] = useFormData<any>(data, populate || prevData);
@@ -81,7 +81,7 @@ const CreateModal = (props: CreateModalProps) => {
 		? prompt?.successMsg
 		: type == 'update'
 		? 'Information Updated Successfully'
-		: 'Item Added Successfully';
+		: 'Item added successfully';
 
 	useCustomToast({
 		successText,
@@ -91,9 +91,6 @@ const CreateModal = (props: CreateModalProps) => {
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		e.stopPropagation();
-
-		if (isLoading) return;
-
 
 		const findExcludedFields = data.filter((field: any) => field?.isExcluded);
 		const toPostData = { ...formData };

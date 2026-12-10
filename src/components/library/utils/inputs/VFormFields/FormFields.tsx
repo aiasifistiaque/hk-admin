@@ -1,6 +1,6 @@
 import React from 'react';
 import { FC, useState, useEffect, useCallback } from 'react';
-import { Stack, Grid, Tag, TagLabel, Box, Flex, Text, GridItem, TagProps } from '@chakra-ui/react';
+import { Stack, Grid, Tag, TagLabel, Box, Flex, Text, GridItem } from '@chakra-ui/react';
 
 import { VInput, VSelect, VTextarea } from '..';
 import { Align, Column, JsonView, SpaceBetween } from '../../../containers';
@@ -163,7 +163,7 @@ const FormFields: FC<FormFieldsProps> = ({
 				</SpaceBetween>
 
 				{/* Render Fields */}
-				<Stack spacing={3}>
+				<Stack gap={3}>
 					{fields?.map((field: any, i: number) => (
 						<Box
 							key={i}
@@ -174,7 +174,7 @@ const FormFields: FC<FormFieldsProps> = ({
 									<SpaceBetween mb={2}>
 										<Text
 											fontSize='sm'
-											color='gray.600'>
+											color='fg.muted'>
 											Row {i + 1}
 										</Text>
 										<Flex gap={1}>
@@ -254,7 +254,7 @@ const FormFields: FC<FormFieldsProps> = ({
 									<SpaceBetween mb={2}>
 										<Text
 											fontSize='sm'
-											color='gray.600'>
+											color='fg.muted'>
 											Field {i + 1}
 										</Text>
 										<Flex gap={1}>
@@ -269,7 +269,7 @@ const FormFields: FC<FormFieldsProps> = ({
 												↓
 											</TagButton>
 											<TagButton
-												colorScheme='red'
+												colorPalette='red'
 												onClick={() => removeField(i)}
 												_hover={{ bg: 'red.500' }}>
 												×
@@ -323,7 +323,7 @@ const FormFields: FC<FormFieldsProps> = ({
 					<Box
 						textAlign='center'
 						py={8}
-						color='gray.500'>
+						color='fg.muted'>
 						<Text>No fields added yet</Text>
 						<Text fontSize='sm'>{`Click "Add Field" or "Add Row" to get started`}</Text>
 					</Box>
@@ -339,29 +339,29 @@ const FormFields: FC<FormFieldsProps> = ({
 	);
 };
 
-const TagButton = ({ children, ...props }: TagProps & { children: React.ReactNode }) => {
+const TagButton = ({ children, ...props }: any & { children: React.ReactNode }) => {
 	return (
-		<Tag
+		<Tag.Root
 			size='md'
 			bg='transparent'
 			borderWidth={1}
 			cursor='pointer'
 			{...props}>
-			<TagLabel>{children}</TagLabel>
-		</Tag>
+			<Tag.Label>{children}</Tag.Label>
+		</Tag.Root>
 	);
 };
 
 const cardContainerCss = {
 	p: 4,
 	border: '1px solid',
-	borderColor: 'gray.200',
+	borderColor: 'border',
 	borderRadius: 'md',
 };
 
 const previewBoxCss = {
 	p: 4,
-	bg: 'gray.50',
+	bg: 'bg.subtle',
 	borderRadius: 'md',
 	mt: 6,
 };

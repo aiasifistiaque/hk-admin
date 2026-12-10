@@ -1,10 +1,27 @@
 import type { Metadata } from 'next';
+import { APP_NAME } from '@/components/library/config/lib/constants/panel';
+import './globals.css';
 import { Providers } from '@/components/provider/AppProvider';
-import { GeistSans } from 'geist/font/sans';
+
+import 'swiper/css';
+// The marketing website's type (mint-webpage): Outfit for everything, light
+// weights; JetBrains Mono for labels. theme/index.ts reads the variables.
+import { mono, outfit } from '@/fonts';
+import Script from 'next/script';
+import PullToRefresh from '@/components/library/tenant/PullToRefresh';
+import { THEME_BOOT_SCRIPT } from '@/theme/themeBoot';
+import { pwaBootScript } from '@/components/library/tenant/pwaBoot';
 
 export const metadata: Metadata = {
-	title: 'ADMIN | HK Lifestyle',
-	description: 'ADMIN | HK Lifestyle',
+	// Pages set their own part ('Sign in' → 'Sign in · MINT'); panel pages set the
+	// tab's title from Layout, with the project's name (panel.ts tabTitle).
+	title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+	description: 'Your store — orders, products, POS, couriers and email.',
+	// Installable as an app (manifest.ts links itself): the home-screen name and
+	// look on iPhone, which reads these rather than the manifest.
+	applicationName: APP_NAME,
+	appleWebApp: { capable: true, title: 'Accounting', statusBarStyle: 'default' },
+	formatDetection: { telephone: false },
 };
 
 export const viewport = {
@@ -12,20 +29,51 @@ export const viewport = {
 	initialScale: 1,
 	maximumScale: 1,
 	userScalable: false,
+	// The browser's own chrome (phones' address bar) in the page's colour, as on the website.
+	themeColor: [
+		{ media: '(prefers-color-scheme: light)', color: '#fbfbfd' },
+		{ media: '(prefers-color-scheme: dark)', color: '#0d0d0d' },
+	],
 };
 
-export default function RootLayout({
-	children,
-}: {
-	children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+	// next-themes sets `className`/`style` on this tag after mount to match the
+	// resolved color mode, which will never match the plain server markup —
+	// that's expected, not a bug, so hydration warnings for this one element
+	// are suppressed rather than "fixed" by faking SSR theme detection.
+	// See https://github.com/pacocoursey/next-themes#with-app
 	return (
-		<html lang='en' data-theme='light' suppressHydrationWarning>
-			<head></head>
-			<body className={GeistSans.className} chakra-ui-light='true'>
-				<Providers>{children}</Providers>
+		<html
+			lang='en'
+			className={`${outfit.variable} ${mono.variable}`}
+			suppressHydrationWarning>
+			{/* React Scan */}
+			<head>
+				{/* <script src='https://unpkg.com/react-scan/dist/auto.global.js' /> */}
+				{/* rest of your scripts go under */}
+				{/* The admin's colour theme, replayed from the last visit before
+				    first paint (see theme/applyTheme.ts). next/script rather than a
+				    bare <script>: React treats a plain one here as a hydration
+				    mismatch. */}
+				<Script
+					id='admin-theme-boot'
+					strategy='beforeInteractive'>
+					{THEME_BOOT_SCRIPT}
+				</Script>
+				{/* Install as an app: keeps the browser's install prompt for the
+				    account menu, and registers the service worker (production). */}
+				<Script
+					id='pwa-boot'
+					strategy='beforeInteractive'>
+					{pwaBootScript(process.env.NODE_ENV === 'production')}
+				</Script>
+			</head>
+			<body>
+				<Providers>
+					{children}
+					<PullToRefresh />
+				</Providers>
 			</body>
 		</html>
 	);
 }
-

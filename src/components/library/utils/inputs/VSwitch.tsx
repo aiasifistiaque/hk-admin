@@ -1,15 +1,17 @@
 'use client';
 import { FC } from 'react';
-import { FormControl, Switch, SwitchProps, Stack } from '@chakra-ui/react';
+import { Switch } from '@chakra-ui/react';
 
-import { Label, HelperText } from '../..';
+import { Label, FormControl } from '../..';
 
-type InputContainerProps = SwitchProps & {
+type InputContainerProps = {
 	label: string;
 	isRequired?: boolean;
 	helper?: string;
 	value?: boolean | undefined;
-	placeholder?: string;
+	placeholder?: any;
+	onChange?: any;
+	name?: string;
 };
 
 const VSwitch: FC<InputContainerProps> = ({
@@ -22,33 +24,30 @@ const VSwitch: FC<InputContainerProps> = ({
 }) => {
 	return (
 		<FormControl
-			isRequired={isRequired}
-			gap={4}>
-			<Stack
-				spacing={2}
-				w='full'>
-				<Label>{label}</Label>
-				<Stack
-					direction='row'
-					alignItems='center'
-					spacing={3}>
-					<Switch
-						isChecked={value}
-						id={`switch-${props.name}`}
-						colorScheme='brand'
-						{...props}
-					/>
-					<Label
-						htmlFor={`switch-${props.name}`}
-						mb={0}
-						fontSize='md'
-						fontWeight='600'
-						textTransform='capitalize'>
-						{placeholder || label}
-					</Label>
-				</Stack>
-				{helper && <HelperText>{helper}</HelperText>}
-			</Stack>
+			display='flex'
+			gap={4}
+			alignItems='center'
+			isRequired={isRequired}>
+			<Label>{label}</Label>
+			<Switch.Root
+				checked={value}
+				colorPalette='brand'
+				onCheckedChange={details => {
+					if (props.onChange) {
+						const event = {
+							target: {
+								name: props.name,
+								checked: details.checked,
+							},
+						} as any;
+						props.onChange(event);
+					}
+				}}>
+				<Switch.HiddenInput id='email-alerts' />
+				<Switch.Control>
+					<Switch.Thumb />
+				</Switch.Control>
+			</Switch.Root>
 		</FormControl>
 	);
 };

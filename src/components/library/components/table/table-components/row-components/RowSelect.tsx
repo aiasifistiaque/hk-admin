@@ -1,35 +1,22 @@
 'use client';
 import { FC, ReactNode } from 'react';
-import { Select, SelectProps } from '@chakra-ui/react';
-import { Icon } from '../../../..';
-import { useColorModeValue } from '@chakra-ui/react';
+import Dropdown from '../../../../cl/Dropdown';
 
-type InputContainerProps = SelectProps & {
+type InputContainerProps = any & {
 	children: ReactNode;
 };
 
-const RowSelect: FC<InputContainerProps> = ({ children, ...props }) => {
-	const borderColor = useColorModeValue('brand.500', 'brand.200');
-
-	return (
-		<Select
-			icon={<Icon name='select' />}
-			borderRadius='lg'
-			focusBorderColor={borderColor}
-			color='text.500'
-			borderColor='selectBorder.light'
-			_dark={{
-				color: 'gray.300',
-				borderColor: 'selectBorder.dark',
-			}}
-			boxShadow='md'
-			size={{ base: 'md', md: 'sm' }}
-			minW='100px'
-			_placeholder={{ fontSize: 14, fontWeight: '500' }}
-			{...props}>
-			{children}
-		</Select>
-	);
-};
+/** Called with `{ target: { name, value } }`, as a native select's change event was. */
+const RowSelect: FC<InputContainerProps> = ({ children, name, value, onChange, ...props }) => (
+	<Dropdown
+		size={{ base: 'md', md: 'sm' }}
+		minW='100px'
+		name={name}
+		value={value}
+		onChange={v => onChange?.({ target: { name, value: v } })}
+		{...props}>
+		{children}
+	</Dropdown>
+);
 
 export default RowSelect;

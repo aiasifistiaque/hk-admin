@@ -1,14 +1,21 @@
 import { FC } from 'react';
-import { MenuButton, Button, MenuButtonProps, ButtonProps } from '@chakra-ui/react';
-import { sizes, shadow, Icon } from '../../..';
+import { Menu, Button } from '@chakra-ui/react';
+import { radius, Icon } from '../../..';
 
-type DataMenuButtonProps = MenuButtonProps & {
+type DataMenuButtonProps = {
 	value: string;
-	isActive: boolean;
+	isActive?: boolean;
 	children: any;
 	isFont?: boolean;
+	[key: string]: any;
 };
 
+/**
+ * The trigger for a data-menu field. It is a button, but it stands in for a
+ * select inside a form — so it takes the field surface, not the button one:
+ * same 36px height, same 8px corner, same 13px text and the same border as the
+ * input above it.
+ */
 const DataMenuButton: FC<DataMenuButtonProps> = ({
 	children,
 	value,
@@ -17,43 +24,36 @@ const DataMenuButton: FC<DataMenuButtonProps> = ({
 	...props
 }) => {
 	return (
-		<MenuButton
-			isActive={isActive}
-			as={Button}
-			{...btnStyle}
-			color={value ? 'text.500' : 'gray.300'}
-			{...(!isFont && { fontWeight: value ? '400' : '500' })}
-			rightIcon={
+		<Menu.Trigger asChild>
+			<Button
+				variant='outline'
+				colorPalette='gray'
+				boxShadow='none'
+				borderRadius={radius.INPUT}
+				cursor='default'
+				textAlign='left'
+				size='sm'
+				fontSize='13px'
+				pl={3}
+				pr={2}
+				bg='field.bg'
+				borderColor='field.border'
+				_hover={{ borderColor: 'field.borderHover', bg: 'field.bg' }}
+				// An empty field reads as a placeholder, not as a value. The old
+				// `gray.300` came from the collapsed gray scale and rendered
+				// near-black on black in dark mode; `field.placeholder` is the same
+				// colour every real input uses for its own placeholder.
+				color={value ? 'fg' : 'field.placeholder'}
+				{...(!isFont && { fontWeight: value ? '400' : '500' })}
+				{...props}>
+				{children}
 				<Icon
 					name='select'
-					size={20}
+					size={16}
 				/>
-			}
-			{...props}>
-			{children}
-		</MenuButton>
+			</Button>
+		</Menu.Trigger>
 	);
-};
-
-const btnStyle: ButtonProps = {
-	variant: 'outline',
-	colorScheme: 'gray',
-	boxShadow: 'none',
-	borderRadius: sizes.RADIUS_MENU,
-	cursor: 'default',
-	_active: {},
-	_hover: {},
-	h: '32px',
-	textAlign: 'left',
-	size: 'sm',
-	fontSize: '.9rem',
-	pl: 3,
-	pr: 2,
-	borderColor: 'selectBorder.light',
-	_dark: {
-		color: 'gray.300',
-		borderColor: 'selectBorder.dark',
-	},
 };
 
 export default DataMenuButton;

@@ -1,31 +1,48 @@
-import { FormControlProps, Stack, StackProps, FormControl } from '@chakra-ui/react';
+import { Field, Stack, StackProps } from '@chakra-ui/react';
 import { ReactNode, FC } from 'react';
-import { Label, HelperText } from '../../..';
 
-type FormStackProps = StackProps &
-	FormControlProps & {
-		children: ReactNode;
-		label: string;
-		helper?: string;
-	};
+type FormStackProps = StackProps & {
+	children: ReactNode;
+	label?: string;
+	helper?: string;
+	isRequired?: boolean;
+};
 
-const FormStack: FC<FormStackProps> = ({ children, label, helper, ...props }) => {
+const FormStack: FC<FormStackProps> = ({ children, label, isRequired, helper, ...props }) => {
 	return (
-		<FormControl
+		<Stack
 			gap={4}
 			{...props}>
-			<Stack
-				spacing={2}
-				w='full'>
-				<Label>{label}</Label>
-				<Stack
-					spacing={0}
-					w='full'>
-					{children}
-					{helper && <HelperText>{helper}</HelperText>}
-				</Stack>
-			</Stack>
-		</FormControl>
+			<Field.Root
+				gap={1.5}
+				w='full'
+				required={isRequired}>
+				{label && (
+					<Field.Label
+						color='text.formLabel.light'
+						_dark={{ color: 'text.formLabel.dark' }}
+						userSelect='none'
+						m={0}
+						fontSize='13px'
+						lineHeight='1.3'
+						letterSpacing='-0.005em'
+						fontWeight='600'>
+						{label}
+						{isRequired && <Field.RequiredIndicator color='red.500' />}
+					</Field.Label>
+				)}
+				{children}
+				{helper && (
+					<Field.HelperText
+						color='fg.muted'
+						m={0}
+						fontSize='12px'
+						lineHeight='1.45'>
+						{helper}
+					</Field.HelperText>
+				)}
+			</Field.Root>
+		</Stack>
 	);
 };
 

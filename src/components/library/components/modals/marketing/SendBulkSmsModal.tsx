@@ -17,7 +17,7 @@ import {
 } from '../../..';
 
 const SendBulkSmsModal = ({ path, ids }: { path: string; ids: string[] }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 
 	const [text, setText] = useState<string>('');
 	const [trigger, result] = usePostMutation();
@@ -35,7 +35,7 @@ const SendBulkSmsModal = ({ path, ids }: { path: string; ids: string[] }) => {
 
 	useCustomToast({
 		...result,
-		successText: 'SMS Sent Successfully',
+		successText: 'SMS sent successfully',
 	});
 
 	const closeModal = () => {
@@ -52,6 +52,7 @@ const SendBulkSmsModal = ({ path, ids }: { path: string; ids: string[] }) => {
 			<MenuItem onClick={onOpen}>Send Marketing SMS</MenuItem>
 
 			<MenuModal
+				forceModal
 				isOpen={isOpen}
 				onClose={closeModal}>
 				<MenuModalHeader>Write your custom Message</MenuModalHeader>
@@ -75,7 +76,7 @@ const SendBulkSmsModal = ({ path, ids }: { path: string; ids: string[] }) => {
 						<Button
 							size='sm'
 							onClick={handleSubmit}
-							isLoading={result?.isLoading}>
+							loading={result?.isLoading}>
 							Send
 						</Button>
 					</>

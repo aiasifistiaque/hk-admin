@@ -1,33 +1,9 @@
 'use client';
 
-import { FC, useEffect, useState } from 'react';
-import {
-	useDisclosure,
-	Modal,
-	ModalBody,
-	ModalOverlay,
-	ModalCloseButton,
-	Drawer,
-	DrawerOverlay,
-	DrawerCloseButton,
-	DrawerBody,
-	Flex,
-} from '@chakra-ui/react';
-import {
-	ViewModalDataModelProps,
-	Column,
-	ModalContent,
-	ModalHeader,
-	useIsMobile,
-	DrawerHeader,
-	useGetByIdQuery,
-	MenuItem,
-	getValue,
-	DrawerContentContainer,
-	useGetSchemaQuery,
-	convertToViewFields,
-	ViewItem,
-} from '../../../..';
+import { FC } from 'react';
+import { useDisclosure, Flex } from '@chakra-ui/react';
+import { ViewModalDataModelProps, MenuItem, useGetSchemaQuery, convertToViewFields } from '../../../..';
+import RecordDrawer from '../../../view/record/RecordDrawer';
 
 type Props = {
 	title?: string;
@@ -36,54 +12,46 @@ type Props = {
 	dataModel?: ViewModalDataModelProps[];
 	trigger?: any;
 	item?: any;
+	// Controlled mode: when `open` is passed, the dialog's open state is driven
+	// by the caller instead of an internal useDisclosure, and no trigger is
+	// rendered — used by TableMenu so the dialog lives outside the dropdown
+	// menu's own mount lifecycle.
+	open?: boolean;
+	onClose?: () => void;
 };
 
-const ViewItemModal: FC<Props> = ({ title, path, dataModel, trigger, id, item }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+const ViewItemModal: FC<Props> = ({
+	title,
+	path,
+	dataModel,
+	trigger,
+	id,
+	item,
+	open: controlledOpen,
+	onClose: onControlledClose,
+}) => {
+	const isControlled = controlledOpen !== undefined;
+	const { open: internalOpen, onOpen, onClose: internalOnClose } = useDisclosure();
+	const isOpen = isControlled ? controlledOpen : internalOpen;
+	const closeItem = () => (isControlled ? onControlledClose?.() : internalOnClose());
 
-	const [schema, setSchema] = useState<any>([]);
-
-	const { data: schemaData, isFetching: schemaLoading } = useGetSchemaQuery(path, {
-		skip: !isOpen || !path,
-	});
-
-	useEffect(() => {
-		if (dataModel) {
-			setSchema(dataModel);
-		} else if (schemaData) {
-			if (item?.fields) {
-				const viewFields = convertToViewFields({ schema: schemaData, fields: item?.fields });
-				setSchema(viewFields);
-			} else {
-				const viewFields = convertToViewFields({ schema: schemaData });
-				setSchema(viewFields);
-			}
-		}
-	}, [schemaData, schemaLoading]);
-
-	const { data, isFetching, isError } = useGetByIdQuery(
-		{
-			path: path,
-			id: id,
-		},
-		{ skip: !id || !isOpen }
-	);
-
-	const isMobile = useIsMobile();
-
-	const Container = isMobile ? Drawer : Modal;
-	const Overlay = isMobile ? DrawerOverlay : ModalOverlay;
-	const Content = isMobile ? DrawerContentContainer : ModalContent;
-	const Header = isMobile ? DrawerHeader : ModalHeader;
-	const CloseButton = isMobile ? DrawerCloseButton : ModalCloseButton;
-	const Body = isMobile ? DrawerBody : ModalBody;
+	// A menu item may fix which fields show: its own `dataModel`, or `fields`
+	// picked from the schema. Otherwise the drawer shows the route's own layout.
+	const { data: schemaData } = useGetSchemaQuery(path, { skip: !isOpen || !path || !!dataModel || !item?.fields });
+	const fields = dataModel?.length
+		? dataModel
+		: item?.fields && schemaData
+			? convertToViewFields({ schema: schemaData, fields: item.fields })
+			: undefined;
 
 	const renderTrigger = () => {
+		if (isControlled) return null;
 		if (trigger) {
 			return <Flex onClick={onOpen}>{trigger}</Flex>;
 		} else {
 			return (
 				<MenuItem
+					asChild
 					icon='view-outline'
 					onClick={onOpen}>
 					{title || 'Quick View'}
@@ -95,42 +63,14 @@ const ViewItemModal: FC<Props> = ({ title, path, dataModel, trigger, id, item })
 	return (
 		<>
 			{renderTrigger()}
-			<Container
-				isCentered
-				{...(isMobile && { placement: 'bottom' })}
-				{...(isMobile && { isFullHeight: false })}
-				isOpen={isOpen}
-				size='2xl'
-				onClose={onClose}>
-				<Overlay />
-				<Content>
-					<Header>{title || 'Item Details'}</Header>
-					<CloseButton />
-
-					<Body px={0}>
-						<Column
-							gap={4}
-							pt={2}>
-							{schema?.map((item: any, i: number) => {
-								const { title, dataKey, type, colorScheme, path, copy, model } = item;
-
-								return (
-									<ViewItem
-										copy={copy}
-										isLoading={isFetching}
-										title={title}
-										type={type}
-										colorScheme={colorScheme}
-										path={model || path}
-										key={i}>
-										{data && getValue({ dataKey, type, data })}
-									</ViewItem>
-								);
-							})}
-						</Column>
-					</Body>
-				</Content>
-			</Container>
+			<RecordDrawer
+				open={isOpen}
+				onClose={closeItem}
+				path={path}
+				id={id}
+				title={title}
+				fields={fields}
+			/>
 		</>
 	);
 };

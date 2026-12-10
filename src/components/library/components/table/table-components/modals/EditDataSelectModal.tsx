@@ -38,7 +38,7 @@ const EditManySelectModal: FC<EditManyModalType> = ({
 	dataModel,
 	keyType = 'string',
 }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 	const [value, setValue] = useState<any>();
 
 	const [trigger, result] = useUpdateManyMutation();
@@ -71,7 +71,7 @@ const EditManySelectModal: FC<EditManyModalType> = ({
 	}, [isLoading]);
 
 	useCustomToast({
-		successText: `Batch Item Updated Successfully`,
+		successText: `Batch item updated successfully`,
 		isSuccess,
 		isError,
 		isLoading,
@@ -83,6 +83,7 @@ const EditManySelectModal: FC<EditManyModalType> = ({
 			<MenuItem onClick={onOpen}>{title}</MenuItem>
 
 			<MenuModal
+				forceModal
 				isOpen={isOpen}
 				onClose={closeItem}>
 				<form onSubmit={handleSubmit}>
@@ -109,15 +110,15 @@ const EditManySelectModal: FC<EditManyModalType> = ({
 						{!isLoading && (
 							<Button
 								onClick={closeItem}
-								variant='white'>
+								colorPalette='white'>
 								Discard
 							</Button>
 						)}
 						<Button
 							type='submit'
-							isDisabled={!value}
-							isLoading={isLoading}
-							colorScheme='brand'
+							disabled={!value}
+							loading={isLoading}
+							colorPalette='brand'
 							size='sm'>
 							Update
 						</Button>

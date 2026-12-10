@@ -1,7 +1,16 @@
-type TableDataFieldConverter = {
+import assertSchema from './assertSchema';
+
+// WO-03 note: this should be `schema: SchemaType<T>`, but a second, incompatible
+// schema-prop vocabulary (`SchemaProps`/`SchemaField` in
+// `model/types/index.ts` — defect #15) is still passed in by ~20 call sites.
+// Unifying the two vocabularies is Phase 1 registry work, not a Phase 0
+// mechanical fix, so this stays loosely typed until then; assertSchema below
+// still validates the actual shape at runtime in dev.
+type TableDataFieldConverter<T = any> = {
 	schema: any;
 	menu?: boolean;
 	fields?: string[];
+	modelName?: string;
 };
 
 const createTableField = ({ key, field }: { key: string; field: any }): any => {
@@ -14,21 +23,49 @@ const createTableField = ({ key, field }: { key: string; field: any }): any => {
 			type: field?.tableType || field.type,
 		}),
 		...(field?.imageKey && { imageKey: field.imageKey }),
-		...(field?.colorScheme && { colorScheme: field.colorScheme }),
+		...(field?.colorPalette && { colorPalette: field.colorPalette }),
 		...(field?.helperText && { helperText: field.helperText }),
 		...(field?.editable && { editable: field.editable }),
 		...(field?.copy && { copy: field.copy }),
 		...(field?.tooltip && { tooltip: field.tooltip }),
 		...(field?.colorTheme && { colorTheme: field.colorTheme }),
-		...(field?.highlightWhenPositive && { highlightWhenPositive: field.highlightWhenPositive }),
+		// Renders the cell at 600 instead of the table's default 400.
+		//
+		// Defaults on for `name` so a row's identifying column is bold
+		// everywhere without every schema opting in. The backend's /get/schema
+		// sets the same default, but this converter is also fed hand-written
+		// schemas from src/models and src/app/*/page.tsx that never touch the
+		// server — without the fallback here those tables would stay flat.
+		//
+		// `??`, not `||`: an explicit `bold: false` has to survive, and that is
+		// the documented way for a model to opt its name column out.
+		...((field?.bold ?? key === 'name') && { bold: true }),
+		// Words around the value, and a second field in small type under it.
+		...(field?.affix && { affix: field.affix }),
+		...(field?.subtitle && { subtitle: field.subtitle }),
+		// Coloured tags (settings schema.colorTags): each option's colour, picked or default.
+		...(field?.colorTags && {
+			colorTags: true,
+			...(field?.options && { options: field.options }),
+			...(field?.optionColors && { optionColors: field.optionColors }),
+		}),
+		// A linked record as a chip with its card on hover and Quick view (settings schema.linkPreview).
+		...(field?.linkPreview && field?.model && { linkPreview: true, model: field.model }),
 	};
 };
 
-const convertToTableFields = ({ schema, menu = true, fields }: TableDataFieldConverter): any[] => {
+const convertToTableFields = <T = any,>({
+	schema,
+	menu = true,
+	fields,
+	modelName = 'unknown',
+}: TableDataFieldConverter<T>): any[] => {
+	assertSchema(schema as any, modelName);
+
 	const tableFields: any[] = [];
 
 	const processField = (key: string) => {
-		const field = schema[key];
+		const field = (schema as any)[key];
 
 		if (!field?.displayInTable) return;
 

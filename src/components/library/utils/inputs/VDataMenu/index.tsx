@@ -1,17 +1,29 @@
 'use client';
 
-import { FC, useRef, useState, useEffect } from 'react';
-import { Menu, Flex, Input, MenuDivider, MenuItem } from '@chakra-ui/react';
-import { DataMenuButton, FormControl, MenuContainer, useGetAllQuery } from '../../..';
-import { hiddenInputCss, WIDTH } from './styles';
-import MenuSearchInput from './MenuSearchInput';
-import MenuScrollList from './MenuScrollList';
-import MenuModalTriggers from './MenuModalTriggers';
+import { Menu, Flex, Input, useDisclosure, Button, Portal, CloseButton } from '@chakra-ui/react';
 
-const getNestedValue = (obj: any, path: string) =>
-	path.split('.').reduce((acc, part) => acc?.[part], obj);
+import { useState, FC, useRef, useEffect } from 'react';
 
-const VDataMenu: FC<any> = ({
+import {
+	DataMenuButton,
+	CreateModal,
+	MenuContainer,
+	MenuItem,
+	ItemOfDataMenu,
+	useGetAllQuery,
+	FormControl,
+	Scroll,
+	CreateServerModal,
+	sizes,
+	Icon,
+	radius,
+} from '../../..';
+
+import { VDataMenuProps } from './types';
+import { hiddenInputCss, searchInputCss, unselectTextCss, MAX_H, WIDTH } from './styles';
+import { TicketIcon } from 'lucide-react';
+
+const VDataMenu: FC<VDataMenuProps> = ({
 	label,
 	item,
 	isRequired,
@@ -20,151 +32,240 @@ const VDataMenu: FC<any> = ({
 	helper,
 	model,
 	dataModel,
-	form,
 	hideNew = false,
 	field,
 	type = 'value',
 	dataKey = '_id',
 	menuKey = 'name',
-	subMenuChildren,
-	subMenuKey,
 	menuAddOnKey,
 	unselect = true,
-	uniqueBy,
-	inStockOnly = false,
 	...props
 }) => {
-	const [title, setTitle] = useState<string>(placeholder || `Select ${label || model || 'option'}`);
+	const { onOpen, onClose, open: isOpen } = useDisclosure();
+
+	const closeMenu = () => {
+		setSearch('');
+		onClose();
+	};
+
+	const [title, setTitle] = useState<string>(`Select ${label}`);
 	const [search, setSearch] = useState<string>('');
-	const [autoSelectPending, setAutoSelectPending] = useState<boolean>(false);
-	const searchInputRef = useRef<any>(null);
-	const hiddenInputRef = useRef<any>(null);
+
+	const { data, isFetching, isError, error, isSuccess } = useGetAllQuery({
+		path: model,
+		limit: '999',
+		sort: 'name',
+		search,
+	});
+
+	const handleSearch = (e: any) => {
+		setSearch(e.target.value);
+	};
+
+	const handleChange = (e: any) => {
+		if (props.onChange) {
+			const event = {
+				target: {
+					name: props.name,
+					value: type == 'object' ? e : e?.[dataKey],
+				},
+			} as any;
+			props.onChange(event);
+		}
+		setTitle(e?.name);
+		onClose();
+	};
+
+	const renderMenuItems = data?.doc?.map((item: any, i: number) => (
+		<ItemOfDataMenu
+			cursor='pointer'
+			id={item?._id}
+			key={i}
+			gap={2}
+			fontWeight={value == item?._id ? '700' : '400'}
+			justify='space-between'
+			onClick={() => handleChange(item)}>
+			{item?.[menuKey]} {menuAddOnKey && `(${item?.[menuAddOnKey]})`}{' '}
+			{value == item?._id && (
+				<Icon
+					name='check'
+					size={16}
+				/>
+			)}
+		</ItemOfDataMenu>
+	));
+
+	const getNameById = (id: string | undefined) => {
+		const item = data?.doc?.find((item: any) => item._id === id);
+		return item?.name || id;
+	};
+
+	const inputRef = useRef<any>(null);
 	const btnRef = useRef<any>(null);
 	const addItemRef = useRef<any>(null);
 
-	const { data, isFetching } = useGetAllQuery(
-		{
-			path: model || '',
-			limit: '999',
-			sort: item?.sorting || 'variantName',
-			search,
-			...(item?.filter && {
-				filters: { [item?.filter?.key]: form[item?.filter?.value] },
-			}),
-		},
-		{ skip: item?.filter && !form[item?.filter?.value] }
-	);
-
-	const isFilteringInStock = inStockOnly || model?.includes('inStock=true');
-	const rawItems: any[] = data?.doc || [];
-	const filteredRawItems = isFilteringInStock
-		? rawItems.filter((it: any) => (it?.quantity ?? 0) > 0)
-		: rawItems;
-	const items = uniqueBy
-		? filteredRawItems.filter((it: any, idx: number, self: any[]) => {
-				const val = getNestedValue(it, uniqueBy);
-				if (!val) return true;
-				return idx === self.findIndex((t: any) => getNestedValue(t, uniqueBy) === val);
-		  })
-		: filteredRawItems;
-
-	const handleChange = (selectedItem: any) => {
-		if (props.onChange) {
-			props.onChange({
-				target: {
-					name: props.name,
-					value: type === 'object' ? selectedItem : selectedItem?.[dataKey],
-				},
-			} as any);
-		}
-		setTitle(selectedItem?.name);
-		setSearch('');
-		setAutoSelectPending(false);
-	};
-
-	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === 'Enter') {
-			e.preventDefault();
-			e.stopPropagation();
-			if (items?.length > 0) {
-				const chosen = items.find((it: any) => (it.quantity ?? 1) > 0) || items[0];
-				handleChange(chosen);
-			} else if (isFetching) {
-				setAutoSelectPending(true);
-			}
-		}
-	};
-
 	useEffect(() => {
-		if (autoSelectPending && !isFetching) {
-			setAutoSelectPending(false);
-			if (items?.length > 0) {
-				const chosen = items.find((it: any) => (it.quantity ?? 1) > 0) || items[0];
-				handleChange(chosen);
-			}
+		if (isOpen) {
+			if (inputRef.current) inputRef.current.focus();
 		}
-	}, [autoSelectPending, isFetching, items]);
+	}, [isOpen, onOpen, onClose]);
 
-	const getNameById = (id: string | undefined, key = 'name') =>
-		data?.doc?.find((it: any) => it._id === id)?.[key] || id;
+	const menuBody = (
+		<>
+			<Flex
+				p={1}
+				justify='space-between'
+				py={0.5}>
+				<Input
+					{...searchInputCss}
+					css={{
+						'--focus-color': 'transparent',
+					}}
+					value={search}
+					onChange={handleSearch}
+				/>
 
-	const canAddItem = item?.addItem || item?.schema?.addItem;
-	const targetModel = model || item?.model || item?.schema?.model;
+				<CloseButton
+					size='xs'
+					onClick={() => setSearch('')}
+				/>
+			</Flex>
+			<Menu.Separator
+				mb={1}
+				_dark={{ borderColor: 'border.dark' }}
+			/>
+			{dataModel && (
+				<>
+					<MenuItem onClick={() => btnRef.current.click()}>Add new {model}</MenuItem>
+					<Menu.Separator
+						mt={1}
+						mb={0}
+						_dark={{ borderColor: 'border.dark' }}
+					/>
+				</>
+			)}
+			{item?.addItem && (
+				<>
+					<MenuItem
+						fontWeight='700'
+						onClick={() => addItemRef.current.click()}>
+						(+) Add New Item
+					</MenuItem>
+					<Menu.Separator
+						mt={1}
+						mb={0}
+						_dark={{ borderColor: 'red' }}
+					/>
+				</>
+			)}
+
+			<Scroll maxH={MAX_H}>
+				{unselect && (
+					<MenuItem
+						{...unselectTextCss}
+						onClick={() => handleChange({ name: ``, _id: undefined })}>
+						<i>Unselect</i>
+					</MenuItem>
+				)}
+				{renderMenuItems}
+			</Scroll>
+		</>
+	);
 
 	return (
 		<Flex w='full'>
-			<MenuModalTriggers
-				dataModel={dataModel}
-				model={model}
-				item={item}
-				btnRef={btnRef}
-				addItemRef={addItemRef}
-				onItemAdd={handleChange}
-			/>
-			<Menu initialFocusRef={searchInputRef} onClose={() => setSearch('')}>
-				{({ isOpen }) => (
-					<>
-						<FormControl isRequired={isRequired} label={label} helper={helper} w='full'>
-							<DataMenuButton value={value} isActive={isOpen}>
-								{value ? getNameById(value, menuKey) : placeholder || title || `Select ${label || model || 'option'}`}
-							</DataMenuButton>
-							<Input ref={hiddenInputRef} isRequired={isRequired} value={value} {...hiddenInputCss} {...props} />
-						</FormControl>
+			{dataModel && (
+				<CreateModal
+					data={dataModel}
+					path={model}
+					trigger={
+						<Button
+							display='none'
+							ref={btnRef}>
+							Add new {model}
+						</Button>
+					}
+					type='post'
+				/>
+			)}
+			{item?.addItem && (
+				<CreateServerModal
+					onNewItemAdd={(item: any) => handleChange(item)}
+					path={model}
+					trigger={
+						<Button
+							display='none'
+							ref={addItemRef}>
+							Add New Item
+						</Button>
+					}
+				/>
+			)}
+			<Menu.Root>
+				<FormControl
+					asChild
+					isRequired={isRequired}
+					label={label}
+					helper={helper}
+					w='full'>
+					<Menu.Trigger asChild>
+						<Flex
+							align='center'
+							justify='space-between'
+							w='full'
+							boxShadow='sm'
+							borderRadius={sizes.RADIUS_MENU}
+							borderWidth={1}
+							colorPalette='gray'
+							cursor='default'
+							h='36px'
+							textAlign='left'
+							fontSize='.9rem'
+							pl={3}
+							pr={2}
+							borderColor={{
+								_light: 'selectBorder.light',
+								_dark: 'selectBorder.dark',
+							}}
+							color={{
+								_light: 'text.light',
+								_dark: 'text.dark',
+							}}>
+							{value ? getNameById(value) : `Select ${label}`}
+							<Icon
+								name='select'
+								size={20}
+							/>
+						</Flex>
 
-						<MenuContainer w={WIDTH}>
-							<MenuSearchInput
-								isOpen={isOpen}
-								value={search}
-								onChange={(e) => setSearch(e.target.value)}
-								onKeyDown={handleKeyDown}
-								inputRef={searchInputRef}
-							/>
-							<MenuDivider mb={1} />
-							{dataModel && (
-								<>
-									<MenuItem onClick={() => btnRef.current.click()}>Add new {targetModel}</MenuItem>
-									<MenuDivider mt={1} mb={0} />
-								</>
-							)}
-							{canAddItem && (
-								<>
-									<MenuItem fontWeight='700' onClick={() => addItemRef.current.click()}>(+) Add New Item</MenuItem>
-									<MenuDivider mt={1} mb={0} />
-								</>
-							)}
-							<MenuScrollList
-								unselect={unselect}
-								isFetching={isFetching}
-								items={items}
-								menuKey={menuKey}
-								subMenuChildren={subMenuChildren}
-								subMenuKey={subMenuKey}
-								onSelect={handleChange}
-							/>
-						</MenuContainer>
-					</>
-				)}
-			</Menu>
+						{/* <DataMenuButton value={value}></DataMenuButton> */}
+					</Menu.Trigger>
+					<Input
+						ref={inputRef}
+						required={isRequired}
+						value={value}
+						{...hiddenInputCss}
+						{...props}
+					/>
+				</FormControl>
+
+				<Menu.Positioner>
+					<Menu.Content
+						boxShadow='md'
+						p={2}
+						px={2}
+						gap={2}
+						borderRadius={radius?.MENU}
+						bg={{ base: 'menu.light', _dark: 'menu.dark' }}
+						borderWidth={1}
+						borderColor={{ base: 'border.light', _dark: 'border.dark' }}
+						{...props}>
+						{menuBody}
+					</Menu.Content>
+				</Menu.Positioner>
+
+				{/* <MenuContainer w={WIDTH}>{menuBody}</MenuContainer> */}
+			</Menu.Root>
 		</Flex>
 	);
 };

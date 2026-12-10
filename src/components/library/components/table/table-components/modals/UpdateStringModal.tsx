@@ -1,27 +1,19 @@
 'use client';
 
-import {
-	AlertDialog,
-	AlertDialogBody,
-	AlertDialogFooter,
-	AlertDialogOverlay,
-	Button,
-	useDisclosure,
-	Text,
-} from '@chakra-ui/react';
+import { Dialog, Button, useDisclosure, Text, Portal } from '@chakra-ui/react';
 import { useEffect, useRef, FC, useState } from 'react';
 
 import {
 	useCustomToast,
 	MenuItem,
-	AlertDialogHeader,
-	AlertDialogContent,
 	AlertSubmitButton,
 	useUpdateByIdMutation,
 	PromptType,
 	Column,
 	Input,
+	AlertDialogHeader,
 } from '../../../..';
+import ModalFooter from '../../../../modals/modal-components/CustomModalFooter';
 
 type UpdateKeyProps = {
 	id: string;
@@ -37,10 +29,27 @@ type UpdateKeyProps = {
 	};
 	doc?: any;
 	icon?: string;
+	// Controlled mode: when `open` is passed, the dialog's open state is driven
+	// by the caller instead of an internal useDisclosure, and no trigger is
+	// rendered — used by TableMenu so the dialog lives outside the dropdown
+	// menu's own mount lifecycle.
+	open?: boolean;
+	onClose?: () => void;
 };
 
-const UpdateStringModal: FC<UpdateKeyProps> = ({ item, doc, id, path, type, icon }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+const UpdateStringModal: FC<UpdateKeyProps> = ({
+	item,
+	doc,
+	id,
+	path,
+	type,
+	icon,
+	open: controlledOpen,
+	onClose: onControlledClose,
+}) => {
+	const isControlled = controlledOpen !== undefined;
+	const { open: internalOpen, onOpen, onClose: internalOnClose } = useDisclosure();
+	const isOpen = isControlled ? controlledOpen : internalOpen;
 	const { title, prompt, invalidate, dataPath, key } = item;
 
 	const cancelRef = useRef<any>(undefined);
@@ -52,32 +61,18 @@ const UpdateStringModal: FC<UpdateKeyProps> = ({ item, doc, id, path, type, icon
 	const closeItem = () => {
 		reset();
 		setValue(undefined);
-		onClose();
+		if (isControlled) onControlledClose?.();
+		else internalOnClose();
 	};
 
 	const handleSubmit = (e: any) => {
 		e.preventDefault();
-
-		let body: any = {
-			[key]: type === 'number' ? Number(value) : value,
-		};
-
-		// Propagate price/buyPrice updates to variants if applicable
-		if (
-			(key === 'price' || key === 'buyPrice') &&
-			doc?.hasVariant &&
-			doc?.variant?.length > 0
-		) {
-			body.variant = doc.variant.map((v: any) => ({
-				...v,
-				[key]: type === 'number' ? Number(value) : value,
-			}));
-		}
-
 		trigger({
 			path: path,
 			id,
-			body,
+			body: {
+				[key]: value,
+			},
 			invalidate,
 		});
 	};
@@ -93,60 +88,79 @@ const UpdateStringModal: FC<UpdateKeyProps> = ({ item, doc, id, path, type, icon
 		setValue(doc?.[key]);
 	};
 
+	// Controlled path: there's no trigger onClick to hang initialization off
+	// of, so run it whenever the caller flips `open` to true.
+	useEffect(() => {
+		if (isControlled && controlledOpen) setValue(doc?.[key]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isControlled, controlledOpen]);
+
 	useCustomToast({
-		successText: prompt?.successMsg || `Item Updated Successfully`,
+		successText: prompt?.successMsg || `Item updated successfully`,
 		...result,
 	});
 
 	return (
 		<>
-			<MenuItem
-				icon={'update-key'}
-				onClick={onModalOpen}>
-				{title}
-			</MenuItem>
+			{!isControlled && (
+				<MenuItem
+					icon={'update-key'}
+					onClick={onModalOpen}>
+					{title}
+				</MenuItem>
+			)}
 
-			<AlertDialog
-				isOpen={isOpen}
-				leastDestructiveRef={cancelRef}
-				onClose={closeItem}>
-				<AlertDialogOverlay>
-					<form onSubmit={handleSubmit}>
-						<AlertDialogContent>
-							<AlertDialogHeader>{prompt?.title || `Update Item`}</AlertDialogHeader>
+			<Dialog.Root
+				lazyMount
+				unmountOnExit
+				placement='center'
+				open={isOpen}
+				onOpenChange={e => !e.open && closeItem()}>
+				<Portal>
+					<Dialog.Backdrop />
+					<Dialog.Positioner>
+						<Dialog.Content>
+							<form onSubmit={handleSubmit}>
+								<AlertDialogHeader>
+									<Dialog.Title>{prompt?.title || `Update Item`}</Dialog.Title>
+								</AlertDialogHeader>
 
-							<AlertDialogBody py={4}>
-								<Column gap={4}>
-									<Text>{prompt?.body || 'Please select an option'}</Text>
-									<Input
-										size='sm'
-										value={value}
-										onChange={e => setValue(e.target.value)}
-										type={type}
-									/>
-								</Column>
-							</AlertDialogBody>
+								<Dialog.Body p={6}>
+									<Column gap={4}>
+										<Text>{prompt?.body || 'Please select an option'}</Text>
+										<Input
+											size='sm'
+											value={value}
+											onChange={e => setValue(e.target.value)}
+											type={type}
+										/>
+									</Column>
+								</Dialog.Body>
 
-							<AlertDialogFooter>
-								{!isLoading && (
-									<Button
-										ref={cancelRef}
-										onClick={closeItem}
-										size='sm'
-										variant='white'>
-										Discard
-									</Button>
-								)}
-								<AlertSubmitButton
-									isDisabled={!value}
-									isLoading={isLoading}>
-									{prompt?.btnText || 'Update'}
-								</AlertSubmitButton>
-							</AlertDialogFooter>
-						</AlertDialogContent>
-					</form>
-				</AlertDialogOverlay>
-			</AlertDialog>
+								<ModalFooter>
+									{!isLoading && (
+										// <Dialog.CloseTrigger asChild>
+										<Button
+											px={3}
+											onClick={closeItem}
+											ref={cancelRef}
+											size='sm'
+											variant='outline'>
+											Discard
+										</Button>
+										// </Dialog.CloseTrigger>
+									)}
+									<AlertSubmitButton
+										disabled={!value}
+										loading={isLoading}>
+										{prompt?.btnText || 'Update'}
+									</AlertSubmitButton>
+								</ModalFooter>
+							</form>
+						</Dialog.Content>
+					</Dialog.Positioner>
+				</Portal>
+			</Dialog.Root>
 		</>
 	);
 };

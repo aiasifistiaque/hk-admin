@@ -1,17 +1,8 @@
 'use client';
 
-import {
-	AlertDialog,
-	AlertDialogBody,
-	AlertDialogFooter,
-	AlertDialogOverlay,
-	Button,
-	Flex,
-	useDisclosure,
-} from '@chakra-ui/react';
+import { Dialog, Button, Flex, useDisclosure, Portal } from '@chakra-ui/react';
 import { FC, useRef } from 'react';
-
-import { AlertDialogHeader, AlertDialogContent } from '../../..';
+import ModalFooter from '../../../modals/modal-components/CustomModalFooter';
 
 type DeleteItemModalProps = {
 	title?: string;
@@ -21,7 +12,7 @@ type DeleteItemModalProps = {
 };
 
 const EmptyCartModal: FC<DeleteItemModalProps> = ({ trigger, title, description, onClick }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 	const cancelRef = useRef<any>(undefined);
 
 	const closeItem = () => {
@@ -37,38 +28,47 @@ const EmptyCartModal: FC<DeleteItemModalProps> = ({ trigger, title, description,
 		<>
 			<Flex onClick={onOpen}>{trigger}</Flex>
 
-			<AlertDialog
-				isOpen={isOpen}
-				leastDestructiveRef={cancelRef}
-				onClose={closeItem}>
-				<AlertDialogOverlay>
-					<AlertDialogContent>
-						<AlertDialogHeader>{title || 'Delete'}</AlertDialogHeader>
+			<Dialog.Root
+				lazyMount
+				unmountOnExit
+				open={isOpen}
+				onOpenChange={e => !e.open && closeItem()}
+				role='alertdialog'>
+				<Portal>
+					<Dialog.Backdrop />
+					<Dialog.Positioner>
+						<Dialog.Content>
+							<Dialog.Header>
+								<Dialog.Title>{title || 'Delete'}</Dialog.Title>
+							</Dialog.Header>
 
-						<AlertDialogBody>
-							{description || `Are you sure? You can't undo this action afterwards.`}
-						</AlertDialogBody>
+							<Dialog.Body>
+								{description || `Are you sure? You can't undo this action afterwards.`}
+							</Dialog.Body>
 
-						<AlertDialogFooter>
-							<Button
-								ref={cancelRef}
-								onClick={closeItem}
-								size='sm'
-								colorScheme='gray'>
-								Discard
-							</Button>
+							<ModalFooter>
+								<Dialog.CloseTrigger asChild>
+									<Button
+										ref={cancelRef}
+										px={3}
+										size='sm'
+										variant='outline'>
+										Discard
+									</Button>
+								</Dialog.CloseTrigger>
 
-							<Button
-								colorScheme='red'
-								onClick={handleDelete}
-								ml={2}
-								size='sm'>
-								Proceed
-							</Button>
-						</AlertDialogFooter>
-					</AlertDialogContent>
-				</AlertDialogOverlay>
-			</AlertDialog>
+								<Button
+									colorPalette='red'
+									onClick={handleDelete}
+									px={3}
+									size='sm'>
+									Proceed
+								</Button>
+							</ModalFooter>
+						</Dialog.Content>
+					</Dialog.Positioner>
+				</Portal>
+			</Dialog.Root>
 		</>
 	);
 };

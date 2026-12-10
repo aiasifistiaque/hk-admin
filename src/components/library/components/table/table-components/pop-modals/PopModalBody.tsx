@@ -1,36 +1,39 @@
 import { FC, ReactNode } from 'react';
-import { DrawerBody, Flex, PopoverBody } from '@chakra-ui/react';
+import { Drawer, Flex, Popover } from '@chakra-ui/react';
 
-type MenuModalBodyProps = {
+type PopModalBodyProps = {
 	children: ReactNode;
 	isMobile: boolean;
 };
 
-const PopModalBody: FC<MenuModalBodyProps> = ({ children, isMobile }) => {
+const PopModalBody: FC<PopModalBodyProps> = ({ children, isMobile }) => {
 	if (isMobile) {
 		return (
-			<DrawerBody
-				gap={3}
-				px={4}>
+			<Drawer.Body
+				px={4}
+				pt={0}
+				pb={4}
+				overflowY='auto'>
 				<Flex
 					flex={1}
 					flexDir='column'
-					gap={3}
-					pb={1}>
+					gap={3}>
 					{children}
 				</Flex>
-			</DrawerBody>
+			</Drawer.Body>
 		);
 	}
 
 	return (
-		<PopoverBody>
+		<Popover.Body
+			px={4}
+			py={0}>
 			<Flex
 				flexDir='column'
 				gap={3}>
 				{children}
 			</Flex>
-		</PopoverBody>
+		</Popover.Body>
 	);
 };
 

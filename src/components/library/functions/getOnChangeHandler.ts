@@ -12,7 +12,9 @@ type Params = {
 	setFormData: any;
 	setChangedData: any;
 	type: string;
-	key: string;
+	// Optional: every branch below already falls back (`key || 'image'`), and both
+	// call sites declare it as `key?: string`.
+	key?: string;
 };
 
 const getOnChangeHandler = ({ type, key, formData, setFormData, setChangedData }: Params) => {
@@ -20,13 +22,13 @@ const getOnChangeHandler = ({ type, key, formData, setFormData, setChangedData }
 	switch (type) {
 		case 'image':
 			return (e: any) => handleImage({ e, dataKey: key || 'image', ...params });
-		case 'file':
-			return (e: any) =>
-				handleImage({
-					e: typeof e === 'object' && e?.target ? e.target.value : e,
-					dataKey: key || 'file',
-					...params,
-				});
+		// WO-12: 'icon'/'video' were only handled by FormMain.tsx's own duplicate of
+		// this switch, not this shared one (which FormPage.tsx used instead) — so
+		// icon/video fields silently broke on FormPage-shaped forms. Unified here.
+		case 'icon':
+			return (e: any) => handleImage({ e, dataKey: key || 'icon', ...params });
+		case 'video':
+			return (e: any) => handleImage({ e, dataKey: key || 'image', ...params });
 		case 'switch':
 		case 'image-array':
 			return (e: any, type?: string) =>

@@ -3,32 +3,31 @@ import { FC } from 'react';
 import {
 	Input,
 	InputProps,
-	FormControl,
 	Stack,
-	useColorModeValue,
 	Text,
-	FormLabel,
 	Flex,
 	Textarea,
 	TextareaProps,
 	TextProps,
-	SelectProps,
-	Select,
 	Grid,
 } from '@chakra-ui/react';
+import { useColorMode } from '@/components/ui/color-mode';
 import { Price } from '..';
+import Dropdown from '../cl/Dropdown';
 
-type InputContainerProps = InputProps &
-	TextareaProps &
-	TextProps &
-	SelectProps & {
-		label: string;
-		isRequired?: boolean;
-		helper?: string;
-		value: any;
-		valueType?: 'input' | 'textarea' | 'select' | 'text' | 'price';
-		options?: any;
-	};
+type InputContainerProps = {
+	label: string;
+	isRequired?: boolean;
+	helper?: string;
+	value: any;
+	valueType?: 'input' | 'textarea' | 'select' | 'text' | 'price';
+	options?: any;
+	onChange?: any;
+	placeholder?: string;
+	disabled?: boolean;
+	isDisabled?: boolean;
+	type?: string;
+};
 
 const FONT_SIZE = '1rem';
 const FONT_WEIGHT = '600';
@@ -44,96 +43,90 @@ const PosInput: FC<InputContainerProps> = ({
 	options,
 	...props
 }) => {
-	const borderColor = useColorModeValue('brand.500', 'brand.200');
+	const { colorMode } = useColorMode();
+	const borderColor = 'accent.solid';
+	const textColor = 'fg';
 
 	return (
-		<FormControl
-			isRequired={isRequired}
-			gap={4}>
-			<Grid
-				gridTemplateColumns='1fr 1fr'
-				gap={2}
+		<Grid
+			gridTemplateColumns='1fr 1fr'
+			gap={2}
+			w='full'>
+			<Flex align='center'>
+				<Text
+					m='0'
+					fontSize={FONT_SIZE}
+					fontWeight={FONT_WEIGHT}>
+					{label}
+				</Text>
+			</Flex>
+
+			<Stack
+				gap={1}
 				w='full'>
-				<Flex align='center'>
-					<FormLabel
-						m='0'
-						fontSize={FONT_SIZE}
-						fontWeight={FONT_WEIGHT}>
-						{label}
-					</FormLabel>
-				</Flex>
-
-				<Stack
-					spacing={1}
-					w='full'>
-					{valueType == 'text' ? (
-						<Flex
-							justify='space-between'
-							w='full'
-							align='center'
-							justifyContent='flex-end'>
-							<Text fontWeight='600'>{value}</Text>
-						</Flex>
-					) : valueType == 'price' ? (
-						<Flex
-							justify='space-between'
-							w='full'
-							align='center'
-							justifyContent='flex-end'>
-							<Text fontWeight='600'>
-								<Price>{value}</Price>
-							</Text>
-						</Flex>
-					) : valueType == 'textarea' ? (
-						<Textarea
-							height='200px'
-							sx={styles.input}
-							focusBorderColor={borderColor}
-							placeholder={placeholder ? placeholder : label}
-							value={value}
-							{...props}
-						/>
-					) : valueType == 'select' ? (
-						<Select
-							sx={styles.input}
-							focusBorderColor={borderColor}
-							value={value}
-							{...props}>
-							{options.map((option: any) => (
-								<option
-									key={option}
-									value={option}>
-									{option}
-								</option>
-							))}
-						</Select>
-					) : (
-						<Input
-							sx={styles.input}
-							focusBorderColor={borderColor}
-							placeholder={placeholder ? placeholder : label}
-							value={value}
-							type='number'
-							{...props}
-						/>
-					)}
-				</Stack>
-			</Grid>
-		</FormControl>
+				{valueType == 'text' ? (
+					<Flex
+						justify='space-between'
+						w='full'
+						align='center'
+						justifyContent='flex-end'>
+						<Text fontWeight='600'>{value}</Text>
+					</Flex>
+				) : valueType == 'price' ? (
+					<Flex
+						justify='space-between'
+						w='full'
+						align='center'
+						justifyContent='flex-end'>
+						<Text fontWeight='600'>
+							<Price>{value}</Price>
+						</Text>
+					</Flex>
+				) : valueType == 'textarea' ? (
+					<Textarea
+						height='200px'
+						size='md'
+						px={3}
+						borderRadius='sm'
+						color={textColor}
+						placeholder={placeholder ? placeholder : label}
+						value={value}
+						disabled={props.disabled || props.isDisabled}
+						onChange={props.onChange}
+					/>
+				) : valueType == 'select' ? (
+					<Dropdown
+						size='md'
+						disabled={props.disabled || props.isDisabled}
+						px={3}
+						borderRadius='sm'
+						color={textColor}
+						value={value}
+						onChange={v => props.onChange({ target: { value: v } } as any)}>
+						{options?.map((option: any) => (
+							<option
+								key={option}
+								value={option}>
+								{option}
+							</option>
+						))}
+					</Dropdown>
+				) : (
+					<Input
+						size='md'
+						px={3}
+						borderRadius='sm'
+						color={textColor}
+						placeholder={placeholder ? placeholder : label}
+						value={value}
+						type={props.type || 'number'}
+						disabled={props.disabled || props.isDisabled}
+						onChange={props.onChange}
+					/>
+				)}
+			</Stack>
+		</Grid>
 	);
-};
-
-const styles = {
-	input: {
-		size: 'md',
-		px: 3,
-		borderRadius: 'sm',
-		color: 'text.500',
-		_dark: {
-			color: 'gray.300',
-		},
-		_placeholder: { fontSize: 14, fontWeight: '500' },
-	},
 };
 
 export default PosInput;

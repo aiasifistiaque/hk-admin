@@ -1,100 +1,66 @@
 'use client';
-import { FlexProps, Heading, Stack } from '@chakra-ui/react';
-import { ReactNode, FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { FlexProps, Stack, Text } from '@chakra-ui/react';
+import { ReactNode, FC, useEffect, useRef } from 'react';
 import SidebarItem from './SidebarItem';
+import useSidebarNav, { NavItem } from './useSidebarNav';
 
-import { sidebarData as sidebar, useGetQuery, useGetSelfQuery, useAppSelector } from '../..';
-
-import { SidebarBody, SidebarContainer, SidebarLogo, SidebarSection } from './sidebar-components';
+import {
+	SidebarBody,
+	SidebarContainer,
+	SidebarLogo,
+	SidebarSearch,
+	SidebarSection,
+} from './sidebar-components';
 import Link from 'next/link';
-
-const COLLAPSED_KEY = 'hk_sidebar_collapsed';
-
-type NavItem = {
-	href: string;
-	path: string;
-	icon: any;
-	title: string;
-	sectionTitle?: string;
-	startOfSection?: boolean;
-};
-
-type Section = { title: string; items: NavItem[] };
-
-/**
- * Turns the flat link list into sections. The API returns one array with
- * `startOfSection` marking where a new group begins, so grouping happens
- * here rather than in the payload. Links before the first marker keep
- * rendering ungrouped at the top. Ported from ags-admin's sidebar.
- */
-const toSections = (items: NavItem[]): { lead: NavItem[]; sections: Section[] } => {
-	const lead: NavItem[] = [];
-	const sections: Section[] = [];
-
-	for (const item of items) {
-		if (item?.startOfSection && item?.sectionTitle) {
-			sections.push({ title: item.sectionTitle, items: [item] });
-			continue;
-		}
-
-		if (sections.length) sections[sections.length - 1].items.push(item);
-		else lead.push(item);
-	}
-
-	return { lead, sections };
-};
+import SidebarBrand from './sidebar-components/SidebarBrand';
 
 const Sidebar: FC<FlexProps & { closeBtn?: ReactNode }> = ({ closeBtn, ...props }) => {
-	const sidebarType = process.env.NEXT_PUBLIC_SIDEBAR_TYPE || 'generic';
+	const {
+		title,
+		isLoading,
+		search,
+		setSearch,
+		isSearching,
+		lead: filteredLead,
+		sections: filteredSections,
+		hasResults,
+		toggle,
+		isActive,
+		isOpen,
+	} = useSidebarNav();
 
-	const { data } = useGetSelfQuery({});
-	const { data: sidebarData, isFetching } = useGetQuery({ path: `/sidebar/crm/${sidebarType}` });
-
-	const { selected } = useAppSelector((state: any) => state.route);
-
-	const title = data?.shop?.name || process.env.NEXT_PUBLIC_STORE_NAME || 'Admin';
-
-	const isLoading = isFetching || !sidebarData;
-	const source: NavItem[] = isLoading ? (sidebar as any) : sidebarData;
-
-	const { lead, sections } = useMemo(() => toSections(source ?? []), [source]);
-
-	// Only collapsed sections are stored, so a newly added group is open by
-	// default rather than inheriting someone's stale "everything closed" state.
-	const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+	// Filters the sidebar in place — matches Vercel's project-nav search, which
+	// narrows the list itself rather than opening a command palette. That's a
+	// separate feature (SearchMenu, still in the navbar for a global jump).
+	const searchInputRef = useRef<HTMLInputElement>(null);
 
 	useEffect(() => {
-		try {
-			const raw = window.localStorage.getItem(COLLAPSED_KEY);
-			if (raw) setCollapsed(JSON.parse(raw));
-		} catch {
-			// A blocked or corrupt store just means everything starts open.
-		}
+		const handleKeyDown = (e: KeyboardEvent) => {
+			if (e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== 'f') return;
+
+			const target = e.target as HTMLElement | null;
+			const tag = target?.tagName;
+			// Don't steal the letter while the admin is typing anywhere else.
+			if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return;
+
+			e.preventDefault();
+			searchInputRef.current?.focus();
+		};
+
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
 	}, []);
 
-	const toggle = useCallback((sectionTitle: string) => {
-		setCollapsed(prev => {
-			const next = { ...prev, [sectionTitle]: !prev[sectionTitle] };
-			if (!next[sectionTitle]) delete next[sectionTitle];
-
-			try {
-				window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next));
-			} catch {
-				// Preference is a convenience; failing to persist is not an error.
-			}
-
-			return next;
-		});
-	}, []);
-
-	const isActive = useCallback(
-		(section: Section) => section.items.some(item => item?.path && item.path === selected),
-		[selected],
-	);
-
-	const renderItem = (item: NavItem, key: string | number) => (
-		<Link key={key} href={item?.href}>
-			<SidebarItem isLoading={isLoading} href={item?.href} path={item?.path} icon={item?.icon}>
+	const renderItem = (item: NavItem, key: string | number, withIcon = false) => (
+		<Link
+			key={key}
+			href={item?.href}>
+			<SidebarItem
+				isLoading={isLoading}
+				href={item?.href}
+				path={item?.path}
+				icon={item?.icon}
+				withIcon={withIcon}>
 				{item?.title}
 			</SidebarItem>
 		</Link>
@@ -103,40 +69,57 @@ const Sidebar: FC<FlexProps & { closeBtn?: ReactNode }> = ({ closeBtn, ...props 
 	return (
 		<>
 			<SidebarLogo>
-				<Heading
-					color='sidebar.headerText.light'
-					_dark={{ color: 'sidebar.headerText.dark' }}
-					size='md'
-					fontFamily='Bebas Neue'>
-					{title}
-				</Heading>
+				<SidebarBrand title={title} />
 				{closeBtn && closeBtn}
 			</SidebarLogo>
 
 			<SidebarContainer {...props}>
 				<SidebarBody>
-					{lead.length ? <Stack gap={0.5}>{lead.map(renderItem)}</Stack> : null}
+					<SidebarSearch
+						value={search}
+						onChange={setSearch}
+						inputRef={searchInputRef}
+					/>
 
-					{sections.map(section => {
+					{filteredLead.length ? (
+						<Stack
+							gap='2px'
+							mb={1}>
+							{filteredLead.map((item, i) => renderItem(item, i, true))}
+						</Stack>
+					) : null}
+
+					{filteredSections.map((section, index) => {
 						const active = isActive(section);
-						// The section holding the current page always renders open, so the
-						// sidebar can never hide where you actually are.
-						const open = active || !collapsed[section.title];
+						const open = isOpen(section);
 
 						return (
 							<SidebarSection
 								key={section.title}
+								tone={index}
 								title={section.title}
+								icon={section.icon}
 								isOpen={open}
 								hasActive={active}
 								isLoading={isLoading}
 								onToggle={() => toggle(section.title)}>
-								<Stack gap={0.5}>
+								<Stack gap='2px'>
 									{section.items.map((item, i) => renderItem(item, `${section.title}-${i}`))}
 								</Stack>
 							</SidebarSection>
 						);
 					})}
+
+					{isSearching && !hasResults ? (
+						<Text
+							mt={4}
+							textAlign='center'
+							fontSize='xs'
+							color='sidebar.bodyText.light'
+							_dark={{ color: 'sidebar.bodyText.dark' }}>
+							No matches for &ldquo;{search}&rdquo;
+						</Text>
+					) : null}
 				</SidebarBody>
 			</SidebarContainer>
 		</>

@@ -1,8 +1,6 @@
-import { ReactNode } from 'react';
-import { ModalFooter, ModalFooterProps } from '@chakra-ui/react';
+import ModalFooter from '../../../../modals/modal-components/CustomModalFooter';
 
-const InsertModalFooter = ({ children, ...props }: ModalFooterProps & { children: ReactNode }) => {
-	return <ModalFooter {...props}>{children}</ModalFooter>;
-};
+/** The shared modal footer (ModalFooter), under its insert-modal name. */
+const InsertModalFooter = ModalFooter;
 
 export default InsertModalFooter;

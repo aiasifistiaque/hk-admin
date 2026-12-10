@@ -1,106 +1,110 @@
-import { ReactNode, useState } from 'react';
-import {
-	Center,
-	Flex,
-	FlexProps,
-	FormControl,
-	FormLabel,
-	Image,
-	Input,
-	Text,
-	useColorModeValue,
-} from '@chakra-ui/react';
+import { useState } from 'react';
+import { Box, Center, Flex, Image, Input, InputGroup, Text } from '@chakra-ui/react';
+import { CircleAlert, ImageIcon, Link2 } from 'lucide-react';
 
-import { Column } from '../..';
+const looksLikeUrl = (v: string) => /^(https?:\/\/|\/)\S+$/i.test(v.trim());
 
-const bodyText = {
-	title: `If your Url is correct, you'll see an image preview here. Large images may take a few
-				minutes to appear.`,
-	subtitle:
-		'Remember: Using others images on the web without their permission may be bad manners, or worse, copyright infringement',
-};
+/**
+ * The upload modal's "From URL" tab: paste an image's address and see it
+ * before inserting. Only an address that actually loads an image is offered
+ * to Insert — a broken link clears the selection.
+ */
+const InsertUrl = ({ handleSelect, fileType = 'image' }: { handleSelect: any; fileType?: string }) => {
+	const [url, setUrl] = useState('');
+	const [state, setState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
+	// Videos and other files can't be checked by loading them as an image:
+	// any address that looks right is accepted as typed.
+	const isImage = fileType === 'image';
 
-const Label = ({ children }: { children: ReactNode }) => (
-	<FormLabel
-		fontWeight='bold'
-		m='0'
-		fontSize='14px'
-		whiteSpace='nowrap'>
-		{children}
-	</FormLabel>
-);
-
-const imageContainerCss: FlexProps = {
-	flexDir: 'column',
-	gap: 1,
-	h: '300px',
-	w: '400px',
-	bg: 'gray.300',
-};
-
-const bodyContainerCss: FlexProps = {
-	gap: 1,
-	flexDir: 'column',
-	textAlign: 'center',
-	flex: 1,
-	color: 'gray.400',
-};
-
-const InsertUrl = ({ handleSelect }: { handleSelect: any }) => {
-	const borderColor = useColorModeValue('brand.500', 'brand.200');
-	const [url, setUrl] = useState<any>(null);
-	const handleChange = (e: any) => {
-		setUrl(e.target.value);
-		handleSelect(e.target.value);
+	const onChange = (value: string) => {
+		setUrl(value);
+		const valid = looksLikeUrl(value);
+		if (!isImage) {
+			handleSelect(valid ? value.trim() : null);
+			setState(valid ? 'ok' : value.trim() ? 'error' : 'idle');
+			return;
+		}
+		handleSelect(null);
+		setState(valid ? 'loading' : value.trim() ? 'error' : 'idle');
 	};
-	const ImageContainer = (
-		<Center flex={1}>
-			<Flex {...imageContainerCss}>
-				<Image
-					src={url}
-					alt='Preview'
-					objectFit='contain'
-				/>
-			</Flex>
-		</Center>
-	);
-
-	const bodyContainer = (
-		<Flex {...bodyContainerCss}>
-			<Text
-				fontWeight='600'
-				fontSize='1.1rem'>
-				{bodyText?.title}
-			</Text>
-			<Text fontSize='.9rem'>{bodyText?.subtitle}</Text>
-		</Flex>
-	);
-
-	const body = url ? ImageContainer : bodyContainer;
 
 	return (
-		<Column
-			gap={2}
-			flex={1}
-			h='full'>
-			<Flex>
-				<FormControl>
-					<Flex
-						flexDir={{ base: 'column', md: 'row' }}
-						gap={2}
-						align='center'>
-						<Label>Paste an image URL here:</Label>
-						<Input
-							focusBorderColor={borderColor}
-							size='xs'
-							value={url}
-							onChange={handleChange}
+		<Flex
+			direction='column'
+			gap={4}>
+			<Box>
+				<Text
+					fontSize='13px'
+					fontWeight='500'
+					mb={1.5}>
+					{isImage ? 'Image address' : fileType === 'video' ? 'Video address' : 'File address'}
+				</Text>
+				<InputGroup startElement={<Link2 size={15} />}>
+					<Input
+						size='sm'
+						value={url}
+						onChange={e => onChange(e.target.value)}
+						placeholder={isImage ? 'https://example.com/photo.jpg' : 'https://…'}
+					/>
+				</InputGroup>
+			</Box>
+
+			{isImage && (
+				<Center
+					position='relative'
+					h={{ base: '220px', md: '300px' }}
+					borderRadius='xl'
+					borderWidth='1px'
+					borderColor='border.muted'
+					bg='bg.subtle'
+					overflow='hidden'>
+					{looksLikeUrl(url) && (
+						<Image
+							key={url}
+							src={url.trim()}
+							alt='Preview'
+							maxW='full'
+							maxH='full'
+							objectFit='contain'
+							display={state === 'ok' ? 'block' : 'none'}
+							onLoad={() => {
+								setState('ok');
+								handleSelect(url.trim());
+							}}
+							onError={() => {
+								setState('error');
+								handleSelect(null);
+							}}
 						/>
-					</Flex>
-				</FormControl>
-			</Flex>
-			<Center flex={1}>{body}</Center>
-		</Column>
+					)}
+					{state !== 'ok' && (
+						<Flex
+							direction='column'
+							align='center'
+							gap={2}
+							px={6}
+							textAlign='center'
+							color='fg.muted'>
+							{state === 'error' ? <CircleAlert size={22} /> : <ImageIcon size={22} />}
+							<Text fontSize='13px'>
+								{state === 'error'
+									? 'No image could be loaded from that address.'
+									: state === 'loading'
+										? 'Loading the preview…'
+										: 'Paste a link to see a preview here.'}
+							</Text>
+						</Flex>
+					)}
+				</Center>
+			)}
+
+			<Text
+				fontSize='12px'
+				color='fg.muted'>
+				Only use {isImage ? 'images' : 'files'} you have the right to use. It stays where it is hosted — if it’s
+				removed there, it disappears here too.
+			</Text>
+		</Flex>
 	);
 };
 

@@ -48,7 +48,7 @@ const Layout: FC<LayoutProps> = ({
 		dispatch(refresh());
 	}, []);
 
-	const [isLargerThan800] = useMediaQuery('(min-width: 800px)');
+	const [isLargerThan800] = useMediaQuery(['(min-width: 800px)']);
 
 	const type = isLargerThan800 ? (props?.type == 'pos' ? 'pos' : 'default') : 'pos';
 
@@ -67,7 +67,11 @@ const Layout: FC<LayoutProps> = ({
 						<Heading
 							color={THEME == 'basic' ? 'inherit' : 'white'}
 							size='md'
-							fontFamily='Bebas Neue'>
+							fontFamily='inherit'
+							fontSize='12px'
+							fontWeight='300'
+							letterSpacing='0.16em'
+							textTransform='uppercase'>
 							{title}
 						</Heading>
 					</SpaceBetween>

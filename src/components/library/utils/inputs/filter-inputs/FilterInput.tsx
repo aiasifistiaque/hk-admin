@@ -1,35 +1,28 @@
 import { Input, InputProps } from '@chakra-ui/react';
 import { FC } from 'react';
+import { styles, radius } from '../../../config';
 
 type FilterInputProps = InputProps & {
 	date?: boolean;
 };
 
-const FilterInput: FC<FilterInputProps> = ({ date, ...props }) => {
-	const style = {
-		size: { base: '42px', md: 'xs' },
-		borderRadius: '4px',
-		h: { base: '42px', md: '28px' },
-		borderColor: 'gray.200',
-		px: 2,
-		fontSize: '12px',
-		_dark: {
-			borderColor: 'selectBorder.dark',
-		},
-		...(date && { w: '100px' }),
-	};
+// One height for every control inside a filter popup, so a text box, a date
+// box and a select all line up on the same baseline.
+export const FILTER_CONTROL_HEIGHT = { base: '42px', md: '32px' };
 
-	if (date)
-		return (
-			<Input
-				sx={style}
-				type='date'
-				{...props}
-			/>
-		);
+const FilterInput: FC<FilterInputProps> = ({ date, ...props }) => {
 	return (
 		<Input
-			sx={style}
+			{...(styles.FIELD as InputProps)}
+			type={date ? 'date' : props.type}
+			h={FILTER_CONTROL_HEIGHT}
+			// No `flex` here: most filter bodies are a column, where a flex child
+			// would be stretched or squashed vertically instead of keeping its
+			// height. The side-by-side range inputs opt into it themselves.
+			minW={0}
+			w='100%'
+			px={2.5}
+			borderRadius={radius.INPUT}
 			{...props}
 		/>
 	);

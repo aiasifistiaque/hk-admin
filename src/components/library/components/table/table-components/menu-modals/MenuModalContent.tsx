@@ -1,29 +1,33 @@
 import { FC, ReactNode } from 'react';
-import { useIsMobile } from '../../../..';
-import {
-	DrawerContent,
-	DrawerContentProps,
-	ModalContent,
-	ModalContentProps,
-} from '@chakra-ui/react';
+import { useIsMobile, useModalLayout, styles } from '../../../..';
+import { DrawerContent, DrawerContentProps, Dialog } from '@chakra-ui/react';
 
-type Props = ModalContentProps &
+type Props = any &
 	DrawerContentProps & {
 		children: ReactNode;
 	};
 
 const MenuModalContent: FC<Props> = ({ children, ...props }) => {
 	const isMobile = useIsMobile();
+	const layout = useModalLayout();
+
 	if (isMobile) {
 		return (
 			<DrawerContent
-				bg='menu.light'
-				_dark={{
-					bg: 'menu.dark',
-				}}
-				maxH='85vh'
-				userSelect='none'
-				borderTopRadius='20px'
+				{...(styles.DRAWER as any)}
+				maxH='85dvh'
+				overflow='hidden'
+				{...props}>
+				{children}
+			</DrawerContent>
+		);
+	}
+
+	if (layout === 'drawer') {
+		return (
+			<DrawerContent
+				{...(styles.DRAWER_END as any)}
+				overflow='hidden'
 				{...props}>
 				{children}
 			</DrawerContent>
@@ -31,16 +35,11 @@ const MenuModalContent: FC<Props> = ({ children, ...props }) => {
 	}
 
 	return (
-		<ModalContent
-			boxShadow='lg'
-			borderRadius='2xl'
-			bg='menu.light'
-			_dark={{
-				bg: 'menu.dark',
-			}}
+		<Dialog.Content
+			{...(styles.MODAL as any)}
 			{...props}>
 			{children}
-		</ModalContent>
+		</Dialog.Content>
 	);
 };
 

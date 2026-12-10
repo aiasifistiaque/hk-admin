@@ -84,7 +84,7 @@ const schema = {
 		label: 'Is Paid',
 		type: 'checkbox',
 		displayInTable: true,
-		colorScheme: (isPaid: boolean) => (isPaid ? 'green' : 'red'),
+		colorPalette: (isPaid: boolean) => (isPaid ? 'green' : 'red'),
 	},
 	coupon: {
 		label: 'Coupon',
@@ -112,16 +112,16 @@ const schema = {
 		default: true,
 	},
 	status: {
-		label: 'Order Status',
+		label: 'Delivery Status',
 		type: 'text',
-		tableType: 'string',
-		// colorScheme: (status: string) => {
-		// 	if (status == 'pending') return 'blue';
-		// 	else if (status == 'completed') return 'green';
-		// 	else if (status == 'cancelled') return 'red';
-		// 	else if (status == 'order-placed') return 'purple';
-		// 	else return 'purple';
-		// },
+		tableType: 'tag',
+		colorPalette: (status: string) => {
+			if (status == 'pending') return 'blue';
+			else if (status == 'completed') return 'green';
+			else if (status == 'cancelled') return 'red';
+			else if (status == 'order-placed') return 'purple';
+			else return 'purple';
+		},
 		displayInTable: true,
 		default: true,
 	},

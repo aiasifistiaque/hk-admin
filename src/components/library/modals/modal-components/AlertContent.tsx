@@ -1,21 +1,19 @@
 import { FC, ReactNode } from 'react';
-import { AlertDialogContent } from '@chakra-ui/react';
+import { Dialog } from '@chakra-ui/react';
+import { styles } from '../../config';
 
 type AlertContentProps = {
 	children: ReactNode;
+	[key: string]: any;
 };
 
-const AlertContent: FC<AlertContentProps> = ({ children }) => {
+const AlertContent: FC<AlertContentProps> = ({ children, ...props }) => {
 	return (
-		<AlertDialogContent
-			boxShadow='lg'
-			borderRadius='xl'
-			bg='menu.light'
-			_dark={{
-				bg: 'menu.dark',
-			}}>
+		<Dialog.Content
+			{...(styles.MODAL as any)}
+			{...props}>
 			{children}
-		</AlertDialogContent>
+		</Dialog.Content>
 	);
 };
 

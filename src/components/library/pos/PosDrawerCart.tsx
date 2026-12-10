@@ -6,13 +6,13 @@ import {
 	useAppDispatch,
 	useAppSelector,
 	calculateCartTotals,
+	deleteAllFromCart,
+	updateUser,
 	Column,
 	EmptyCartModal,
 	SpaceBetween,
 	IconButton,
 	useGetCartTotalMutation,
-	deleteAllFromVariantCart,
-	updateVariantCartUser,
 } from '../';
 
 import EditablePriceItem from './pos-card/EditablePriceItem';
@@ -31,7 +31,7 @@ const PosCartDrawer = () => {
 	const { isLoading, isSuccess, isError, error, data } = result;
 
 	const { cartItems, subTotal, vat, discount, shipping, user, total }: any = useAppSelector(
-		(state: any) => state.variantCart
+		(state: any) => state.cart
 	);
 
 	const [val, setVal] = useState<{ discount: number; shipping: number }>({
@@ -48,7 +48,7 @@ const PosCartDrawer = () => {
 		}
 	};
 	const handleResetCart = () => {
-		dispatch(deleteAllFromVariantCart());
+		dispatch(deleteAllFromCart());
 		trigger({ items: [] });
 	};
 
@@ -67,7 +67,7 @@ const PosCartDrawer = () => {
 			insert={true}
 			path='customers'
 			value={user}
-			setValue={(e: string) => dispatch(updateVariantCartUser(e))}
+			setValue={(e: string) => dispatch(updateUser(e))}
 			defaultValue={{ _id: 'guest', name: 'Walk in Customer' }}
 		/>
 	);
@@ -80,7 +80,7 @@ const PosCartDrawer = () => {
 				<IconButton
 					tooltip='Empty Cart'
 					aria-label='Empty Cart'
-					colorScheme='red'
+					colorPalette='red'
 					iconName='delete'
 					iconSize={18}
 				/>

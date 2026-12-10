@@ -1,19 +1,26 @@
 'use client';
 
-import { FC, useRef } from 'react';
-import { InputGroup, Input, InputProps, Select, SelectProps } from '@chakra-ui/react';
+import { FC } from 'react';
+import {
+	Input,
+	InputProps,
+	Flex,
+} from '@chakra-ui/react';
 import { FormControl } from '..';
-import { Icon } from '../../..';
+import Dropdown from '../../../cl/Dropdown';
 
-type InputContainerProps = InputProps &
-	SelectProps & {
-		label: string;
-		isRequired?: boolean;
-		helper?: string;
-		value: string | number | undefined;
-		placeholder?: any;
-		options: number[];
-	};
+type InputContainerProps = InputProps & {
+	label: string;
+	isRequired?: boolean;
+	helper?: string;
+	value: string | number | undefined;
+	placeholder?: any;
+	options: number[];
+	// FormInput hands these to every field input; stripped before the DOM spread.
+	formData?: any;
+	setFormData?: any;
+	setChangedData?: any;
+};
 
 const VFontSize: FC<InputContainerProps> = ({
 	label,
@@ -22,39 +29,30 @@ const VFontSize: FC<InputContainerProps> = ({
 	value,
 	helper,
 	options,
+	// FormInput's form-state props — not DOM attributes, so keep them out of `...props`.
+	formData: _formData,
+	setFormData: _setFormData,
+	setChangedData: _setChangedData,
 	...props
 }) => {
-	const ref = useRef<HTMLInputElement>(null);
-	const onRefClick = () => {
-		ref.current?.click();
-	};
 	return (
 		<FormControl
 			isRequired={isRequired}
 			label={label}
 			helper={helper}>
-			<InputGroup {...inputGroupCss}>
+			<Flex {...inputGroupCss}>
 				<Input
-					onClick={onRefClick}
 					{...inputCss}
 					placeholder={placeholder ? placeholder : label}
 					value={value}
 					{...props}
 				/>
 
-				<Select
-					icon={<Icon name='select' />}
+				<Dropdown
 					{...selectCss}
-					ref={ref}
-					isRequired={isRequired}
-					value={value}
-					{...props}>
-					<option
-						value=''
-						disabled
-						selected>
-						{value}
-					</option>
+					hideValue
+					value=''
+					onChange={v => props.onChange?.({ target: { name: props.name, value: v } } as any)}>
 					{options.map((option: any, i: number) => (
 						<option
 							key={i}
@@ -62,8 +60,8 @@ const VFontSize: FC<InputContainerProps> = ({
 							{option}
 						</option>
 					))}
-				</Select>
-			</InputGroup>
+				</Dropdown>
+			</Flex>
 		</FormControl>
 	);
 };
@@ -71,20 +69,18 @@ const VFontSize: FC<InputContainerProps> = ({
 const inputGroupCss: any = {
 	borderRadius: 'lg',
 	size: 'sm',
+	alignItems: 'center',
 };
 
-const inputCss: InputProps = {
+const inputCss: any = {
 	px: 3,
 	borderLeftRadius: 'lg',
 	borderRightWidth: 0,
-	focusBorderColor: 'container.borderLight',
 };
 
-const selectCss: SelectProps = {
-	w: '40px',
-	borderRadius: 'lg',
-	borderLeftRadius: 0,
-	focusBorderColor: 'container.borderLight',
+const selectCss: any = {
+	w: '44px',
+	flexShrink: 0,
 };
 
 //const options = [10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 32, 36, 40, 48, 64, 96, 128];

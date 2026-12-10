@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
-import { Grid, GridProps } from '@chakra-ui/react';
+import { Grid } from '@chakra-ui/react';
 
-const CartItemContainer = ({ children, ...props }: GridProps & { children: ReactNode }) => (
+const CartItemContainer = ({ children }: { children: ReactNode }) => (
 	<Grid
 		borderBottomWidth={1}
 		gridTemplateColumns='1fr 4fr 2fr'
@@ -10,8 +10,7 @@ const CartItemContainer = ({ children, ...props }: GridProps & { children: React
 		_dark={{
 			borderColor: 'stroke.deepD',
 		}}
-		w='full'
-		{...props}>
+		w='full'>
 		{children}
 	</Grid>
 );

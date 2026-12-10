@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { JsonView, useGetCartTotalMutation } from '../../../';
+import { useGetCartTotalMutation } from '../../../';
 import { Flex, Heading, Text } from '@chakra-ui/react';
 import { CartItemContainer as Container, QtyButtons, CartItemDeleteButton } from '.';
 

@@ -1,16 +1,17 @@
 'use client';
 
-import React, { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
-import { Button, Flex, Text, useDisclosure } from '@chakra-ui/react';
+import React, { FormEvent, useEffect, useState } from 'react';
+import { Button, Flex, useDisclosure } from '@chakra-ui/react';
+import { Plus } from 'lucide-react';
 
 import { useCustomToast, useIsMobile, useFormData } from '../../hooks';
+import { FooterStatus, FormSkeleton, formKeys, nounOf } from './CreateModal';
 
 import {
 	ModalFormSection,
 	usePostMutation,
 	FormMain,
 	DiscardButton,
-	Align,
 	DialogCloseButton,
 	DialogHeader,
 	DialogFooter,
@@ -19,6 +20,7 @@ import {
 	MenuItem,
 	useGetConfigQuery,
 } from '../..';
+import { styles } from '../../config';
 
 type CreateServerModalProps = {
 	trigger?: any;
@@ -57,7 +59,7 @@ const CreateServerModal = (props: CreateServerModalProps) => {
 		icon,
 	} = props;
 
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 
 	const { data, isFetching } = useGetConfigQuery(path);
 
@@ -98,23 +100,16 @@ const CreateServerModal = (props: CreateServerModalProps) => {
 		}
 	}, [isFetching]);
 
-	const successText = prompt?.successMsg || 'Item Added Successfully';
+	const successText = prompt?.successMsg || 'Item added successfully';
 
 	useCustomToast({
 		successText,
 		...result,
 	});
 
-	const handleKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
-		if (e.key === 'Enter') e.preventDefault();
-	};
-
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		e.stopPropagation();
-
-		if (isLoading) return;
-
 
 		let findExcludedFields: any = [];
 
@@ -154,20 +149,23 @@ const CreateServerModal = (props: CreateServerModalProps) => {
 
 	const footer = (
 		<>
+			{!isMobile && <FooterStatus />}
 			{!isMobile && (
 				<DiscardButton
-					isDisabled={isLoading}
+					disabled={isLoading}
 					onClick={onModalClose}>
-					Discard
+					Cancel
 				</DiscardButton>
 			)}
 			<Button
+				{...(styles.MODAL_BUTTON as any)}
 				{...(isMobile && { w: 'full' })}
 				type='submit'
-				pointerEvents={isLoading ? 'none' : 'auto'}
-				opacity={isLoading ? 0.6 : 1}
-				size='sm'>
-				{isLoading ? 'Processing...' : prompt?.btnText || 'Confirm'}
+				disabled={isFetching}
+				loading={isLoading}
+				loadingText='Creating'
+				spinnerPlacement='start'>
+				{prompt?.btnText || `Create ${nounOf(path)}`}
 			</Button>
 		</>
 	);
@@ -189,13 +187,25 @@ const CreateServerModal = (props: CreateServerModalProps) => {
 				onClose={onModalClose}>
 				<form
 					onSubmit={handleSubmit}
-					onKeyDown={handleKeyDown}>
-					<DialogHeader>{prompt?.title || title || `Create ${path}`}</DialogHeader>
-					<DialogCloseButton />
+					onKeyDown={formKeys(!isFetching && !isLoading)}>
+					<DialogHeader
+						divider
+						icon={
+							<Plus
+								size={18}
+								strokeWidth={1.75}
+							/>
+						}>
+						{prompt?.title ||
+							(!title || ['create', 'add', 'new'].includes(String(title).toLowerCase()) ? `New ${nounOf(path)}` : title)}
+					</DialogHeader>
+					<DialogCloseButton top={{ base: 4, md: 5 }} />
 
-					<DialogBody>
+					<DialogBody pt={{ base: 4, md: 5 }}>
 						<ModalFormSection>
-							{!isFetching && (
+							{isFetching ? (
+								<FormSkeleton />
+							) : (
 								<FormMain
 									fields={data?.form}
 									formData={formData}
@@ -205,9 +215,10 @@ const CreateServerModal = (props: CreateServerModalProps) => {
 								/>
 							)}
 						</ModalFormSection>
-						{isMobile && <Align py={5}>{footer}</Align>}
 					</DialogBody>
-					{!isMobile && <DialogFooter>{footer}</DialogFooter>}
+					{/* Pinned under the form on every screen; on a phone it holds the one
+					    full-width primary button, inset like the fields above it. */}
+					<DialogFooter>{footer}</DialogFooter>
 				</form>
 			</Dialog>
 		</>

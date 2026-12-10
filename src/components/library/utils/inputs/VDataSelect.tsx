@@ -1,9 +1,8 @@
 'use client';
 import { FC } from 'react';
-import { SelectProps } from '@chakra-ui/react';
 import { FormControl, SelectContainer, useGetSelectDataQuery } from '../..';
 
-type InputContainerProps = SelectProps & {
+type InputContainerProps = any & {
 	label: string;
 	isRequired?: boolean;
 	helper?: string;
@@ -23,6 +22,10 @@ const VDataSelect: FC<InputContainerProps> = ({
 	model,
 	valueKey = '_id',
 	labelKey = 'name',
+	// FormInput's form-state props — not DOM attributes, so keep them out of `...props`.
+	formData: _formData,
+	setFormData: _setFormData,
+	setChangedData: _setChangedData,
 	...props
 }) => {
 	const { data } = useGetSelectDataQuery(model);

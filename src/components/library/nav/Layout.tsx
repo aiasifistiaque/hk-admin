@@ -1,18 +1,100 @@
 'use client';
 
-import { FC, useEffect, ReactNode } from 'react';
-import { Flex, Heading, useMediaQuery, FlexProps, HeadingProps } from '@chakra-ui/react';
+import { FC, memo, useEffect, ReactNode } from 'react';
+import { Flex, Heading, IconButton, useMediaQuery, FlexProps, HeadingProps } from '@chakra-ui/react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 
-import { SelfMenu, SearchMenu } from '../menu';
+import { SelfMenu, SearchMenu, NotificationMenu } from '../menu';
+import FullScreenButton from '../menu/FullScreenButton';
 import { AuthWrapper } from '../wrappers';
 import ColorMode from '../components/color-mode/ColorMode';
-import { LayoutWrapper, Navbar, Sidebar, Body } from '../nav';
+import { LayoutWrapper, Navbar, Sidebar, Body, MainBody } from '../nav';
 import { Align, SpaceBetween } from '../containers';
 import { useIsMobile, useAppDispatch } from '../hooks';
-import { refresh, useGetQuery, navigate } from '../store';
+import { unselectAll, useGetQuery, navigate } from '../store';
 import { padding, sizes } from '../config';
+import Footer from './Footer';
+import { HOME, IS_ACCOUNTING_PANEL, IS_COMMERCE_PANEL, IS_TENANT_PANEL, getProjectSlug, tabTitle } from '../config/lib/constants/panel';
+import { AddNewMenu, CompanyName } from '../menu/AccountingHeader';
+import { useWorkspace } from '../tenant/useWorkspace';
+import WorkspaceSwitcher from '../tenant/WorkspaceSwitcher';
+import { CAPS } from '@/theme/tones';
+import { withWebsiteSetup } from './sidebar/useSidebarNav';
 
 const PX = { base: padding.BASE, md: padding.MD, lg: padding.LG };
+const ICON_SIZE = 17;
+
+/*
+ * Every page renders inside Layout and keeps its own state above it, so each
+ * change on a page (a keystroke in the route builder, a toggle) re-rendered
+ * the whole sidebar and the navbar menus with it. Memoized, they re-render
+ * only on their own state — the sidebar data, the signed-in admin.
+ */
+const MemoSidebar = memo(Sidebar);
+
+/**
+ * Back, like the browser's own button. A page opened straight from a link (a
+ * new tab, a bookmark) has nothing in this tab to go back to, so it goes home.
+ */
+const BackButton: FC = () => {
+	const router = useRouter();
+	const back = () => {
+		const fromHere = typeof document !== 'undefined' && document.referrer.startsWith(window.location.origin);
+		if (window.history.length > 1 && fromHere) router.back();
+		else router.push(HOME);
+	};
+	return (
+		<IconButton
+			size='xs'
+			variant='ghost'
+			aria-label='Back'
+			title='Back'
+			// A phone has its own back gesture; the space goes to the page's name.
+			display={{ base: 'none', md: 'inline-flex' }}
+			ml={-1.5}
+			color='inherit'
+			onClick={back}>
+			<ArrowLeft
+				size={16}
+				strokeWidth={1.75}
+			/>
+		</IconButton>
+	);
+};
+
+const NavActions = memo(function NavActions({ sidebarData }: { sidebarData: any }) {
+	return (
+		<Align
+			gap={1}
+			flexShrink={0}
+			ml={2}>
+			{/* Dark mode is a switch in the account menu (SelfMenu), under Themes. */}
+			{/* <ColorMode
+				size={ICON_SIZE}
+				position='navbar'
+			/> */}
+			{/* The tenant panel: which project/organization, and switching. */}
+			{/* The commerce panel works in one store: nothing to switch to. */}
+			{IS_TENANT_PANEL && !IS_COMMERCE_PANEL && <WorkspaceSwitcher />}
+			{/* Mint Accounting: the company, as DiziCashier's header shows it, and its + Add New menu. */}
+			{IS_ACCOUNTING_PANEL && <CompanyName />}
+			{IS_ACCOUNTING_PANEL && <AddNewMenu />}
+			{sidebarData && (
+				<SearchMenu
+					sidebarData={sidebarData}
+					iconSize={ICON_SIZE}
+				/>
+			)}
+			{/* Notifications come from per-record access, which tenant projects don't have yet. */}
+			{/* Computers only (FullScreenButton). */}
+			<FullScreenButton iconSize={ICON_SIZE} />
+			{!IS_COMMERCE_PANEL && <NotificationMenu iconSize={ICON_SIZE} />}
+			<SelfMenu iconSize={ICON_SIZE} />
+			{/* <CreateMenu /> */}
+		</Align>
+	);
+});
 
 export type FlexPropsType = FlexProps & {
 	children?: ReactNode;
@@ -25,6 +107,10 @@ type LayoutProps = FlexPropsType & {
 	type?: 'default' | 'pos';
 	hideColorMode?: boolean;
 	isLoading?: boolean;
+	/** The site footer under the page. Table pages turn it off: they page and scroll on their own. */
+	showFooter?: boolean;
+	/** The page fills the window under the navbar with no padding (and no footer) — full-screen tools. */
+	fullBleed?: boolean;
 };
 
 const Layout: FC<LayoutProps> = ({
@@ -33,16 +119,33 @@ const Layout: FC<LayoutProps> = ({
 	path = '/dashboard',
 	hideColorMode = false,
 	isLoading,
+	showFooter: footer = true,
+	fullBleed = false,
 	...props
 }) => {
+	const showFooter = footer && !fullBleed;
 	const dispatch = useAppDispatch();
 
 	useEffect(() => {
 		dispatch(navigate({ selected: path }));
-		dispatch(refresh());
+		// Not `refresh()` — that reset page/search/sort/filters back to
+		// defaults on every single page mount, which was clobbering the
+		// table's own URL-driven state (see useTableUrlSync) a moment after
+		// it hydrated. Row selection is still page-local and stale from a
+		// previous table, so that part still gets cleared.
+		dispatch(unselectAll());
 	}, []);
 
-	const [isLargerThan800] = useMediaQuery('(min-width: 800px)');
+	// The tab's title in the tenant panel: the page, then its project (or the
+	// organization outside one) — "Customers · Acme Store · MINT".
+	const { project, organization } = useWorkspace();
+	useEffect(() => {
+		if (!IS_TENANT_PANEL) return;
+		document.title = tabTitle(title, project?.name || (getProjectSlug() ? '' : organization?.name));
+	}, [title, project?.name, organization?.name]);
+
+	// Chakra UI v3: useMediaQuery expects an array and returns an array of booleans
+	const [isLargerThan800] = useMediaQuery(['(min-width: 800px)']);
 
 	const type = isLargerThan800 ? (props?.type == 'pos' ? 'pos' : 'default') : 'pos';
 	const isMobile = useIsMobile();
@@ -52,8 +155,6 @@ const Layout: FC<LayoutProps> = ({
 
 	const { data, isFetching, isError } = useGetQuery({ path: `/sidebar/crm/${sidebarType}` });
 
-	const ICON_SIZE = 17;
-
 	return (
 		<AuthWrapper>
 			<LayoutWrapper>
@@ -62,31 +163,41 @@ const Layout: FC<LayoutProps> = ({
 					px={PX}
 					w={showMenu ? 'full' : sizes.HOME_NAV_MAX_WIDTH}
 					left={showMenu ? 0 : sizes.HOME_NAV_LEFT}>
-					<SpaceBetween>
-						<Heading {...titleCss}>{title}</Heading>
+					{/* The title gives way to the buttons on the right: one line, cut
+					    short when it must. */}
+					<SpaceBetween
+						flex={1}
+						minW={0}>
+						<Flex
+							align='center'
+							gap={1.5}
+							minW={0}>
+							<BackButton />
+							<Heading
+								{...titleCss}
+								truncate>
+								{title}
+							</Heading>
+						</Flex>
 					</SpaceBetween>
-					<Align gap={1}>
-						<ColorMode
-							size={ICON_SIZE}
-							position='navbar'
-						/>
-						{data && (
-							<SearchMenu
-								sidebarData={data}
-								iconSize={ICON_SIZE}
-							/>
-						)}
-						<SelfMenu iconSize={ICON_SIZE} />
-						{/* <CreateMenu /> */}
-					</Align>
+					<NavActions sidebarData={Array.isArray(data) ? withWebsiteSetup(data) : data} />
 				</Navbar>
 				<Body>
-					{type == 'default' && <Sidebar />}
+					{type == 'default' && <MemoSidebar />}
 					<Flex
 						{...mainContainer}
 						pl={type !== 'default' ? 0 : sizes.HOME_NAV_LEFT}
+						// With a footer: at least a screen tall, the body taking the
+						// spare room, so a short or loading page keeps the footer at
+						// the bottom of the window rather than below the fold.
+						{...(showFooter && { minH: '100vh' })}
 						{...props}>
-						<Main>{!isLoading && children}</Main>
+						<MainBody
+							grow={showFooter}
+							bare={fullBleed}>
+							{!isLoading && children}
+						</MainBody>
+						{showFooter && <Footer />}
 					</Flex>
 				</Body>
 				{!hideColorMode && <ColorMode size={ICON_SIZE} />}
@@ -95,27 +206,15 @@ const Layout: FC<LayoutProps> = ({
 	);
 };
 
-const Main = ({ children }: { children: ReactNode }) => (
-	<Flex
-		pt={{ base: 2, md: 1 }}
-		flexDir='column'
-		gap={4}
-		overflowY='hidden'
-		h={`calc(100vh - ${sizes.NAV_HEIGHT})`}
-		px={PX}
-		pb='32px'
-		w='full'>
-		{children}
-	</Flex>
-);
-
+// The page's name in the navbar: the website's header caps.
 const titleCss: HeadingProps = {
+	as: 'p',
 	color: 'inherit',
 	_dark: {
 		color: 'inherit',
 	},
-	size: 'md',
-	fontFamily: 'Bebas Neue',
+	...CAPS,
+	fontSize: '12px',
 };
 
 const mainContainer: FlexProps = {

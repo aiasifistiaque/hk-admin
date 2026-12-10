@@ -1,30 +1,12 @@
 'use client';
 
-import {
-	Menu,
-	MenuGroup,
-	Flex,
-	Input,
-	useDisclosure,
-	MenuDivider,
-	Button,
-	Text,
-	Badge,
-} from '@chakra-ui/react';
+import { Menu, Flex, Input, useDisclosure, Button } from '@chakra-ui/react';
 import { useState, useRef } from 'react';
 
 import ItemOfMenu from './ItemOfMenu';
 import ButtonOfMenu from './ButtonOfMenu';
 
-import {
-	MenuContainer,
-	MenuItem,
-	CreateModal,
-	useGetAllQuery,
-	Column,
-	setVariantCartAddress,
-	useAppDispatch,
-} from '../';
+import { MenuContainer, MenuItem, CreateModal, useGetAllQuery } from '../';
 
 const WIDTH = '300px';
 const MAX_H = '300px';
@@ -42,13 +24,13 @@ const PosSelect = ({
 	path: string;
 	value: any;
 	setValue: any;
-	defaultValue: { _id: string | undefined; name: string };
+	defaultValue: { _id: string; name: string };
 	insert?: boolean;
 	insertPath?: string;
 	dataModel?: any;
 	id?: string;
 }) => {
-	const { onOpen, onClose, isOpen } = useDisclosure();
+	const { onOpen, onClose, open: isOpen } = useDisclosure();
 
 	const close = () => {
 		setSearch('');
@@ -60,7 +42,7 @@ const PosSelect = ({
 
 	const { data, isFetching, isError, error, isSuccess } = useGetAllQuery({
 		path,
-		limit: 999,
+		limit: '999',
 		sort: 'name',
 		search,
 	});
@@ -69,35 +51,20 @@ const PosSelect = ({
 		setSearch(e.target.value);
 	};
 
-	const dispatch = useAppDispatch();
-
 	const handleChange = (e: any) => {
 		setTitle(e?.name);
 		setValue(e?._id);
-		dispatch(
-			setVariantCartAddress({
-				name: e?.name || '',
-				phone: e?.phone || '',
-				address: e?.address || '',
-			})
-		);
 		onClose();
 	};
 
 	const renderMenuItems = data?.doc?.map((item: any, i: number) => (
 		<ItemOfMenu
 			filter={path}
+			value={item?._id}
 			id={item?._id}
 			key={i}
 			onClick={() => handleChange(item)}>
-			<Column gap={0}>
-				<Text fontWeight='bold'>
-					{item?.name}
-					{item?.isRegisteredOnline && ' 🟢'}
-				</Text>
-				{item?.email && <Text fontSize='13px'>{item?.email}</Text>}
-				{item?.phone && <Text fontSize='14px'>{item?.phone}</Text>}
-			</Column>
+			{item?.name}
 		</ItemOfMenu>
 	));
 	const btnRef = useRef<any>(null);
@@ -116,51 +83,40 @@ const PosSelect = ({
 				}
 				type='post'
 			/>
-			<Menu
-				isLazy
-				onClose={close}>
-				{() => (
-					<>
-						<ButtonOfMenu
-							h='36px'
-							borderRadius='sm'
-							isActive={isOpen}>
-							{title}
-						</ButtonOfMenu>
+			<Menu.Root
+				lazyMount
+				onOpenChange={e => (e.open ? null : close())}>
+				<ButtonOfMenu>{title}</ButtonOfMenu>
 
-						<MenuContainer w={WIDTH}>
-							<MenuGroup>
-								<Flex
-									p={2}
-									py={1}>
-									<Input
-										placeholder='Search'
-										value={search}
-										onChange={handleSearch}
-									/>
-								</Flex>
-							</MenuGroup>
+				<MenuContainer w={WIDTH}>
+					<Flex
+						p={2}
+						py={1}>
+						<Input
+							placeholder='Search'
+							value={search}
+							onChange={handleSearch}
+						/>
+					</Flex>
 
-							<MenuDivider />
-							{insert && <MenuItem onClick={() => btnRef.current.click()}>Add {path}</MenuItem>}
+					<Menu.Separator />
+					{insert && <MenuItem onClick={() => btnRef.current.click()}>Add {path}</MenuItem>}
 
-							<MenuDivider />
-							<Column
-								w='100%'
-								maxH={MAX_H}
-								overflowX='hidden'
-								overflowY='scroll'>
-								<MenuItem
-									w={WIDTH}
-									onClick={() => handleChange(defaultValue)}>
-									{defaultValue?.name || `Select`}
-								</MenuItem>
-								{renderMenuItems}
-							</Column>
-						</MenuContainer>
-					</>
-				)}
-			</Menu>
+					<Menu.Separator />
+					<Flex
+						flexDir='column'
+						w='100%'
+						maxH={MAX_H}
+						overflowY='scroll'>
+						<MenuItem
+							w={WIDTH}
+							onClick={() => handleChange(defaultValue)}>
+							{defaultValue?.name || `Select`}
+						</MenuItem>
+						{renderMenuItems}
+					</Flex>
+				</MenuContainer>
+			</Menu.Root>
 		</>
 	);
 };

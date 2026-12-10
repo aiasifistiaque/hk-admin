@@ -33,10 +33,9 @@ const ViewProductContainer: FC<ViewContentContainerType> = ({
 					<EditContentModal
 						data={data}
 						path={path}
-						slug=''
 						dataModel={dataModel}>
 						<Button
-							colorScheme='gray'
+							colorPalette='gray'
 							size='sm'>
 							Edit
 						</Button>

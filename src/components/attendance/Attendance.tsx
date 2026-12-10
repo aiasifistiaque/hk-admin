@@ -31,7 +31,7 @@ const Attendance: FC<AttendanceProps> = ({
 				onSubmit={handleSubmit}
 				style={{ width: '100%' }}>
 				<Center
-					bg='white'
+					bg='bg.panel'
 					_dark={{ bg: 'sidebar.dark' }}
 					p={{ base: 4, md: 8 }}
 					flexDir='column'
@@ -59,7 +59,7 @@ const Attendance: FC<AttendanceProps> = ({
 						mt={4}
 						w='full'
 						borderRadius='lg'
-						isLoading={isLoading}
+						loading={isLoading}
 						size='md'
 						type='submit'>
 						Submit

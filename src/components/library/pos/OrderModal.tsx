@@ -1,34 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import {
-	Modal,
-	ModalOverlay,
-	ModalHeader,
-	ModalBody,
-	ModalCloseButton,
-	Button,
-	useDisclosure,
-	Grid,
-	Flex,
-	Heading,
-	Drawer,
-	DrawerOverlay,
-	DrawerCloseButton,
-	DrawerHeader,
-	DrawerBody,
-	useColorModeValue,
-	Text,
-} from '@chakra-ui/react';
+import { Button, useDisclosure, Grid, Flex, Heading, Drawer, Portal } from '@chakra-ui/react';
+import { useColorMode } from '@/components/ui/color-mode';
 
 import PosInput from './PosInput';
 import OrderPriceDetails from './pos-card/OrderPriceDetails/OrderPriceDetails';
-import {
-	JsonView,
-	resetVariantCart,
-	useAddOrderMutation,
-	useGetCartTotalMutation,
-	usePostMutation,
-} from '../';
+import { useAddOrderMutation, useGetCartTotalMutation } from '../';
 
 import {
 	resetCart,
@@ -42,6 +19,9 @@ import {
 	useIsMobile,
 	SpaceBetween,
 	VCheckbox,
+	GenericModal,
+	GenericModalHeader,
+	GenericModalBody,
 } from '../';
 import {
 	OrderAddress,
@@ -55,9 +35,9 @@ import {
 import { useRouter } from 'next/navigation';
 
 const OrderModal = () => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 	const { cartItems, total, user, subTotal, discount, vat, shipping, address, isAddressSet } =
-		useAppSelector(state => state.variantCart);
+		useAppSelector(state => state.cart);
 	const dispatch = useAppDispatch();
 	const router = useRouter();
 
@@ -70,7 +50,7 @@ const OrderModal = () => {
 	const [emailReceipt, setEmailReceipt] = useState(false);
 	const [trnxRef, setTrnxRef] = useState<any>();
 
-	const [createOrder, createOrderResult] = usePostMutation();
+	const [createOrder, createOrderResult] = useAddOrderMutation();
 	const { isSuccess, isError, isLoading, error, data } = createOrderResult;
 
 	useEffect(() => {
@@ -98,53 +78,31 @@ const OrderModal = () => {
 		...createOrderResult,
 	});
 
-	// const invoice = getInvoiceTotal({
-	// 	items,
-	// 	discount: formData?.discount,
-	// 	shipping: formData?.shippingCost,
-	// });
-
 	const handleCreateOrder = () => {
 		createOrder({
-			invalidate: ['orders', 'products'],
-			path: 'orders',
-			body: {
-				cart: result?.data,
-				paymentMethod,
-				paymentAmount: paidAmount,
-				note,
-				address,
-				customer: user,
-				paidAmount,
-				origin: 'pos-terminal',
-				trnxRef,
-				emailReceipt,
-				status,
-			},
+			cart: result?.data,
+			paymentMethod,
+			paymentAmount: paidAmount,
+			paidAmount,
+			note,
+			status,
+			address,
+			customer: user,
+			emailReceipt,
+			trnxRef,
 		});
-		// createOrder({
-		// 	cart: result?.data,
-		// 	paymentMethod,
-		// 	paymentAmount: paidAmount,
-		// 	paidAmount,
-		// 	note,
-		// 	status,
-		// 	address,
-		// 	customer: user,
-		// 	emailReceipt,
-		// 	trnxRef,
-		// });
 	};
 
 	useEffect(() => {
 		if (!isLoading && isSuccess) {
-			dispatch(resetVariantCart());
+			dispatch(resetCart());
 			onModalClose();
 			router.push(`/orders/${data?._id}`);
 		}
 	}, [isLoading]);
 
-	const borderColor = useColorModeValue('#bbb', 'stroke.deepD');
+	const { colorMode } = useColorMode();
+	const borderColor = colorMode === 'light' ? 'border.emphasized' : 'stroke.deepD';
 
 	const renderLeftSection = (
 		<>
@@ -155,22 +113,20 @@ const OrderModal = () => {
 				<OrderItemHeading textAlign='right'>Amount</OrderItemHeading>
 			</OrderRightSectionContainer>
 			<OrderItemsContainer>
-				{cartItems?.map((item: any, i: number) => (
+				{result?.data?.items?.map((item: any, i: number) => (
 					<Grid
 						gridTemplateColumns='2fr 1fr 1fr 1fr'
 						key={i}>
-						{/* <JsonView data={item} /> */}
 						<OrderItemText fontWeight='600'>
-							{i + 1}. {item?.name} {item?.variantName && `- (${item?.variantName})`} <br />{' '}
-							{item?.sku && <>SKU: {item?.sku}</>}{' '}
+							{i + 1}. {item?.name}
 						</OrderItemText>
 						<OrderItemText textAlign='center'>
-							{currency.symbol} {item?.unitPrice?.toFixed(2)?.toLocaleString()}
+							{item?.unitPrice?.toFixed(2)?.toLocaleString()}
 						</OrderItemText>
 						<OrderItemText textAlign='center'>{item?.qty}</OrderItemText>
 						<OrderItemText textAlign='right'>
 							{currency.symbol}
-							{(item?.unitPrice * item?.qty)?.toFixed(2)?.toLocaleString()}
+							{item?.totalPrice?.toFixed(2)?.toLocaleString()}
 						</OrderItemText>
 					</Grid>
 				))}
@@ -221,7 +177,7 @@ const OrderModal = () => {
 				valueType='select'
 				onChange={(e: any) => setPaymentMethod(e?.target?.value)}
 				label='Payment Method'
-				options={['cod', 'cash', 'card', 'check', 'bkash', 'nagad', 'other']}
+				options={['cash', 'card', 'bkash', 'nagad', 'other']}
 			/>
 			<PosInput
 				value={trnxRef}
@@ -245,7 +201,7 @@ const OrderModal = () => {
 				]}
 			/>
 			<VCheckbox
-				isChecked={emailReceipt}
+				// checked={emailReceipt}
 				onChange={(e: any) => setEmailReceipt(e.target.checked)}
 				label='Email Receipt'
 			/>
@@ -259,11 +215,82 @@ const OrderModal = () => {
 
 	const isSmallScreen = useIsMobile();
 
-	const Container = isSmallScreen ? Drawer : Modal;
-	const Overlay = isSmallScreen ? DrawerOverlay : ModalOverlay;
-	const CloseButton = isSmallScreen ? DrawerCloseButton : ModalCloseButton;
-	const Header = isSmallScreen ? DrawerHeader : ModalHeader;
-	const Body = isSmallScreen ? DrawerBody : ModalBody;
+	const modalContent = (
+		<>
+			<GenericModalHeader>
+				Order Details
+				{isAddressSet && (
+					<OrderCustomer
+						data={{ name: address?.name, email: address?.email, phone: address?.phone }}
+					/>
+				)}
+				{isAddressSet && <OrderAddress address={{ ...address }} />}
+			</GenericModalHeader>
+			<GenericModalBody>
+				<Grid
+					display={{ base: 'flex', md: 'grid' }}
+					flexDir={{ base: 'column', md: 'row' }}
+					gridTemplateColumns={{ base: '1fr', md: '3fr 2fr' }}
+					gap={10}>
+					<Flex flexDirection='column'>{renderLeftSection}</Flex>
+					<Column
+						flex={1}
+						gap={4}>
+						<Column
+							flex={1}
+							gap={1}>
+							{renderRightSection}
+						</Column>
+
+						<OrderButton
+							onClick={handleCreateOrder}
+							loading={createOrderResult?.isLoading}>
+							Confirm & Pay
+						</OrderButton>
+					</Column>
+				</Grid>
+			</GenericModalBody>
+		</>
+	);
+
+	const drawerContent = (
+		<>
+			<Drawer.Header>
+				Order Details
+				{isAddressSet && (
+					<OrderCustomer
+						data={{ name: address?.name, email: address?.email, phone: address?.phone }}
+					/>
+				)}
+				{isAddressSet && <OrderAddress address={{ ...address }} />}
+				<Drawer.CloseTrigger />
+			</Drawer.Header>
+			<Drawer.Body>
+				<Grid
+					display={{ base: 'flex', md: 'grid' }}
+					flexDir={{ base: 'column', md: 'row' }}
+					gridTemplateColumns={{ base: '1fr', md: '3fr 2fr' }}
+					gap={10}>
+					<Flex flexDirection='column'>{renderLeftSection}</Flex>
+					<Column
+						flex={1}
+						gap={4}>
+						<Column
+							flex={1}
+							gap={1}>
+							{renderRightSection}
+						</Column>
+
+						<OrderButton
+							onClick={handleCreateOrder}
+							loading={createOrderResult?.isLoading}>
+							Confirm & Pay
+						</OrderButton>
+					</Column>
+				</Grid>
+			</Drawer.Body>
+		</>
+	);
 
 	return (
 		<>
@@ -275,58 +302,29 @@ const OrderModal = () => {
 				Confirm Order
 			</Button>
 
-			<Container
-				{...(!isSmallScreen && { isCentered: true })}
-				{...(isSmallScreen && { placement: 'bottom' })}
-				closeOnOverlayClick={false}
-				size='5xl'
-				isOpen={isOpen}
-				onClose={onModalClose}>
-				<Overlay />
-				<ModalContainer isSmallScreen={isSmallScreen}>
-					<Header>
-						Order Details
-						{/* {isAddressSet && (
-							<OrderCustomer data={{ name: address?.name, email: address?.email }} />
-						)} */}
-						{isAddressSet && (
-							<Text
-								mt={2}
-								fontSize='.9rem'
-								fontWeight='500'>
-								<b>Recipient:</b> {address?.name} {address?.email && `, Email: ${address?.email}`}
-								{address?.phone && `, Phone: ${address?.phone}`}
-							</Text>
-						)}
-						{isAddressSet && <OrderAddress address={{ ...address }} />}
-					</Header>
-					<CloseButton />
-					<Body>
-						<Grid
-							display={{ base: 'flex', md: 'grid' }}
-							flexDir={{ base: 'column', md: 'row' }}
-							gridTemplateColumns={{ base: '1fr', md: '3fr 2fr' }}
-							gap={10}>
-							<Flex flexDirection='column'>{renderLeftSection}</Flex>
-							<Column
-								flex={1}
-								gap={4}>
-								<Column
-									flex={1}
-									gap={1}>
-									{renderRightSection}
-								</Column>
-
-								<OrderButton
-									onClick={handleCreateOrder}
-									isLoading={createOrderResult?.isLoading}>
-									Confirm & Pay
-								</OrderButton>
-							</Column>
-						</Grid>
-					</Body>
-				</ModalContainer>
-			</Container>
+			{isSmallScreen ? (
+				<Drawer.Root
+					lazyMount
+					unmountOnExit
+					open={isOpen}
+					placement='bottom'
+					onOpenChange={e => (e.open ? onOpen() : onModalClose())}>
+					<Portal>
+						<Drawer.Backdrop />
+						<Drawer.Positioner>
+							<Drawer.Content>{drawerContent}</Drawer.Content>
+						</Drawer.Positioner>
+					</Portal>
+				</Drawer.Root>
+			) : (
+				<GenericModal
+					isOpen={isOpen}
+					onClose={onModalClose}
+					size='full'
+					closeOnOverlayClick={false}>
+					{modalContent}
+				</GenericModal>
+			)}
 		</>
 	);
 };

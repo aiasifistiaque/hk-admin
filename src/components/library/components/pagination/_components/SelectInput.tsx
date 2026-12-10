@@ -1,19 +1,16 @@
-import { Select } from '@chakra-ui/react';
+import Dropdown from '../../../cl/Dropdown';
 import { SelectChild } from '../../../types';
 
-const SelectInput = ({ children, ...props }: SelectChild) => (
-	<Select
-		cursor='pointer'
+const SelectInput = ({ children, placeholder, name, value, onChange, ...props }: SelectChild) => (
+	<Dropdown
 		size='sm'
-		_light={{
-			bg: 'container.newLight',
-		}}
-		fontWeight='600'
-		fontSize={12}
-		borderRadius={4}
+		name={name}
+		value={value}
+		placeholder={placeholder || 'Select option'}
+		onChange={v => onChange?.({ target: { name, value: v } })}
 		{...props}>
 		{children}
-	</Select>
+	</Dropdown>
 );
 
 export default SelectInput;

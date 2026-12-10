@@ -1,4 +1,4 @@
-import { Flex, FlexProps, Heading, Button, useColorModeValue, Text } from '@chakra-ui/react';
+import { Flex, FlexProps, Heading, Button, Text } from '@chakra-ui/react';
 import Link from 'next/link';
 import { FC } from 'react';
 
@@ -35,18 +35,12 @@ const BackendPageHeading: FC<PageHeadingProps> = ({
 	export: exportData,
 	...props
 }) => {
-	const iconColor = useColorModeValue('#fafafa', '#171717');
 	const btn = (
-		<Button
-			size='sm'
-			pl={3}
-			leftIcon={
-				<Icon
-					size={18}
-					name='add'
-					color={iconColor}
-				/>
-			}>
+		<Button size='sm'>
+			<Icon
+				size={18}
+				name='add'
+			/>
 			{button}
 		</Button>
 	);

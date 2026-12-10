@@ -1,5 +1,5 @@
 import React from 'react';
-import { JsonView, TableObjectProps } from '@/components/library';
+import { TableObjectProps } from '@/components/library';
 import { viewAllDataFields } from '@/models/order';
 import TableCustom from '../library/sections/table/TableCustom';
 
@@ -14,7 +14,7 @@ const viewAll: TableObjectProps = {
 	filters: false,
 	pagination: false,
 	limit: 5,
-	preferences: ['invoice', 'customer.name', 'status', 'orderDate', 'total', 'totalItems'],
+	preferences: ['customer.name', 'totalItems', 'status', 'total', 'dueAmount', 'profit'],
 	// select: {
 	// 	show: true,
 	// 	menu: multiSelectMenu,
@@ -31,14 +31,7 @@ const viewAll: TableObjectProps = {
 };
 
 const OrderTable = () => {
-	return (
-		<>
-			<TableCustom
-				// debug
-				table={viewAll}
-			/>
-		</>
-	);
+	return <TableCustom table={viewAll} />;
 };
 
 export default OrderTable;

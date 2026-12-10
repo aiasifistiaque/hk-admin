@@ -23,12 +23,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Shop Management',
-		title: 'My Companies',
-		href: '/organizations',
-		icon: 'shop',
-		path: 'organizations',
-	},
-	{
+		sectionIcon: 'store',
 		title: 'Shops Management',
 		href: '/shops',
 		icon: 'shop',
@@ -68,6 +63,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Theme',
+		sectionIcon: 'palette',
 		title: 'Themes',
 		href: '/themes',
 		icon: 'product',
@@ -78,18 +74,6 @@ const sidebar: SidebarItemType[] = [
 		href: '/purchased-themes',
 		icon: 'purchase',
 		path: 'purchased-themes',
-	},
-	{
-		title: 'Purchase Returns',
-		href: '/purchasereturns',
-		icon: 'purchase',
-		path: 'purchasereturns',
-	},
-	{
-		title: 'Retrun customer item',
-		href: '/product-return',
-		icon: 'order',
-		path: 'product-return',
 	},
 	{
 		title: 'Leads',
@@ -112,6 +96,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Project Management',
+		sectionIcon: 'folder-kanban',
 		title: 'Projects',
 		href: '/projects',
 		icon: 'project',
@@ -133,6 +118,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Admin Management',
+		sectionIcon: 'shield',
 		title: 'Admin List',
 		href: '/admins',
 		icon: 'customer',
@@ -172,6 +158,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Career',
+		sectionIcon: 'briefcase',
 		title: 'Job Posts',
 		href: '/jobposts',
 		icon: 'customer',
@@ -186,6 +173,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Accounts',
+		sectionIcon: 'wallet',
 		title: 'Invoices',
 		href: '/invoices',
 		icon: 'invoice',
@@ -210,14 +198,9 @@ const sidebar: SidebarItemType[] = [
 		path: 'subscriptions',
 	},
 	{
-		title: 'Todays Transaction Report',
-		href: '/todaystransaction',
-		icon: 'invoice',
-		path: 'todaystransaction',
-	},
-	{
 		startOfSection: true,
 		sectionTitle: 'HR',
+		sectionIcon: 'users-round',
 		title: 'Employees',
 		href: '/employees',
 		icon: 'employee',
@@ -232,6 +215,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Framework Doc',
+		sectionIcon: 'book-open',
 		title: 'Components',
 		href: '/components',
 		icon: 'customer',
@@ -246,6 +230,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Planning',
+		sectionIcon: 'clipboard-list',
 		title: 'Plan Project',
 		href: '/plannedprojects',
 		icon: 'customer',
@@ -279,6 +264,13 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Website Settings',
+		sectionIcon: 'settings',
+		title: 'Content',
+		href: '/contents',
+		icon: 'blog',
+		path: 'contents',
+	},
+	{
 		title: 'Featured Projects',
 		href: '/portfolios',
 		icon: 'customer',
@@ -312,6 +304,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Website Components',
+		sectionIcon: 'puzzle',
 		title: 'Service Offers',
 		href: '/offers',
 		icon: 'customer',
@@ -339,6 +332,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'TC Blog',
+		sectionIcon: 'rss',
 		title: 'Blog',
 		href: '/blogs',
 		icon: 'blog',
@@ -353,6 +347,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Resources',
+		sectionIcon: 'folder-open',
 		title: 'Dev Resources',
 		href: '/resources',
 		icon: 'settings-fill',
@@ -368,6 +363,7 @@ const sidebar: SidebarItemType[] = [
 	{
 		startOfSection: true,
 		sectionTitle: 'Account Settings',
+		sectionIcon: 'settings-2',
 		title: 'Settings',
 		href: '/settings',
 		icon: 'settings-fill',

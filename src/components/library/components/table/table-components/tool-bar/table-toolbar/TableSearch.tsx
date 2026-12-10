@@ -1,19 +1,28 @@
 import { useState, useRef, useEffect } from 'react';
-import { Button, Input, InputGroup, InputRightAddon } from '@chakra-ui/react';
-import { TbX } from 'react-icons/tb';
+import { Button, Input, Group, InputProps } from '@chakra-ui/react';
 
-import { useAppDispatch } from '../../../../../hooks';
-import { updateTable } from '../../../../../store';
-import { inputGroupCss, inputCss, addOnCss } from './TableSearch.styles';
+import { useAppDispatch, useAppSelector } from '../../../../../hooks';
+import { radius, sizes } from '../../../../../config';
+import { updateTable, Icon } from '../../../../..';
 
 const TableSearch = () => {
-	const [value, setValue] = useState<string>('');
+	const { search } = useAppSelector((state: any) => state.table);
+	const [value, setValue] = useState<string>(search || '');
 	const dispatch = useAppDispatch();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const btnRef = useRef<any>(null);
 
+	// Redux `search` only changes on submit (below) or when the URL-sync hook
+	// hydrates it from the query string on load — the latter can land after
+	// this input's own initial render, which would otherwise leave the box
+	// looking empty while the table is actually filtered.
+	useEffect(() => {
+		setValue(search || '');
+	}, [search]);
+
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
+			// Check if either Alt (Option) or Meta (Command) and 'f' are pressed
 			if (e.altKey && e.key.toLowerCase() === 'ƒ') {
 				e.preventDefault();
 				inputRef.current?.focus();
@@ -28,52 +37,72 @@ const TableSearch = () => {
 		return () => window.removeEventListener('keydown', handleKeyDown);
 	}, []);
 
-	const handleSearch = () => {
-		const cleanSearch = value.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
-		dispatch(updateTable({ search: cleanSearch }));
-	};
-
-	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const val = e.target.value;
-		setValue(val);
-		const cleanSearch = val.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
-		
-		if (cleanSearch.length >= 2 || cleanSearch.length === 0) {
-			dispatch(updateTable({ search: cleanSearch }));
-		}
-	};
-
-	const handleClear = () => {
-		setValue('');
-		dispatch(updateTable({ search: '' }));
-		inputRef.current?.focus();
-	};
-
-	const enterClicked = (e: React.KeyboardEvent<HTMLInputElement>) => {
+	const handleSearch = () => dispatch(updateTable({ search: value }));
+	const enterClicked = (e: any) => {
 		if (e.key === 'Enter') handleSearch();
 	};
 
 	return (
-		<InputGroup {...inputGroupCss}>
+		<Group
+			{...inputGroupCss}
+			attached>
 			<Input
 				ref={inputRef}
 				type='text'
 				{...inputCss}
 				value={value}
 				onKeyDown={enterClicked}
-				onChange={handleChange}
+				onChange={e => setValue(e.target.value)}
 			/>
-			<InputRightAddon
+			<Button
 				ref={btnRef}
-				as={Button}
-				onClick={handleClear}
-				colorScheme='gray'
-				_dark={{ bg: 'container.dark' }}
+				onClick={handleSearch}
 				{...addOnCss}>
-				<TbX size={16} />
-			</InputRightAddon>
-		</InputGroup>
+				<Icon
+					name='search'
+					size={14}
+				/>
+			</Button>
+		</Group>
 	);
+};
+
+const inputGroupCss: any = {
+	flex: 1,
+	size: 'sm',
+	w: { base: 'full', lg: 300 },
+};
+
+const inputCss: InputProps = {
+	px: 3,
+	h: sizes.SEARCH_BAR_HEIGHT,
+	fontSize: '14px',
+	bg: 'field.bg',
+	color: 'fg',
+	borderColor: 'field.border',
+	borderLeftRadius: radius.INPUT,
+	placeholder: 'Search... (⌘ + F)',
+	_placeholder: { fontSize: '14px', color: 'field.placeholder' },
+	_hover: { borderColor: 'field.borderHover' },
+	// The button is attached to the right, so the focus ring is drawn on the
+	// group instead — a ring on the input alone would cut through the seam.
+	_focusVisible: {
+		outline: 'none',
+		borderColor: 'field.focusRing',
+		zIndex: 1,
+	},
+};
+
+const addOnCss = {
+	h: sizes.SEARCH_BAR_HEIGHT,
+	w: sizes.SEARCH_BAR_HEIGHT,
+	minW: sizes.SEARCH_BAR_HEIGHT,
+	borderRightRadius: radius.INPUT,
+	borderWidth: '1px',
+	borderColor: 'field.border',
+	bg: 'field.bg',
+	color: 'fg.muted',
+	_hover: { bg: 'bg.subtle', color: 'fg' },
 };
 
 export default TableSearch;

@@ -31,7 +31,7 @@
 // 	children,
 // 	path = 'nexa',
 // }) => {
-// 	const { isOpen, onOpen, onClose } = useDisclosure();
+// 	const {open: isOpen, onOpen, onClose } = useDisclosure();
 // 	const cancelRef = useRef<any>(undefined);
 
 // 	const [trigger, result] = useDeleteByIdMutation();
@@ -86,13 +86,13 @@
 // 									ref={cancelRef}
 // 									onClick={closeItem}
 // 									size='sm'
-// 									colorScheme='gray'>
+// 									colorPalette='gray'>
 // 									Discard
 // 								</Button>
 // 							)}
 // 							<Button
 // 								isLoading={result?.isLoading}
-// 								colorScheme='red'
+// 								colorPalette='red'
 // 								onClick={handleDelete}
 // 								ml={2}
 // 								size='sm'>
@@ -110,24 +110,12 @@
 
 'use client';
 
-import {
-	AlertDialog,
-	AlertDialogBody,
-	AlertDialogFooter,
-	AlertDialogOverlay,
-	Button,
-	Flex,
-	useDisclosure,
-} from '@chakra-ui/react';
+import { Button, Flex, useDisclosure, Portal } from '@chakra-ui/react';
+import { Dialog } from '@chakra-ui/react';
 import { useEffect, ReactNode, FC, useRef } from 'react';
 
-import {
-	useCustomToast,
-	AlertDialogHeader,
-	AlertDialogContent,
-	useDeleteByIdMutation,
-	useDeleteProductlistByKeyIdMutation,
-} from '../..';
+import { useCustomToast, useDeleteByIdMutation, useDeleteProductlistByKeyIdMutation } from '../..';
+import ModalFooter from '../../modals/modal-components/CustomModalFooter';
 
 type DeleteItemModalProps = {
 	title?: string;
@@ -144,7 +132,7 @@ const DeleteProductListModal: FC<DeleteItemModalProps> = ({
 	path = 'pulse',
 	productListKeys,
 }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
 	const cancelRef = useRef<any>(undefined);
 	const [trigger, result] = useDeleteByIdMutation();
 	const [triggerProduct, productResult] = useDeleteProductlistByKeyIdMutation();
@@ -203,40 +191,47 @@ const DeleteProductListModal: FC<DeleteItemModalProps> = ({
 		<>
 			<Flex onClick={onOpen}>{children}</Flex>
 
-			<AlertDialog
-				isOpen={isOpen}
-				leastDestructiveRef={cancelRef}
-				onClose={closeItem}>
-				<AlertDialogOverlay>
-					<AlertDialogContent>
-						<AlertDialogHeader>Delete {title}</AlertDialogHeader>
+			<Dialog.Root
+				lazyMount
+				unmountOnExit
+				open={isOpen}
+				onOpenChange={(e: any) => (e.open ? onOpen() : closeItem())}
+				role='alertdialog'>
+				<Portal>
+					<Dialog.Backdrop />
+					<Dialog.Positioner>
+						<Dialog.Content>
+							<Dialog.Header>
+								<Dialog.Title>Delete {title}</Dialog.Title>
+							</Dialog.Header>
 
-						<AlertDialogBody>
-							Are you sure? You {`can't`} undo this action afterwards.
-						</AlertDialogBody>
+							<Dialog.Body>Are you sure? You {`can't`} undo this action afterwards.</Dialog.Body>
 
-						<AlertDialogFooter>
-							{!result?.isLoading && (
+							<ModalFooter>
+								{!result?.isLoading && (
+									<Dialog.ActionTrigger asChild>
+										<Button
+											onClick={closeItem}
+											px={3}
+											size='sm'
+											variant='outline'>
+											Discard
+										</Button>
+									</Dialog.ActionTrigger>
+								)}
 								<Button
-									ref={cancelRef}
-									onClick={closeItem}
-									size='sm'
-									colorScheme='gray'>
-									Discard
+									loading={result?.isLoading}
+									colorPalette='red'
+									onClick={handleDelete}
+									px={3}
+									size='sm'>
+									Delete
 								</Button>
-							)}
-							<Button
-								isLoading={result?.isLoading}
-								colorScheme='red'
-								onClick={handleDelete}
-								ml={2}
-								size='sm'>
-								Delete
-							</Button>
-						</AlertDialogFooter>
-					</AlertDialogContent>
-				</AlertDialogOverlay>
-			</AlertDialog>
+							</ModalFooter>
+						</Dialog.Content>
+					</Dialog.Positioner>
+				</Portal>
+			</Dialog.Root>
 		</>
 	);
 };

@@ -1,5 +1,14 @@
 import { BASE_LIMIT } from '../..';
-import mainApi from './mainApi';
+import mainApi, { routeTags } from './mainApi';
+import { IS_ACCOUNTING_PANEL } from '../../config/lib/constants/panel';
+import { specForm } from '../../accounting/formSpecs';
+
+/** A drafts record's waiting publish and take-off (backend docs/cms CMS-11), and who set each. */
+export type RecordSchedule = { publishAt: string | null; unpublishAt: string | null; publishBy: string; unpublishBy: string };
+
+/** Pages a save changed through Linked Relationships (`linked` in its answer) — refreshed too. */
+const linkedRoutes = (result: any): string[] =>
+	Array.isArray(result?.linked) ? [...new Set<string>(result.linked.map((l: any) => l?.route).filter(Boolean))] : [];
 
 export const userApi = mainApi.injectEndpoints({
 	overrideExisting: true,
@@ -21,6 +30,11 @@ export const userApi = mainApi.injectEndpoints({
 
 		getConfig: builder.query<any, string>({
 			query: (path: string) => `${path}/get/config`,
+			// Mint Accounting: every add / edit form in DiziCashier's order and words (accounting/formSpecs.ts).
+			transformResponse: (config: any, _meta, path) =>
+				IS_ACCOUNTING_PANEL && Array.isArray(config?.form)
+					? { ...config, form: specForm(String(path).replace(/^\/+/, ''), config.form) }
+					: config,
 			providesTags: ['config'],
 		}),
 
@@ -29,14 +43,14 @@ export const userApi = mainApi.injectEndpoints({
 				url: `${path}/get/count`,
 				params: { ...filters },
 			}),
-			providesTags: (result, error, { path }) => [path],
+			providesTags: (result, error, { path }) => routeTags(path),
 		}),
 		getSum: builder.query<any, any>({
 			query: ({ path, field, filters = {} }: { path: string; field: string; filters?: any }) => ({
 				url: `${path}/get/sum/${field}`,
 				params: { ...filters },
 			}),
-			providesTags: (result, error, { path }) => [path],
+			providesTags: (result, error, { path }) => routeTags(path),
 		}),
 		getAll: builder.query<any, any>({
 			query: ({
@@ -51,36 +65,46 @@ export const userApi = mainApi.injectEndpoints({
 				url: path,
 				params: { sort, page, limit, search, isActive, ...filters },
 			}),
-			providesTags: (result, error, { path }) => [path],
+			providesTags: (result, error, { path }) => routeTags(path),
 		}),
 
 		getSelectData: builder.query<any, string>({
-			query: (id: any, sort?: string) => `${id}?limit=1000&sort=name`,
+			query: (id: any) => `${id}?limit=1000&sort=name`,
 			providesTags: ['filters', 'products', 'brands', 'categories', 'coupons', 'collections'],
 		}),
-		getDataTags: builder.query<any, any>({
-			query: ({ path, sort = 'name' }: { path: string; sort?: string }) =>
-				`${path}?limit=1000&sort=${sort}`,
-			providesTags: ['filters', 'products', 'brands', 'categories', 'coupons', 'collections'],
+		/**
+		 * One record's audit trail.
+		 *
+		 * Its own endpoint rather than `get` with an interpolated path: `get`
+		 * derives its cache tag from `path`, so a per-document URL would register
+		 * a brand new tag per record ("Tag type 'history/g/document/<id>' was
+		 * used, but not specified in `tagTypes`"). This tags them all as
+		 * 'history', so any write to the log refreshes every open timeline.
+		 */
+		getDocumentHistory: builder.query<any, { id: string; limit?: number; page?: number }>({
+			query: ({ id, limit = 50, page = 1 }): any =>
+				`history/g/document/${id}?limit=${limit}&page=${page}`,
+			providesTags: ['history'],
 		}),
+
 		getById: builder.query<any, { path: string; id: any; invalidate?: string[] }>({
 			query: ({ path, id, invalidate = [] }): any => `${path}/${id}`,
-			providesTags: (result, error, { path, invalidate = [] }: any) => [path, ...invalidate],
+			providesTags: (result, error, { path, invalidate = [] }: any) => routeTags(path, ...invalidate),
 		}),
 
 		get: builder.query<any, { path: string; invalidate?: string[] }>({
 			query: ({ path, invalidate = [] }): any => `${path}`,
-			providesTags: (result, error, { path, invalidate = [] }: any) => [path, ...invalidate],
+			providesTags: (result, error, { path, invalidate = [] }: any) => routeTags(path, ...invalidate),
 		}),
 
 		getOne: builder.query<any, { path: string; invalidate?: string[] }>({
 			query: ({ path, invalidate = [] }): any => `${path}/get/one`,
-			providesTags: (result, error, { path, invalidate = [] }: any) => [path, ...invalidate],
+			providesTags: (result, error, { path, invalidate = [] }: any) => routeTags(path, ...invalidate),
 		}),
 
 		getByIdToEdit: builder.query<any, { path: string; id: any; invalidate?: string[] }>({
 			query: ({ path, id, invalidate }): any => `${path}/edit/${id}`,
-			providesTags: (result, error, { path, invalidate = [] }: any) => [path, ...invalidate],
+			providesTags: (result, error, { path, invalidate = [] }: any) => routeTags(path, ...invalidate),
 		}),
 		post: builder.mutation<any, { path: string; body: any; invalidate?: string[]; type?: string }>({
 			query: ({ path, body, invalidate }): any => ({
@@ -88,13 +112,10 @@ export const userApi = mainApi.injectEndpoints({
 				method: 'POST',
 				body: body,
 			}),
-			invalidatesTags: (result, error, { path, invalidate = [] }: any) => [
-				'filters',
-				path,
-				...invalidate,
-			],
+			invalidatesTags: (result, error, { path, invalidate = [] }: any) =>
+				routeTags('filters', path, ...invalidate, ...linkedRoutes(result)),
 		}),
-		export: builder.mutation<any, { path: string; body: any; invalidate?: string; type?: string; action?: 'download' | 'print' }>({
+		export: builder.mutation<any, { path: string; body: any; invalidate?: string; type?: string }>({
 			query: ({ path, body, invalidate, type = 'csv' }): any => ({
 				url: `${path}/export/${type}`,
 				method: 'POST',
@@ -106,16 +127,10 @@ export const userApi = mainApi.injectEndpoints({
 					const result = await queryFulfilled;
 
 					const url = window.URL.createObjectURL(result.data);
-
-					if (arg.action === 'print') {
-						window.open(url, '_blank');
-						return;
-					}
-
 					const link = document.createElement('a');
 					link.href = url;
 					const date = new Date();
-					const fileExtension = arg.type == 'csv' ? 'csv' : 'pdf';
+					const fileExtension = arg.type == 'pdf' ? 'pdf' : 'csv';
 
 					const timestamp = date.toISOString().replace(/[:.]/g, '-');
 					const name = arg?.path.toUpperCase().replace('/', '_');
@@ -148,11 +163,8 @@ export const userApi = mainApi.injectEndpoints({
 					const link = document.createElement('a');
 					link.href = url;
 					const date = new Date();
-					const fileExtension = arg.type == 'csv' ? 'csv' : 'pdf';
-
 					const timestamp = date.toISOString().replace(/[:.]/g, '-');
-					const name = arg?.path.toUpperCase().replace('/', '_');
-					link.setAttribute('download', `${name}_${timestamp}.${fileExtension}`);
+					link.setAttribute('download', `data_${timestamp}.csv`);
 
 					document.body.appendChild(link);
 					link.click();
@@ -161,6 +173,19 @@ export const userApi = mainApi.injectEndpoints({
 					//throw new Error(e.message);
 				}
 			},
+		}),
+		// Drafts and publishing (backend docs/cms D5): POST /<route>/<id>/publish | unpublish | discard.
+		publishRecordAction: builder.mutation<any, { path: string; id: string; action: 'publish' | 'unpublish' | 'discard' }>({
+			query: ({ path, id, action }): any => ({ url: `${path}/${id}/${action}`, method: 'POST', body: {} }),
+			invalidatesTags: (result, error, { path }: any) => routeTags(path, 'history'),
+		}),
+		// Scheduling (backend docs/cms CMS-11): POST /<route>/<id>/schedule — a time sets it, null clears it.
+		scheduleRecord: builder.mutation<
+			{ message: string; schedule: RecordSchedule },
+			{ path: string; id: string; publishAt?: string | null; unpublishAt?: string | null }
+		>({
+			query: ({ path, id, ...body }): any => ({ url: `${path}/${id}/schedule`, method: 'POST', body }),
+			invalidatesTags: (result, error, { path }: any) => routeTags(path, 'history', 'site-contents'),
 		}),
 		updateById: builder.mutation<
 			any,
@@ -171,14 +196,14 @@ export const userApi = mainApi.injectEndpoints({
 				method: 'PUT',
 				body: body,
 			}),
-			invalidatesTags: (result, error, { path, id, invalidate = [] }: any) => [path, ...invalidate],
+			invalidatesTags: (result, error, { path, id, invalidate = [] }: any) => routeTags(path, ...invalidate, ...linkedRoutes(result)),
 		}),
 		deleteById: builder.mutation<any, { path: string; id: string; invalidate?: string[] }>({
 			query: ({ path, id, invalidate }): any => ({
 				url: `${path}/${id}`,
 				method: 'DELETE',
 			}),
-			invalidatesTags: (result, error, { path, id, invalidate = [] }: any) => [path, ...invalidate],
+			invalidatesTags: (result, error, { path, id, invalidate = [] }: any) => routeTags(path, ...invalidate, ...linkedRoutes(result)),
 		}),
 		updateMany: builder.mutation<any, { path: string; body: any; invalidate?: any }>({
 			query: ({ path, body }): any => ({
@@ -186,7 +211,17 @@ export const userApi = mainApi.injectEndpoints({
 				method: 'PUT',
 				body: body,
 			}),
-			invalidatesTags: (result, error, { path, invalidate = '' }) => [path, invalidate],
+			// `invalidate` is optional here; routeTags drops it when missing.
+			invalidatesTags: (result, error, { path, invalidate }) => routeTags(path, invalidate, ...linkedRoutes(result)),
+		}),
+		// Linked Relationships: what saving these form values would change in
+		// the records they pick (POST /<route>/linked/preview). Writes nothing.
+		linkedPreview: builder.mutation<any, { path: string; id?: string; values: any }>({
+			query: ({ path, id, values }): any => ({
+				url: `${path}/linked/preview`,
+				method: 'POST',
+				body: { id, values },
+			}),
 		}),
 		copyItem: builder.mutation<any, { path: string; body: any; invalidate?: string[] }>({
 			query: ({ path, body, invalidate }): any => ({
@@ -194,7 +229,7 @@ export const userApi = mainApi.injectEndpoints({
 				method: 'PUT',
 				body: body,
 			}),
-			invalidatesTags: (result, error, { path, invalidate = [] }) => [path, ...invalidate],
+			invalidatesTags: (result, error, { path, invalidate = [] }) => routeTags(path, ...invalidate),
 		}),
 		deleteProductlistByKeyId: builder.mutation<
 			any,
@@ -204,7 +239,7 @@ export const userApi = mainApi.injectEndpoints({
 				url: `${path}/${id}?key=${key}`,
 				method: 'DELETE',
 			}),
-			invalidatesTags: (result, error, { path, id, invalidate }: any) => [path, ...invalidate],
+			invalidatesTags: (result, error, { path, id, invalidate = [] }: any) => routeTags(path, ...invalidate),
 		}),
 	}),
 });
@@ -213,10 +248,14 @@ export const {
 	useGetFiltersQuery,
 	useGetSelectDataQuery,
 	useGetByIdQuery,
+	useGetDocumentHistoryQuery,
 	useUpdateByIdMutation,
+	usePublishRecordActionMutation,
+	useScheduleRecordMutation,
 	useGetAllQuery,
 	useDeleteByIdMutation,
 	usePostMutation,
+	useLinkedPreviewMutation,
 	useGetCountQuery,
 	useExportMutation,
 	useUpdateManyMutation,
@@ -233,6 +272,5 @@ export const {
 	useDeleteProductlistByKeyIdMutation,
 	useGetSchemaQuery,
 	useGetConfigQuery,
-	useGetDataTagsQuery,
 	useGetRouteQuery,
 } = userApi;

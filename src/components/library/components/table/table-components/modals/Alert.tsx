@@ -1,17 +1,10 @@
 'use client';
 
-import {
-	AlertDialog,
-	AlertDialogBody,
-	AlertDialogFooter,
-	AlertDialogOverlay,
-	Button,
-	Flex,
-	useDisclosure,
-} from '@chakra-ui/react';
+import { Dialog, Button, Flex, Portal } from '@chakra-ui/react';
 import { ReactNode, useEffect, FC, useState, useRef } from 'react';
 
 import { AlertDialogHeader, AlertDialogContent } from '../../../..';
+import ModalFooter from '../../../../modals/modal-components/CustomModalFooter';
 
 type DeleteItemModalProps = {
 	prompt?: {
@@ -27,13 +20,17 @@ type DeleteItemModalProps = {
 };
 
 const Alert: FC<DeleteItemModalProps> = ({ prompt, loading, children, success, handler }) => {
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const [isOpen, setIsOpen] = useState(false);
 	const cancelRef = useRef<any>(undefined);
 
 	const [isLoading, setIsLoading] = useState<boolean>(loading || false);
 
 	const closeItem = () => {
-		onClose();
+		setIsOpen(false);
+	};
+
+	const openItem = () => {
+		setIsOpen(true);
 	};
 
 	const handleDelete = (e: any) => {
@@ -50,42 +47,52 @@ const Alert: FC<DeleteItemModalProps> = ({ prompt, loading, children, success, h
 
 	return (
 		<>
-			<Flex onClick={onOpen}>{children}</Flex>
+			<Flex onClick={openItem}>{children}</Flex>
 
-			<AlertDialog
-				isOpen={isOpen}
-				leastDestructiveRef={cancelRef}
-				onClose={closeItem}>
-				<AlertDialogOverlay>
-					<AlertDialogContent>
-						<AlertDialogHeader>{prompt?.title}</AlertDialogHeader>
+			<Dialog.Root
+				lazyMount
+				unmountOnExit
+				open={isOpen}
+				onOpenChange={details => setIsOpen(details.open)}
+				role='alertdialog'
+				initialFocusEl={() => cancelRef.current}>
+				<Portal>
+					{/* Chakra assigns each Portal's z-index from a shared, order-dependent
+					counter, so this can tie with the row menu's (both land on 1500) and
+					leave the menu showing through next to the dialog. Pinning it above
+					any menu content makes the stacking deterministic. */}
+					<Dialog.Backdrop zIndex={1600} />
+					<Dialog.Positioner zIndex={1600}>
+						<AlertDialogContent>
+							<AlertDialogHeader>{prompt?.title}</AlertDialogHeader>
 
-						<AlertDialogBody>{prompt?.body}</AlertDialogBody>
+							<Dialog.Body>{prompt?.body}</Dialog.Body>
 
-						<AlertDialogFooter>
-							<Button
-								isDisabled={isLoading}
-								ref={cancelRef}
-								onClick={closeItem}
-								size='sm'
-								colorScheme='gray'>
-								Discard
-							</Button>
+							<ModalFooter>
+								<Button
+									disabled={isLoading}
+									ref={cancelRef}
+									onClick={closeItem}
+									px={3}
+									size='sm'
+									variant='outline'>
+									Discard
+								</Button>
 
-							<Button
-								isLoading={isLoading}
-								loadingText='Processing'
-								spinnerPlacement='start'
-								colorScheme='red'
-								onClick={handleDelete}
-								ml={2}
-								size='sm'>
-								{prompt?.btnText || 'Proceed'}
-							</Button>
-						</AlertDialogFooter>
-					</AlertDialogContent>
-				</AlertDialogOverlay>
-			</AlertDialog>
+								<Button
+									loading={isLoading}
+									loadingText='Processing'
+									colorPalette='red'
+									onClick={handleDelete}
+									px={3}
+									size='sm'>
+									{prompt?.btnText || 'Proceed'}
+								</Button>
+							</ModalFooter>
+						</AlertDialogContent>
+					</Dialog.Positioner>
+				</Portal>
+			</Dialog.Root>
 		</>
 	);
 };

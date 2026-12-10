@@ -29,7 +29,7 @@ const AuthForm: FC<AuthFormProps> = ({
 				onSubmit={handleSubmit}
 				style={{ width: '100%' }}>
 				<Center
-					bg='white'
+					bg='bg.panel'
 					_dark={{ bg: 'sidebar.dark' }}
 					p={{ base: 4, md: 8 }}
 					flexDir='column'
@@ -57,7 +57,7 @@ const AuthForm: FC<AuthFormProps> = ({
 						mt={6}
 						w='full'
 						borderRadius='full'
-						isLoading={isLoading}
+						loading={isLoading}
 						size='sm'
 						type='submit'>
 						Submit

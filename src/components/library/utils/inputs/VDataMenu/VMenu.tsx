@@ -1,18 +1,6 @@
 'use client';
 
-import {
-	Menu,
-	MenuGroup,
-	Flex,
-	Input,
-	useDisclosure,
-	MenuDivider,
-	Button,
-	Text,
-	Popover,
-	PopoverTrigger,
-	PopoverContent,
-} from '@chakra-ui/react';
+import { Flex, Input, useDisclosure, Button, Popover } from '@chakra-ui/react';
 
 import { useState, FC, useRef, useEffect } from 'react';
 
@@ -42,16 +30,14 @@ const VDataMenu: FC<VDataMenuProps> = ({
 	dataModel,
 	hideNew = false,
 	field,
-	form,
 	type = 'value',
 	dataKey = '_id',
 	menuKey = 'name',
 	menuAddOnKey,
 	unselect = true,
-	uniqueBy,
 	...props
 }) => {
-	const { onOpen, onClose, isOpen } = useDisclosure();
+	const { onOpen, onClose, open: isOpen } = useDisclosure();
 
 	const closeMenu = () => {
 		setSearch('');
@@ -86,16 +72,7 @@ const VDataMenu: FC<VDataMenuProps> = ({
 		onClose();
 	};
 
-	const rawItems: any[] = data?.doc || [];
-	const items = uniqueBy
-		? rawItems.filter((item: any, index: number, self: any[]) => {
-				const val = item?.[uniqueBy];
-				if (!val) return true;
-				return index === self.findIndex((t: any) => t?.[uniqueBy] === val);
-		  })
-		: rawItems;
-
-	const renderMenuItems = items.map((item: any, i: number) => (
+	const renderMenuItems = data?.doc?.map((item: any, i: number) => (
 		<ItemOfDataMenu
 			cursor='pointer'
 			id={item?._id}
@@ -107,7 +84,7 @@ const VDataMenu: FC<VDataMenuProps> = ({
 
 	const getNameById = (id: string | undefined) => {
 		const item = data?.doc?.find((item: any) => item._id === id);
-		return item?.[menuKey] || item?.name || id;
+		return item?.name || id;
 	};
 
 	const inputRef = useRef<any>(null);
@@ -120,9 +97,6 @@ const VDataMenu: FC<VDataMenuProps> = ({
 		}
 	}, [isOpen, onOpen, onClose]);
 
-	const canAddItem = item?.addItem || item?.schema?.addItem;
-	const targetModel = model || item?.model || item?.schema?.model;
-
 	return (
 		<Flex w='full'>
 			{dataModel && (
@@ -133,16 +107,16 @@ const VDataMenu: FC<VDataMenuProps> = ({
 						<Button
 							display='none'
 							ref={btnRef}>
-							Add new {targetModel}
+							Add new {model}
 						</Button>
 					}
 					type='post'
 				/>
 			)}
-			{canAddItem && (
+			{item?.addItem && (
 				<CreateServerModal
 					onNewItemAdd={(item: any) => handleChange(item)}
-					path={targetModel}
+					path={model}
 					trigger={
 						<Button
 							display='none'
@@ -152,30 +126,27 @@ const VDataMenu: FC<VDataMenuProps> = ({
 					}
 				/>
 			)}
-			<Popover onClose={closeMenu}>
-				<PopoverTrigger>
-					<Button
-						value={value}
-						isActive={isOpen}>
-						{value ? getNameById(value) : `Select ${label}`}
-					</Button>
-				</PopoverTrigger>
-				<PopoverContent>
-					<FormControl
-						isRequired={isRequired}
-						label={label}
-						helper={helper}
-						w='full'>
-						<Input
-							ref={inputRef}
+			<Popover.Root onOpenChange={e => (e.open ? onOpen() : closeMenu())}>
+				<Popover.Trigger asChild>
+					<Button value={value}>{value ? getNameById(value) : `Select ${label}`}</Button>
+				</Popover.Trigger>
+				<Popover.Positioner>
+					<Popover.Content>
+						<Popover.Arrow />
+						<FormControl
 							isRequired={isRequired}
-							value={value}
-							{...hiddenInputCss}
-							{...props}
-						/>
-					</FormControl>
+							label={label}
+							helper={helper}
+							w='full'>
+							<Input
+								ref={inputRef}
+								required={isRequired}
+								value={value}
+								{...hiddenInputCss}
+								{...props}
+							/>
+						</FormControl>
 
-					<MenuGroup>
 						<Flex
 							p={1}
 							py={0.5}>
@@ -185,43 +156,34 @@ const VDataMenu: FC<VDataMenuProps> = ({
 								onChange={handleSearch}
 							/>
 						</Flex>
-					</MenuGroup>
-					<MenuDivider mb={1} />
-					{dataModel && (
-						<>
-							<MenuItem onClick={() => btnRef.current.click()}>Add new {model}</MenuItem>
-							<MenuDivider
-								mt={1}
-								mb={0}
-							/>
-						</>
-					)}
-					{canAddItem && (
-						<>
-							<MenuItem
-								fontWeight='700'
-								onClick={() => addItemRef.current.click()}>
-								(+) Add New Item
-							</MenuItem>
-							<MenuDivider
-								mt={1}
-								mb={0}
-							/>
-						</>
-					)}
-
-					<Scroll maxH={MAX_H}>
-						{unselect && (
-							<MenuItem
-								{...unselectTextCss}
-								onClick={() => handleChange({ name: ``, _id: undefined })}>
-								<i>Unselect</i>
-							</MenuItem>
+						{dataModel && (
+							<>
+								<MenuItem onClick={() => btnRef.current.click()}>Add new {model}</MenuItem>
+							</>
 						)}
-						{renderMenuItems}
-					</Scroll>
-				</PopoverContent>
-			</Popover>
+						{item?.addItem && (
+							<>
+								<MenuItem
+									fontWeight='700'
+									onClick={() => addItemRef.current.click()}>
+									(+) Add New Item
+								</MenuItem>
+							</>
+						)}
+
+						<Scroll maxH={MAX_H}>
+							{unselect && (
+								<MenuItem
+									{...unselectTextCss}
+									onClick={() => handleChange({ name: ``, _id: undefined })}>
+									<i>Unselect</i>
+								</MenuItem>
+							)}
+							{renderMenuItems}
+						</Scroll>
+					</Popover.Content>
+				</Popover.Positioner>
+			</Popover.Root>
 		</Flex>
 	);
 };

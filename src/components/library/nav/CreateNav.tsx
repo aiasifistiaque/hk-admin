@@ -1,42 +1,36 @@
 'use client';
-import { FC, ReactNode, useState, useEffect } from 'react';
+import { FC } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { Button, Center, CloseButton, Divider, Flex, Heading } from '@chakra-ui/react';
+import { Button, Center, CloseButton, Separator, Flex, Heading } from '@chakra-ui/react';
 import { Navbar, THEME } from '../index';
+import { pagePath } from '../config/lib/constants/panel';
 
 type CreateNavProps = {
 	title: string;
 	path: string;
 	isLoading: boolean;
-	extraButtons?: ReactNode;
 };
 
-const CreateNav: FC<CreateNavProps> = ({ title, path, isLoading, extraButtons }) => {
+const CreateNav: FC<CreateNavProps> = ({ title, path, isLoading }) => {
 	const router = useRouter();
-	const [isDiscarding, setIsDiscarding] = useState(false);
-
 	const handleBackClick = () => {
-		setIsDiscarding(true);
-		router.replace(`/${path}`);
+		router.replace(pagePath(path));
 	};
-
-	const anyLoading = isLoading || isDiscarding;
 
 	const headings = (
 		<>
 			<CloseButton
-				colorScheme='brand'
-				color='white'
-				isDisabled={anyLoading}
+				colorPalette='brand'
+				color='accent.contrast'
 				onClick={handleBackClick}
 			/>
-			<Divider
+			<Separator
 				h={6}
 				orientation='vertical'
 			/>
 			<Heading
-				color='white'
+				color='accent.contrast'
 				size='xs'>
 				{title}
 			</Heading>
@@ -48,17 +42,14 @@ const CreateNav: FC<CreateNavProps> = ({ title, path, isLoading, extraButtons })
 			<Button
 				onClick={handleBackClick}
 				size='sm'
-				isLoading={isDiscarding}
-				isDisabled={anyLoading && !isDiscarding}
-				colorScheme='gray'>
+				loading={isLoading}
+				colorPalette='gray'>
 				Discard
 			</Button>
-			{extraButtons}
 			<Button
 				type='submit'
 				size='sm'
-				isLoading={isLoading}
-				isDisabled={anyLoading && !isLoading}>
+				loading={isLoading}>
 				Save
 			</Button>
 		</>
@@ -66,7 +57,7 @@ const CreateNav: FC<CreateNavProps> = ({ title, path, isLoading, extraButtons })
 
 	return (
 		<Navbar
-			bg={THEME == 'basic' ? 'navbar.400' : 'navbar.light'}
+			bg={THEME == 'basic' ? 'accent.solid' : 'navbar.light'}
 			px={6}
 			justify='space-between'>
 			<Flex

@@ -1,7 +1,8 @@
 'use client';
 
-import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from 'react';
 import { Button, Flex, useDisclosure } from '@chakra-ui/react';
+import { Plus } from 'lucide-react';
 
 import { useCustomToast, useIsMobile, useFormData } from '../../hooks';
 
@@ -12,7 +13,6 @@ import {
 	FormMain,
 	useLazyGetByIdToEditQuery,
 	DiscardButton,
-	Align,
 	DialogCloseButton,
 	DialogHeader,
 	DialogFooter,
@@ -21,6 +21,11 @@ import {
 } from '../..';
 
 import CreateModalProps from './types';
+import { nounOf } from './CreateModal';
+import { mutedForUpdate } from '../../functions/fieldLocks';
+import { styles } from '../../config';
+import { useGetRouteQuery } from '../../store/services/commonApi';
+import { GuidelinesDialog, GuidelinesLink } from '../../components/guidelines/Guidelines';
 
 const CreateModal = (props: CreateModalProps) => {
 	const {
@@ -36,9 +41,15 @@ const CreateModal = (props: CreateModalProps) => {
 		prompt,
 		populate,
 		layout,
+		defaults,
+		heading,
+		description,
 	} = props;
 
-	const { isOpen, onOpen, onClose } = useDisclosure();
+	const { open: isOpen, onOpen, onClose } = useDisclosure();
+	// The page's user guidelines, a link above the form.
+	const { data: pageRoute } = useGetRouteQuery(path, { skip: !isOpen || !path });
+	const [showGuidelines, setShowGuidelines] = useState(false);
 
 	const [fetch, { data: prevData, isFetching, isUninitialized }] = useLazyGetByIdToEditQuery();
 	const [formData, setFormData] = useFormData<any>(data, populate || prevData);
@@ -56,7 +67,7 @@ const CreateModal = (props: CreateModalProps) => {
 			if (field?.value) newFieldData = { ...newFieldData, [field.name]: field?.value };
 		});
 
-		setFormData({ ...formData, ...newFieldData });
+		setFormData({ ...formData, ...newFieldData, ...defaults });
 		if (type == 'update') {
 			if (populate) {
 				setFormData(populate);
@@ -66,6 +77,12 @@ const CreateModal = (props: CreateModalProps) => {
 		}
 	};
 
+	// Editing: a field the record's state has locked (settings `lockWhen` — a
+	// paid bill's status) shows read-only with the reason. The server refuses
+	// the change anyway; this says so before anyone tries.
+	const record = populate || prevData;
+	const fields = useMemo(() => (type === 'update' && record ? mutedForUpdate(data, record) : data), [data, record, type]);
+
 	const { isSuccess, isLoading } = type === 'update' ? updateResult : result;
 
 	const [changedData, setChangedData] = useState({});
@@ -74,7 +91,7 @@ const CreateModal = (props: CreateModalProps) => {
 		? prompt?.successMsg
 		: type == 'update'
 		? 'Information Updated Successfully'
-		: 'Item Added Successfully';
+		: 'Item added successfully';
 
 	useCustomToast({
 		successText,
@@ -88,9 +105,6 @@ const CreateModal = (props: CreateModalProps) => {
 	const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		e.stopPropagation();
-
-		if (isLoading) return;
-
 
 		const findExcludedFields = data.filter((field: any) => field?.isExcluded);
 		const toPostData = { ...formData };
@@ -112,12 +126,7 @@ const CreateModal = (props: CreateModalProps) => {
 
 	useEffect(() => {
 		if (isLoading) return;
-		if (isSuccess) {
-			if (props.onSuccess) {
-				props.onSuccess(type === 'update' ? updateResult?.data?.doc : result?.data?.doc);
-			}
-			onModalClose();
-		}
+		if (isSuccess) onModalClose();
 	}, [isLoading]);
 
 	useEffect(() => {
@@ -129,18 +138,19 @@ const CreateModal = (props: CreateModalProps) => {
 		<>
 			{!isMobile && (
 				<DiscardButton
-					isDisabled={isLoading}
+					disabled={isLoading}
 					onClick={onModalClose}>
-					Discard
+					Cancel
 				</DiscardButton>
 			)}
 			<Button
+				{...(styles.MODAL_BUTTON as any)}
 				{...(isMobile && { w: 'full' })}
 				type='submit'
-				pointerEvents={isLoading ? 'none' : 'auto'}
-				opacity={isLoading ? 0.6 : 1}
-				size='sm'>
-				{isLoading ? 'Processing...' : prompt?.btnText || 'Confirm'}
+				loading={isLoading}
+				loadingText='Processing'
+				spinnerPlacement='start'>
+				{prompt?.btnText || (type === 'update' ? 'Save changes' : 'Create')}
 			</Button>
 		</>
 	);
@@ -155,24 +165,46 @@ const CreateModal = (props: CreateModalProps) => {
 				<form
 					onSubmit={handleSubmit}
 					onKeyDown={handleKeyDown}>
-					<DialogHeader>
-						{prompt?.title || title || `${type === 'update' ? 'Update' : 'Create'} ${path}`}
+					{/* The edit drawer's header: a tile, the record kind's name ("New customer" — not the
+					    route, which can be "projects2"), and a line under it when one is set. */}
+					<DialogHeader
+						divider
+						icon={<Plus size={18} strokeWidth={1.75} />}
+						description={prompt?.description || description || undefined}>
+						{prompt?.title || heading || title || `New ${nounOf(path)}`}
 					</DialogHeader>
-					<DialogCloseButton />
+					<DialogCloseButton top={{ base: 4, md: 5 }} />
 
-					<DialogBody>
+					{/* The body's own side padding (DialogBody: 16px on a phone, 24px up), like
+					    CreateModal — the form's sections reach 4px into it for focus rings, so
+					    with none they ran edge to edge and scrolled sideways on a phone. */}
+					<DialogBody pt={{ base: 4, md: 5 }}>
+						{pageRoute?.guidelines && (
+							<Flex mb={4}>
+								<GuidelinesLink
+									guidelines={pageRoute.guidelines}
+									onOpen={() => setShowGuidelines(true)}
+								/>
+							</Flex>
+						)}
+						<GuidelinesDialog
+							open={showGuidelines}
+							onClose={() => setShowGuidelines(false)}
+							guidelines={pageRoute?.guidelines}
+						/>
 						<ModalFormSection>
 							<FormMain
-								fields={data}
+								fields={fields}
 								formData={formData}
 								setFormData={setFormData}
 								setChangedData={setChangedData}
 								isModal={true}
 							/>
 						</ModalFormSection>
-						{isMobile && <Align py={5}>{footer}</Align>}
 					</DialogBody>
-					{!isMobile && <DialogFooter>{footer}</DialogFooter>}
+					{/* Pinned under the form on every screen; on a phone it holds the one
+					    full-width primary button, inset like the fields above it. */}
+					<DialogFooter>{footer}</DialogFooter>
 				</form>
 			</Dialog>
 		</>

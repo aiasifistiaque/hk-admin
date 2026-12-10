@@ -1,22 +1,6 @@
-import { ReactNode } from 'react';
-import { ModalFooter, ModalFooterProps } from '@chakra-ui/react';
+import ModalFooter from '../modal-components/CustomModalFooter';
 
-const MFooter = ({ children, ...props }: ModalFooterProps & { children: ReactNode }) => {
-	return (
-		<ModalFooter
-			borderTopWidth={1}
-			borderTopColor='border.light'
-			borderBottomRadius='20px'
-			w='full'
-			gap={2}
-			py={2}
-			_light={{ bg: 'background.light' }}
-			_dark={{ bg: 'background.dark', borderTopColor: 'border.dark' }}
-			justifyContent='flex-end'
-			alignItems='center'>
-			{children}
-		</ModalFooter>
-	);
-};
+/** The shared modal footer (ModalFooter), under its upload-modal name. */
+const MFooter = ModalFooter;
 
 export default MFooter;
