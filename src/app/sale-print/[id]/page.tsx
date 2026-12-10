@@ -5,7 +5,7 @@ import { Box, Button, Center, Flex, Spinner, Text } from '@chakra-ui/react';
 import { Printer } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useGetAllQuery, useGetByIdQuery, useGetSelfQuery } from '@/components/library/store';
-import { invoiceHtml, InvoiceLayout } from '@/components/library/accounting/invoicePrint';
+import { invoiceHtml, InvoiceLayout, toPrintSale } from '@/components/library/accounting/invoicePrint';
 import { idOf, unitOf } from '@/components/library/accounting/productTools';
 
 /**
@@ -16,14 +16,14 @@ export default function Page() {
 	const { id } = useParams<{ id: string }>();
 	const sale = useGetByIdQuery({ path: 'sales', id }, { skip: !id });
 	const customerId = idOf(sale.data?.customer);
-	const trader = useGetByIdQuery({ path: 'traders', id: customerId }, { skip: !customerId });
-	const productIds = useMemo(() => [...new Set(((sale.data?.items || []) as any[]).map(it => idOf(it.product)).filter(Boolean))], [sale.data]);
+	const trader = useGetByIdQuery({ path: 'customers', id: customerId }, { skip: !customerId });
+	const productIds = useMemo(() => [...new Set(((sale.data?.items || []) as any[]).map(it => idOf(it._id)).filter(Boolean))], [sale.data]);
 	const products = useGetAllQuery(
-		{ path: 'products', limit: 1000, filters: { _id_in: productIds.join(',') } },
+		{ path: 'items', limit: 1000, filters: { _id_in: productIds.join(',') } },
 		{ skip: !productIds.length }
 	);
 	const settings = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
-	const org = useGetAllQuery({ path: 'organization-info', limit: 1 });
+	const org = useGetAllQuery({ path: 'organizations', limit: 1 });
 	const self = useGetSelfQuery({});
 	const frame = useRef<HTMLIFrameElement>(null);
 	const [printed, setPrinted] = useState(false);
@@ -40,11 +40,11 @@ export default function Page() {
 		const company = org.data?.doc?.[0] || {};
 		const t = trader.data || sale.data.customer || {};
 		return invoiceHtml(
-			sale.data,
+			toPrintSale(sale.data),
 			{
 				company: company.name || '',
 				logo: company.logo || '',
-				customer: { name: t.name, address: t.address, contactNo: sale.data.contactNo || t.contactNo },
+				customer: { name: t.name, address: sale.data.address || t.addresses?.[0]?.address || t.address, contactNo: sale.data.phone || t.phone },
 				units,
 				preparedBy: sale.data.createdBy?.name || self.data?.name || '',
 			},
@@ -53,8 +53,8 @@ export default function Page() {
 	}, [sale.data, trader.data, products.data, org.data, self.data, layout, loading]);
 
 	useEffect(() => {
-		if (html) document.title = `Invoice ${sale.data?.code || ''}`;
-	}, [html, sale.data?.code]);
+		if (html) document.title = `Invoice ${sale.data?.invoice || ''}`;
+	}, [html, sale.data?.invoice]);
 
 	const print = () => frame.current?.contentWindow?.print();
 
@@ -91,7 +91,7 @@ export default function Page() {
 			<Box
 				as='iframe'
 				ref={frame as any}
-				title={`Invoice ${sale.data?.code || ''}`}
+				title={`Invoice ${sale.data?.invoice || ''}`}
 				flex={1}
 				w='full'
 				border='0'

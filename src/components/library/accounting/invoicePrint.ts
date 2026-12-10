@@ -260,3 +260,31 @@ td.total { width: ${px(80)}; max-width: ${px(80)}; text-align: right; word-break
 export const invoiceHtml = (sale: any, ctx: InvoiceContext, layout: InvoiceLayout) =>
 	layout === 'a4' ? a4Invoice(sale, ctx) : thermalInvoice(sale, ctx, layout);
 
+
+/** An HK sale (Order) in the shape the three layouts read: its lines, totals and payments under DiziCashier's words. */
+export const toPrintSale = (o: any) => {
+	const items = ((o?.items || []) as any[]).map(it => {
+		const quantity = num(it.qty);
+		const price = num(it.unitPrice);
+		return {
+			product: String(it._id?._id || it._id || ''),
+			productName: it.variantName ? `${it.name} — ${it.variantName}` : it.name,
+			quantity,
+			price,
+			taxRate: price ? (num(it.unitVat) / price) * 100 : 0,
+			total: num(it.totalPrice ?? quantity * price),
+		};
+	});
+	const taxAmount = items.reduce((s, it) => s + (it.quantity * it.price * it.taxRate) / 100, 0);
+	return {
+		...o,
+		code: o?.invoice,
+		date: o?.orderDate,
+		contactNo: o?.phone,
+		subtotal: num(o?.subTotal),
+		taxAmount,
+		netReceivable: num(o?.total),
+		due: num(o?.dueAmount),
+		items,
+	};
+};

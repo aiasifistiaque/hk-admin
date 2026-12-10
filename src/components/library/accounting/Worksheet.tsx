@@ -10,11 +10,13 @@ import { styles } from '@/components/library/config';
 import { useGetAllQuery, useGetByIdQuery, usePostMutation, useUpdateByIdMutation } from '@/components/library/store';
 import VDataMenu from '@/components/library/utils/inputs/VDataMenu.new';
 import { toaster } from '@/components/ui/toaster';
-import { idOf, money, num, rateMap, round2, unitOf } from './productTools';
+import { idOf, money, num, rateMap, round2 } from './productTools';
+import LinePicker from './LinePicker';
+import type { AccLine } from '../store/services/accountingApi';
 import { invoicePrintPath } from '../config/lib/constants/panel';
 
 /**
- * DiziCashier's Make Sale / Make Purchase worksheet (AC-07 / AC-09), in Mint's look: the trader picked (or added on
+ * DiziCashier's Make Sale / Make Purchase worksheet (ported from Mint AC-07 / AC-09; HK-08), on HK's items, variants and journal: the trader picked (or added on
  * the spot) with their contact shown, a product table typed in place that grows a new row as the last one is filled,
  * the totals on the left (Grand Total, Tax, Discount, …, Net, Due) and the payment rows on the right — Cash, Bank and
  * Mobile Banking, then any more. The books work out stock, cost, status and the journal when it is saved.
@@ -22,7 +24,19 @@ import { invoicePrintPath } from '../config/lib/constants/panel';
 
 export type WorksheetMode = 'sale' | 'purchase';
 
-type Line = { product: string; productName: string; unit: string; quantity: number | ''; price: number | ''; taxRate: number; sellingPrice?: number | '' };
+/** One worksheet row: an item (or one variant of it), the stock row a purchase adds to, and what is typed. */
+type Line = {
+	product: string;
+	productName: string;
+	variantId: string;
+	variantName: string;
+	stockId: string;
+	unit: string;
+	quantity: number | '';
+	price: number | '';
+	taxRate: number;
+	sellingPrice?: number | '';
+};
 type Pay = { type: 'cash' | 'bank' | 'mobile'; id: string; name: string; amount: number | '' };
 
 const HEAD_CSS = { '& th': { color: 'accent.contrast', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', py: 2, h: '36px', borderBottomWidth: 0 } };
@@ -35,7 +49,8 @@ const TYPES: { value: Pay['type']; label: string }[] = [
 const GROUP_OF: Record<Pay['type'], string> = { cash: 'cash', bank: 'bank', mobile: 'mobile_bank' };
 
 const today = () => new Date().toISOString().slice(0, 10);
-const blankLine = (): Line => ({ product: '', productName: '', unit: '', quantity: '', price: '', taxRate: 0 });
+const blankLine = (): Line => ({ product: '', productName: '', variantId: '', variantName: '', stockId: '', unit: '', quantity: '', price: '', taxRate: 0 });
+const lineName = (l: Line) => (l.variantName ? `${l.productName} — ${l.variantName}` : l.productName);
 const blankPays = (): Pay[] => TYPES.map(t => ({ type: t.value, id: '', name: '', amount: '' }));
 const lineTotal = (l: Line) => round2(num(l.quantity) * num(l.price));
 
@@ -105,7 +120,7 @@ const QuickTrader: FC<{ kind: 'customer' | 'supplier'; open: boolean; onClose: (
 			toaster.create({ title: `Name the ${kind}`, type: 'error' });
 			return;
 		}
-		const res: any = await post({ path: 'traders', body: { kind, isActive: true, ...form, name: form.name.trim() } });
+		const res: any = await post({ path: kind === 'customer' ? 'customers' : 'suppliers', body: { isActive: true, ...form, name: form.name.trim() } });
 		if (res?.error) {
 			toaster.create({ title: `${word} not saved`, description: res.error?.data?.message || 'Try again.', type: 'error' });
 			return;
@@ -115,14 +130,20 @@ const QuickTrader: FC<{ kind: 'customer' | 'supplier'; open: boolean; onClose: (
 		setForm({});
 		onMade(doc);
 	};
-	const fields: [string, string, boolean?][] = [
-		['name', 'Name', true],
-		['traderCode', 'Code'],
-		['contactPerson', 'Contact Person'],
-		['contactNo', 'Contact No'],
-		['email', 'Email'],
-		['bin', 'BIN'],
-	];
+	const fields: [string, string, boolean?][] =
+		kind === 'customer'
+			? [
+					['name', 'Name', true],
+					['phone', 'Contact No'],
+					['email', 'Email'],
+			  ]
+			: [
+					['name', 'Name', true],
+					['contactPerson', 'Contact Person'],
+					['phone', 'Contact No'],
+					['email', 'Email'],
+					['bin', 'BIN'],
+			  ];
 	return (
 		<Dialog
 			isOpen={open}
@@ -150,23 +171,14 @@ const QuickTrader: FC<{ kind: 'customer' | 'supplier'; open: boolean; onClose: (
 							/>
 						</Box>
 					))}
-					<Box>
-						<Label>Address</Label>
-						<Textarea
-							size='sm'
-							rows={2}
-							value={form.address || ''}
-							onChange={set('address')}
-						/>
-					</Box>
-					{kind === 'customer' && (
+					{kind === 'supplier' && (
 						<Box>
-							<Label>Shipping Address</Label>
+							<Label>Address</Label>
 							<Textarea
 								size='sm'
 								rows={2}
-								value={form.shippingAddress || ''}
-								onChange={set('shippingAddress')}
+								value={form.address || ''}
+								onChange={set('address')}
 							/>
 						</Box>
 					)}
@@ -194,6 +206,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 	const sale = mode === 'sale';
 	const route = sale ? 'sales' : 'purchases';
 	const traderKind = sale ? 'customer' : 'supplier';
+	const traderRoute = sale ? 'customers' : 'suppliers';
 	const router = useRouter();
 	const [post] = usePostMutation();
 	const [update] = useUpdateByIdMutation();
@@ -203,11 +216,9 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 	const [warehouse, setWarehouse] = useState('');
 	const [picked, setTrader] = useState<any>(null);
 	// The picker and a saved record carry only part of a trader: the full one (contact, address, balance) once fetched.
-	const traderDoc = useGetByIdQuery({ path: 'traders', id: picked?._id }, { skip: !picked?._id });
+	const traderDoc = useGetByIdQuery({ path: traderRoute, id: picked?._id }, { skip: !picked?._id });
 	const trader = picked && traderDoc.data?._id === picked._id ? { ...picked, ...traderDoc.data } : picked;
 	const [quick, setQuick] = useState(false);
-	const [deliverLater, setDeliverLater] = useState(false);
-	const [deliveryDate, setDeliveryDate] = useState('');
 	const [invoiceNo, setInvoiceNo] = useState('');
 	const [updateBuyingPrice, setUpdateBuyingPrice] = useState(false);
 	const [lines, setLines] = useState<Line[]>([blankLine()]);
@@ -221,13 +232,11 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 
 	const { data: settings } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
 	const currency = settings?.doc?.[0]?.currency || '৳';
-	const taxes = useGetAllQuery({ path: 'tax-categories', limit: 1000 });
+	const taxes = useGetAllQuery({ path: 'taxes', limit: 1000 });
 	const rates = useMemo(() => rateMap(taxes.data?.doc), [taxes.data]);
 	const warehouses = useGetAllQuery({ path: 'warehouses', limit: 1000, sort: 'name' });
-	// A sale is paid into a payment method; a purchase is paid from a cash, bank or mobile bank account.
-	const methods = useGetAllQuery(
-		sale ? { path: 'payment-methods', limit: 1000, sort: 'name' } : { path: 'accounts', limit: 1000, sort: 'name' }
-	);
+	// A sale is paid into, and a purchase paid from, a cash, bank or mobile bank account (HK's payments[] name an account).
+	const methods = useGetAllQuery({ path: 'accounts', limit: 1000, sort: 'name' });
 
 	// The default warehouse, and the cash row's first method (DiziCashier starts Cash at Petty Cash).
 	useEffect(() => {
@@ -237,8 +246,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 		if (pick) setWarehouse(String(pick._id));
 	}, [warehouses.data, warehouse]);
 
-	const methodsOf = (type: Pay['type']) =>
-		((methods.data?.doc || []) as any[]).filter(m => (sale ? m.paymentType === type && m.isActive !== false : m.group === GROUP_OF[type]));
+	const methodsOf = (type: Pay['type']) => ((methods.data?.doc || []) as any[]).filter(m => m.group === GROUP_OF[type]);
 	useEffect(() => {
 		if (!methods.data) return;
 		setPays(ps =>
@@ -260,42 +268,47 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 	useEffect(() => {
 		const d = record.data;
 		if (!editing || loaded || !d || !methods.data) return;
-		setDate(String(d.date || '').slice(0, 10) || today());
+		setDate(String(d.orderDate || '').slice(0, 10) || today());
 		if (d.warehouse) setWarehouse(idOf(d.warehouse));
+		setInvoiceNo(d.supplierInvoiceNo || '');
 		setTrader(traderRef && typeof traderRef === 'object' ? traderRef : traderId ? { _id: traderId } : null);
 		setNote(d.note || '');
 		setDiscount(num(d.discount) || '');
 		const items: any[] = d.items || [];
 		setLines([
-			...items.map((it): Line => ({
-				product: idOf(it.product),
-				productName: it.productName || '',
-				unit: '',
-				quantity: num(it.quantity),
-				price: num(it.price),
-				taxRate: num(it.taxRate),
-				...(sale ? {} : { sellingPrice: (num(it.sellingPrice) || '') as number | '' }),
-			})),
+			...items.map((it): Line => {
+				const qty = num(it.qty);
+				const price = num(it.unitPrice);
+				return {
+					// A sale line's `_id` is the item; a purchase line's is the stock row it added to, and `item` the item.
+					product: sale ? idOf(it._id) : idOf(it.item),
+					productName: it.name || '',
+					variantId: it.variantId || '',
+					variantName: it.variantName || '',
+					stockId: sale ? '' : idOf(it._id),
+					unit: '',
+					quantity: qty,
+					price,
+					taxRate: qty && price ? round2(((num(it.unitVat) || 0) / price) * 100) : 0,
+					...(sale ? {} : { sellingPrice: (num(it.sellingPrice) || '') as number | '' }),
+				};
+			}),
 			blankLine(),
 		]);
 		// Each saved payment goes to its type's row; a second one of a type gets a row of its own.
 		const all: any[] = methods.data?.doc || [];
 		const rows = blankPays();
 		for (const p of (d.payments || []) as any[]) {
-			const pid = idOf(sale ? p.paymentMethod : p.account);
+			const pid = idOf(p.account);
 			const m = all.find(x => String(x._id) === pid);
-			const type: Pay['type'] = sale
-				? (p.paymentType || m?.paymentType || 'cash')
-				: ((Object.keys(GROUP_OF) as Pay['type'][]).find(t => GROUP_OF[t] === m?.group) || 'cash');
-			const pay: Pay = { type, id: pid, name: (sale ? p.methodName : p.accountName) || m?.name || '', amount: num(p.amount) };
+			const type: Pay['type'] = (Object.keys(GROUP_OF) as Pay['type'][]).find(t => GROUP_OF[t] === m?.group) || 'cash';
+			const pay: Pay = { type, id: pid, name: p.methodName || m?.name || '', amount: num(p.amount) };
 			const slot = rows.findIndex((r, i) => i < TYPES.length && r.type === type && !r.amount);
 			if (slot >= 0) rows[slot] = pay;
 			else rows.push(pay);
 		}
 		setPays(rows);
 		if (sale) {
-			setDeliverLater(!!d.deliverLater);
-			setDeliveryDate(d.deliveryDate ? String(d.deliveryDate).slice(0, 10) : '');
 			setPercent(d.discountType === 'percent');
 			setRoundUp(num(d.roundUpDiscount) || '');
 			setShipping(num(d.shippingCharge) || '');
@@ -315,22 +328,24 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 			if (next[next.length - 1].product) next.push(blankLine());
 			return next;
 		});
-	const pickProduct = (i: number, doc: any) => {
-		if (!doc?._id) {
+	const pickProduct = (i: number, line: AccLine | null) => {
+		if (!line) {
 			setLine(i, blankLine());
 			return;
 		}
-		const side = sale ? 'sellingTax' : 'buyingTax';
-		const tax = doc[side];
-		const rate = doc.taxInclusive ? 0 : tax && typeof tax === 'object' && tax.percentage != null ? num(tax.percentage) : rates.get(idOf(tax)) || 0;
+		const tax = sale ? line.saleTax : line.buyTax;
+		const rate = typeof tax === 'number' ? tax : tax && typeof tax === 'object' ? num(tax.percentage) : rates.get(idOf(tax)) || 0;
 		setLine(i, {
-			product: String(doc._id),
-			productName: doc.name || '',
-			unit: unitOf(doc),
+			product: line.item,
+			productName: line.name,
+			variantId: line.variantId || '',
+			variantName: line.variantName || '',
+			stockId: line.stockId || '',
+			unit: line.unit || '',
 			quantity: 1,
-			price: num(sale ? doc.sellingPrice : doc.buyingPrice),
+			price: num(sale ? line.price : line.buyPrice),
 			taxRate: rate,
-			sellingPrice: sale ? undefined : num(doc.sellingPrice) || '',
+			sellingPrice: sale ? undefined : num(line.price) || '',
 		});
 	};
 	const removeLine = (i: number) =>
@@ -352,8 +367,6 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 
 	const reset = () => {
 		setTrader(null);
-		setDeliverLater(false);
-		setDeliveryDate('');
 		setInvoiceNo('');
 		setUpdateBuyingPrice(false);
 		setLines([blankLine()]);
@@ -371,7 +384,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 			: !filled.length
 			? 'Add a product'
 			: filled.find(l => !(num(l.quantity) > 0))
-			? `Give ${filled.find(l => !(num(l.quantity) > 0))!.productName} a quantity`
+			? `Give ${lineName(filled.find(l => !(num(l.quantity) > 0))!)} a quantity`
 			: pays.find(p => num(p.amount) > 0 && !p.id)
 			? `Choose where the ${TYPES.find(t => t.value === pays.find(p => num(p.amount) > 0 && !p.id)!.type)!.label} payment goes`
 			: '';
@@ -379,56 +392,51 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 			toaster.create({ title: problem, type: 'error' });
 			return;
 		}
-		const items = filled.map(l => ({
-			product: l.product,
-			productName: l.productName,
-			quantity: num(l.quantity),
-			price: num(l.price),
-			discount: 0,
-			taxRate: l.taxRate,
-			...(sale ? {} : { sellingPrice: num(l.sellingPrice) || undefined }),
-			total: lineTotal(l),
-		}));
-		const payments = pays
-			.filter(p => num(p.amount) > 0)
-			.map(p =>
-				sale
-					? { paymentMethod: p.id, methodName: p.name, paymentType: p.type, amount: num(p.amount) }
-					: { account: p.id, accountName: p.name, amount: num(p.amount) }
-			);
+		// HK's line: `_id` is the item (a sale) or the stock row it adds to (a purchase; the item and variant ride along).
+		const items = filled.map(l => {
+			const unitPrice = num(l.price);
+			const base: Record<string, any> = {
+				name: l.productName,
+				variantId: l.variantId || undefined,
+				variantName: l.variantName || undefined,
+				qty: num(l.quantity),
+				unitPrice,
+				totalPrice: lineTotal(l),
+				unitVat: round2((unitPrice * l.taxRate) / 100),
+			};
+			return sale
+				? { ...base, _id: l.product }
+				: { ...base, _id: l.stockId || undefined, item: l.product, sellingPrice: num(l.sellingPrice) || undefined };
+		});
+		const payments = pays.filter(p => num(p.amount) > 0).map(p => ({ account: p.id, methodName: p.name, amount: num(p.amount) }));
+		const common = {
+			orderDate: date,
+			warehouse: warehouse || undefined,
+			items,
+			subTotal: grand,
+			total: net,
+			discountType: percent ? 'percent' : 'amount',
+			discount: num(discount),
+			payments,
+			paidAmount: paid,
+			dueAmount: due,
+			isPaid: due <= 0,
+			note,
+		};
 		const body: Record<string, any> = sale
 			? {
-					date,
+					...common,
 					customer: trader._id,
-					contactNo: trader.contactNo || '',
-					warehouse: warehouse || undefined,
-					deliverLater,
-					deliveryDate: deliverLater && deliveryDate ? deliveryDate : undefined,
-					items,
-					taxAmount: tax,
-					discountType: percent ? 'percent' : 'amount',
-					discount: num(discount),
+					phone: trader.phone || '',
+					address: trader.addresses?.[0]?.address || trader.address || '',
 					roundUpDiscount: num(roundUp),
 					shippingCharge: num(shipping),
-					payments,
-					note,
 			  }
-			: {
-					date,
-					supplier: trader._id,
-					supplierInvoiceNo: invoiceNo,
-					warehouse: warehouse || undefined,
-					items,
-					taxAmount: tax,
-					discount: num(discount),
-					payments,
-					updateBuyingPrice,
-					note,
-			  };
+			: { ...common, supplier: trader._id, supplierInvoiceNo: invoiceNo, updateBuyingPrice, shippingCharge: 0 };
 		// Save & Print: the tab opens now, while the click still counts, and gets the invoice's address once saved.
 		const tab = then === 'print' ? window.open('', '_blank') : null;
 		setSaving(then);
-		const invalidate = ['traders', 'products', 'accounts', 'stocks'];
+		const invalidate = ['customers', 'suppliers', 'items', 'accounts', 'stocks'];
 		const res: any = editing ? await update({ path: route, id: id!, body, invalidate }) : await post({ path: route, body, invalidate });
 		setSaving('');
 		if (res?.error) {
@@ -482,10 +490,10 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 									<VDataMenu
 										label=''
 										name={traderKind}
-										model='traders'
+										model={traderRoute}
 										type='object'
 										value={trader?._id}
-										item={{ optionFilters: [{ field: 'kind', value: traderKind }] }}
+										item={{}}
 										formData={{}}
 										placeholder={`Search ${word}`}
 										onChange={(e: any) => setTrader(e?.target?.value?._id ? e.target.value : null)}
@@ -506,9 +514,9 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 							<Text color='fg.muted'>{word}:</Text>
 							<Text fontWeight={600}>{trader?.name || ''}</Text>
 							<Text color='fg.muted'>Contact No:</Text>
-							<Text fontWeight={600}>{trader?.contactNo || ''}</Text>
+							<Text fontWeight={600}>{trader?.phone || ''}</Text>
 							<Text color='fg.muted'>Address:</Text>
-							<Text>{trader?.address || ''}</Text>
+							<Text>{trader?.addresses?.[0]?.address || trader?.address || ''}</Text>
 							{trader && num(trader.balance) !== 0 && (
 								<>
 									<Text color='fg.muted'>Balance:</Text>
@@ -534,29 +542,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 								items={warehouseItems}
 							/>
 						</Box>
-						{sale ? (
-							<>
-								<Checkbox.Root
-									size='sm'
-									checked={deliverLater}
-									onCheckedChange={e => setDeliverLater(!!e.checked)}>
-									<Checkbox.HiddenInput />
-									<Checkbox.Control />
-									<Checkbox.Label>Deliver Products Later?</Checkbox.Label>
-								</Checkbox.Root>
-								{deliverLater && (
-									<Box maxW='240px'>
-										<Label>Delivery Date</Label>
-										<Input
-											size='sm'
-											type='date'
-											value={deliveryDate}
-											onChange={e => setDeliveryDate(e.target.value)}
-										/>
-									</Box>
-								)}
-							</>
-						) : (
+						{sale ? null : (
 							<>
 								<Box maxW='360px'>
 									<Label>Supplier Invoice No</Label>
@@ -628,16 +614,12 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 									<Table.Row key={i}>
 										<Table.Cell color='fg.muted'>{i + 1}.</Table.Cell>
 										<Table.Cell minW='240px'>
-											<VDataMenu
-												label=''
-												name={`line-${i}`}
-												model='products'
-												type='object'
-												value={l.product}
-												item={{ optionFilters: [{ field: sale ? 'sellable' : 'purchasable', value: 'true' }] }}
-												formData={{}}
-												placeholder='Search Product'
-												onChange={(e: any) => pickProduct(i, e?.target?.value)}
+											<LinePicker
+												kind={mode}
+												warehouse={warehouse}
+												value={lineName(l)}
+												onPick={line => pickProduct(i, line)}
+												onClear={() => pickProduct(i, null)}
 											/>
 										</Table.Cell>
 										<Table.Cell>
@@ -647,7 +629,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 												justify='flex-end'>
 												<NumBox
 													w='80px'
-													label={`Quantity of ${l.productName || 'line'}`}
+													label={`Quantity of ${lineName(l) || 'line'}`}
 													value={l.quantity}
 													onChange={v => setLine(i, { quantity: v })}
 												/>
@@ -662,7 +644,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 										<Table.Cell>
 											<NumBox
 												w='110px'
-												label={`Price of ${l.productName || 'line'}`}
+												label={`Price of ${lineName(l) || 'line'}`}
 												value={l.price}
 												onChange={v => setLine(i, { price: v })}
 											/>
@@ -671,7 +653,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 											<Table.Cell>
 												<NumBox
 													w='110px'
-													label={`Selling price of ${l.productName || 'line'}`}
+													label={`Selling price of ${lineName(l) || 'line'}`}
 													value={l.sellingPrice ?? ''}
 													onChange={v => setLine(i, { sellingPrice: v })}
 												/>

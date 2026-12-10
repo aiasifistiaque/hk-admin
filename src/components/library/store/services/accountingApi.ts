@@ -95,6 +95,25 @@ export type AccReport = {
 	company: { name: string; address: string; contactNo: string };
 };
 
+/** One sellable / purchasable row of GET /api/accounting/lines: an item, or one of its variants. */
+export type AccLine = {
+	key: string;
+	item: string;
+	variantId: string | null;
+	stockId: string | null;
+	name: string;
+	variantName?: string;
+	barcode?: string;
+	sku?: string;
+	unit?: string;
+	price: number;
+	buyPrice: number;
+	saleTax?: any;
+	buyTax?: any;
+	inStock: number;
+	avgCost?: number;
+};
+
 export const accountingApi = mainApi.enhanceEndpoints({ addTagTypes: [TAG] }).injectEndpoints({
 	endpoints: builder => ({
 		getAccountingDashboard: builder.query<AccDashboard, { period?: AccPeriod }>({
@@ -117,6 +136,12 @@ export const accountingApi = mainApi.enhanceEndpoints({ addTagTypes: [TAG] }).in
 			query: ({ key, params }) => ({ url: `accounting/reports/${key}`, params: { tz: new Date().getTimezoneOffset(), ...params } }),
 			providesTags: [TAG],
 		}),
+		getAccountingLines: builder.query<{ doc: AccLine[] }, { search?: string; warehouse?: string; kind: 'sale' | 'purchase'; limit?: number }>({
+			query: ({ search, warehouse, kind, limit }) => ({
+				url: 'accounting/lines',
+				params: { kind, limit: limit || 20, ...(search ? { search } : {}), ...(warehouse ? { warehouse } : {}) },
+			}),
+		}),
 		getAccountingDashboardPrefs: builder.query<AccPrefs, void>({
 			query: () => 'accounting/dashboard/prefs',
 			providesTags: [TAG],
@@ -128,4 +153,4 @@ export const accountingApi = mainApi.enhanceEndpoints({ addTagTypes: [TAG] }).in
 	}),
 });
 
-export const { useGetAccountingDashboardQuery, useGetAccountStatementQuery, useGetAccountingDashboardPrefsQuery, useSaveAccountingDashboardPrefsMutation, useGetAccountingReportListQuery, useGetAccountingReportRunQuery } = accountingApi;
+export const { useGetAccountingLinesQuery, useGetAccountingDashboardQuery, useGetAccountStatementQuery, useGetAccountingDashboardPrefsQuery, useSaveAccountingDashboardPrefsMutation, useGetAccountingReportListQuery, useGetAccountingReportRunQuery } = accountingApi;
