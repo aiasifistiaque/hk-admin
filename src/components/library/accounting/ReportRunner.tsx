@@ -58,11 +58,12 @@ const label = (c: AccReportColumn, currency: string) => (c.kind === 'money' ? `$
 const right = (c: AccReportColumn) => c.kind === 'money' || c.kind === 'qty' || c.kind === 'percent';
 
 /** Where each picker's records come from. */
-const SOURCE: Record<string, string> = { trader: 'traders', product: 'products', category: 'product-categories', account: 'accounts', warehouse: 'warehouses' };
+const SOURCE: Record<string, string> = { trader: 'customers', product: 'items', category: 'categories', account: 'accounts', warehouse: 'warehouses' };
 
 const Picker: FC<{ f: AccReportFilter; value: string; onChange: (v: string) => void }> = ({ f, value, onChange }) => {
-	const path = f.kind === 'choice' ? f.of : SOURCE[f.kind];
-	const filters = f.kind === 'trader' ? { kind: f.of } : f.where || {};
+	// HK keeps customers and suppliers in their own collections (Mint's one `traders` table has a kind).
+	const path = f.kind === 'choice' ? f.of : f.kind === 'trader' ? (f.of === 'supplier' ? 'suppliers' : 'customers') : SOURCE[f.kind];
+	const filters = f.kind === 'trader' ? {} : f.where || {};
 	const { data } = useGetAllQuery({ path, limit: 1000, sort: 'name', filters }, { skip: !path });
 	const items = useMemo(
 		() => [{ value: '', label: f.required ? `Choose ${f.label}` : `All ${f.label}` }, ...(f.options || (data?.doc || []).map((d: any) => ({ value: d._id, label: d.name || d.title || d.code || d._id })))],

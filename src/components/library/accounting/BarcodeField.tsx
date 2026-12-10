@@ -41,7 +41,7 @@ type Props = {
 const BarcodeField: FC<Props> = ({ name, value, formData, setFormData, setChangedData, children }) => {
 	const code = blank(value) ? '' : String(value).trim();
 	const self = formData?._id ? String(formData._id) : '';
-	const same = useGetAllQuery({ path: 'products', limit: 2, filters: { barcode: code } }, { skip: !code });
+	const same = useGetAllQuery({ path: 'items', limit: 2, filters: { barcode: code } }, { skip: !code });
 	const taken = !!code && (same.data?.doc || []).some((p: any) => String(p?._id) !== self);
 
 	const [findProducts] = useLazyGetAllQuery();
@@ -53,7 +53,7 @@ const BarcodeField: FC<Props> = ({ name, value, formData, setFormData, setChange
 		setError('');
 		try {
 			// Every product's code, fresh from the server, so one saved a moment ago isn't handed out again.
-			const res: any = await findProducts({ path: 'products', limit: 100000, sort: '-createdAt' }).unwrap();
+			const res: any = await findProducts({ path: 'items', limit: 100000, sort: '-createdAt' }).unwrap();
 			const next = nextBarcode((res?.doc || []).map((p: any) => p?.barcode).filter((c: any) => !blank(c)));
 			setFormData((prev: any) => ({ ...prev, [name]: next }));
 			setChangedData?.((prev: any) => ({ ...prev, [name]: next }));
