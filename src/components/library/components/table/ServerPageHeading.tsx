@@ -21,7 +21,7 @@ import { rememberTable } from '../../pages/tableOrigin';
 import { IS_ACCOUNTING_PANEL } from '../../config/lib/constants/panel';
 
 /** Accounting lists whose Add opens the record's own page, not a modal. */
-const ADD_AS_PAGE = new Set(['products']);
+const ADD_AS_PAGE = new Set(['products', 'items', 'services']);
 
 type PageHeadingProps = FlexProps & {
 	title: string;

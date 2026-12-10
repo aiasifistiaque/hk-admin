@@ -247,15 +247,23 @@ const TableMenu: FC<TableMenuProps> = ({
 						{item?.title}
 					</MenuItem>
 				);
-			case 'custom-redirect':
+			case 'custom-redirect': {
+				// The server's menu config carries a string href (plus hrefKey / hrefPattern), never a function.
+				let customHref = '#';
+				if (typeof item?.href === 'function') customHref = item.href(doc) || '#';
+				else if (item?.hrefPattern && item?.hrefKey)
+					customHref = String(item.hrefPattern).replace('{id}', String(doc?.[item.hrefKey] ?? ''));
+				else if (item?.href && item?.hrefKey) customHref = `${item.href}/${doc?.[item.hrefKey] ?? ''}`;
+				else if (item?.href) customHref = item.href;
 				return (
 					<MenuItem
 						closeOnSelect={false}
-						href={item?.href(doc) || '#'}
+						href={customHref}
 						key={i}>
 						{item?.title}
 					</MenuItem>
 				);
+			}
 			case 'redirect':
 				return (
 					<MenuItem
