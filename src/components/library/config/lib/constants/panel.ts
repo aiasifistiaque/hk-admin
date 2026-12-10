@@ -171,6 +171,11 @@ export const PROJECT_PAGES = new Set([
 	'purchase-edit',
 	'sale-print',
 	'accounting-reports',
+	// HK's own pages (HK-19…22): payments against sales / purchases, the website's orders, a trader's page.
+	'online-orders',
+	'receive-payment',
+	'give-payment',
+	'trader',
 ]);
 
 // Every top-level page folder (next.config.mjs); any other first segment is a project.
@@ -274,6 +279,9 @@ const ACCOUNTING_PAGES: Record<string, string> = {
 	'items/import': '/product-import',
 	'items/barcode': '/product-barcodes',
 	'products/prices': '/product-prices',
+	// The product / service list with Show on site and variant rows (HK-23).
+	items: '/product-list',
+	products: '/product-list',
 	'products/import': '/product-import',
 	'products/barcode': '/product-barcodes',
 	// DiziCashier's Make Sale / Make Purchase worksheets (AC-07 / AC-09), not the stepped add form.
@@ -291,6 +299,12 @@ export const accountingPagePath = (segments: string[]): string | null => {
 	const path = segments.join('/');
 	if (ACCOUNTING_SOON.has(path)) return '/soon';
 	if (ACCOUNTING_PAGES[path]) return ACCOUNTING_PAGES[path];
+	// Receive Payment / Give Payment: one page each, with the customer / supplier and sale / purchase asked for in the address.
+	if (path === 'customerpayments/new' || path === 'payments/customer/new') return '/receive-payment';
+	if (path === 'supplierpayments/new' || path === 'payments/supplier/new') return '/give-payment';
+	// A trader's page (HK-22): ledger, sales / purchases, payments, products bought.
+	if ((segments[0] === 'customers' || segments[0] === 'suppliers') && segments.length === 2 && /^[a-f0-9]{24}$/.test(segments[1]))
+		return `/trader/${segments[0]}/${segments[1]}`;
 	// DiziCashier's /reportdashboard and /report/<name>: the books' reports, not Mint's saved-report builder (AC-16).
 	// A sale's or purchase's Edit opens the worksheet with it loaded (AC-07 / AC-09).
 	if ((segments[0] === 'sales' || segments[0] === 'purchases') && segments[1] === 'edit' && segments.length === 3)
