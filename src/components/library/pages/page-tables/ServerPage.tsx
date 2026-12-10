@@ -1,7 +1,7 @@
 'use client';
 
 import React, { FC, ReactNode, useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 // Direct imports instead of barrel export
 import { useAppDispatch, useAppSelector } from '../../hooks/useReduxHooks';
@@ -46,7 +46,8 @@ const ServerPage: FC<TableProps> = ({ route, extraMenu, above }) => {
 	const router = useRouter();
 	// Mint Accounting: DiziCashier's title, columns, quick buttons and filter boxes for this page (AC-12).
 	const pathname = usePathname() || '';
-	const spec = IS_ACCOUNTING_PANEL ? listSpecOf(pathname, route) : null;
+	const kind = useSearchParams()?.get('kind');
+	const spec = IS_ACCOUNTING_PANEL ? listSpecOf(pathname, route, kind) : null;
 	// The add form of a page kept to its own rows (Customers, Suppliers, Services): the page's
 	// own values are set and not asked again (accounting/listSpecs `fixed`, formSpecs).
 	const addForm = useMemo(
@@ -75,8 +76,8 @@ const ServerPage: FC<TableProps> = ({ route, extraMenu, above }) => {
 			limit: table?.limit || limit,
 			search,
 			sort,
-			filters: spec?.fixed
-				? { ...(table?.preFilters ?? (tableFilters ? filters : {})), ...spec.fixed }
+			filters: spec?.fixed || spec?.where
+				? { ...(table?.preFilters ?? (tableFilters ? filters : {})), ...spec.fixed, ...spec.where }
 				: table?.preFilters ?? (tableFilters ? filters : null),
 			path: route,
 		},

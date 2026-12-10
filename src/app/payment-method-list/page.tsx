@@ -16,7 +16,7 @@ import { createPath, editPath } from '@/components/library/config/lib/constants/
  * Cash Out Balance, Action. Each has its own "+Add". DiziCashier's layout, Mint's look (accent header bars).
  */
 
-const TYPE_LABEL: Record<string, string> = { cash: 'Cash', bank: 'Bank', mobile: 'Mobile Banking' };
+const TYPE_LABEL: Record<string, string> = { mobile: 'Mobile Banking', card: 'Card' };
 
 const amount = (n: any) => (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -96,7 +96,7 @@ const EditButton: FC<{ href: string; name: string }> = ({ href, name }) => (
 );
 
 const PaymentMethodListPage: FC = () => {
-	const methods = useGetAllQuery({ path: 'payment-methods', limit: 1000, sort: 'name' });
+	const methods = useGetAllQuery({ path: 'paymentmethods', limit: 1000, sort: 'name' });
 	const accounts = useGetAllQuery({ path: 'accounts', limit: 1000, sort: 'name' });
 	const { data: settings } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
 	const currency = settings?.doc?.[0]?.currency || '৳';
@@ -116,7 +116,7 @@ const PaymentMethodListPage: FC = () => {
 	return (
 		<Layout
 			title='Payment Methods'
-			path='payment-methods'>
+			path='paymentmethods'>
 			<Flex
 				direction='column'
 				gap={10}
@@ -145,7 +145,7 @@ const PaymentMethodListPage: FC = () => {
 					<>
 						<Section
 							title='Card & Mobile Banking Payment Method List (Auto deposited to Bank)'
-							add={createPath('payment-methods')}
+							add={createPath('paymentmethods')}
 							addTop
 							footer={
 								<Text
@@ -195,12 +195,12 @@ const PaymentMethodListPage: FC = () => {
 													</Text>
 												)}
 											</Table.Cell>
-											<Table.Cell>{TYPE_LABEL[m.paymentType] || m.paymentType || '—'}</Table.Cell>
+											<Table.Cell>{TYPE_LABEL[m.type] || m.type || '—'}</Table.Cell>
 											<Table.Cell>{m.depositTo?.name || accountName.get(idOf(m.depositTo)) || '—'}</Table.Cell>
 											<Table.Cell fontVariantNumeric='tabular-nums'>{Number(m.charge) || 0}%</Table.Cell>
 											<Table.Cell textAlign='right'>
 												<EditButton
-													href={editPath('payment-methods', m._id)}
+													href={editPath('paymentmethods', m._id)}
 													name={m.name}
 												/>
 											</Table.Cell>

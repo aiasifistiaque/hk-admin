@@ -1,11 +1,11 @@
 /**
- * Mint Accounting list pages in DiziCashier's layout (AC-12, backend docs/accounting): per page its
+ * HK accounting list pages in DiziCashier's layout (HK-07; ported from Mint's AC-12): per page its
  * title, add button, columns (in DiziCashier's order and words), the quick status buttons above the
  * table, the filter boxes in one row, and the noun of the "Total <noun>: N" line under it.
  *
- * Keyed by the address the sidebar opens (customers, payments/supplier…), which can be an alias of a
- * shared model (panel.ts ACCOUNTING_ALIASES): `fixed` then keeps that page to its own rows
- * (kind=customer). A column whose key the route's table doesn't have is skipped.
+ * Keyed by the HK route the sidebar opens (items, customerpayments, expensetransactions…); the
+ * Services page shares the items route and is keyed `items?kind=service`. `fixed` keeps a page to its
+ * own rows. A column whose key the route's table doesn't have is skipped.
  */
 
 export type ListBox =
@@ -28,82 +28,76 @@ export type ListSpec = {
 	quick?: ListQuick[];
 	boxes?: ListBox[];
 	fixed?: Record<string, string>;
+	/** Filters always applied to the rows, but not the values a new record starts with (kind_ne=service). */
+	where?: Record<string, string>;
 };
 
-const customer = { kind: 'ref', label: 'Customer', field: 'customer', model: 'traders', filters: { kind: 'customer' } } as const;
-const supplier = { kind: 'ref', label: 'Supplier', field: 'supplier', model: 'traders', filters: { kind: 'supplier' } } as const;
-const dates: ListBox = { kind: 'date', label: 'Date range' };
+const customer = { kind: 'ref', label: 'Customer', field: 'customer', model: 'customers' } as const;
+const supplier = { kind: 'ref', label: 'Supplier', field: 'supplier', model: 'suppliers' } as const;
+const dateOn = (field: string): ListBox => ({ kind: 'date', label: 'Date range', field });
 const paid: ListQuick[] = [
-	{ label: 'All', filters: { status: '' } },
-	{ label: 'Paid', filters: { status: 'paid' } },
-	{ label: 'Unpaid', filters: { status: 'unpaid' } },
-	{ label: 'Partial Paid', filters: { status: 'partial' } },
+	{ label: 'All', filters: { isPaid: '', dueAmount_gt: '' } },
+	{ label: 'Paid', filters: { isPaid: 'true', dueAmount_gt: '' } },
+	{ label: 'Unpaid / Due', filters: { isPaid: '', dueAmount_gt: '0' } },
 ];
-const traderQuick: ListQuick[] = [
-	{ label: 'All', filters: { isActive: '', balance_ne: '' } },
-	{ label: 'Active', filters: { isActive: 'true', balance_ne: '' } },
-	{ label: 'Inactive', filters: { isActive: 'false', balance_ne: '' } },
-	{ label: 'Show with Balance', filters: { isActive: '', balance_ne: '0' } },
+const activeQuick: ListQuick[] = [
+	{ label: 'All', filters: { isActive: '' } },
+	{ label: 'Active', filters: { isActive: 'true' } },
+	{ label: 'Inactive', filters: { isActive: 'false' } },
 ];
-const traderCols = (name: string): ListSpec['columns'] => [
-	['name', name],
-	['contactPerson', 'Contact Person'],
-	['contactNo', 'Contact No'],
-	['traderCode', 'Code'],
-	['lastTradingDate', 'Last Trading Date'],
-	['balance', 'Balance(৳)'],
-	['isActive', 'Status'],
-];
-const returnCols = (who: string): ListSpec['columns'] => [
-	['date', 'Date'],
-	['code', 'Return Slip #'],
+const returnCols = (who: 'customer' | 'supplier', invoiceKey: string): ListSpec['columns'] => [
+	['returnDate', 'Date'],
+	['invoice', 'Return Slip #'],
+	[invoiceKey, 'Slip No#'],
 	[`${who}.name`, who === 'customer' ? 'Customer' : 'Supplier'],
 	['total', 'Total Amount'],
+	['status', 'Status'],
 ];
+const warehouse: ListBox = { kind: 'ref', label: 'Warehouse', field: 'warehouse', model: 'warehouses' };
 
 export const LIST_SPECS: Record<string, ListSpec> = {
-	'payment-methods': {
+	paymentmethods: {
 		title: 'Payment Method List',
 		add: 'Add',
 		noun: 'Items',
 		columns: [
 			['name', 'Name'],
-			['paymentType', 'Payment Type'],
+			['type', 'Payment Type'],
 			['depositTo.name', 'Account'],
 			['charge', 'Charge'],
 		],
 	},
-	products: {
+	items: {
 		title: 'Product List',
 		add: 'Add',
 		noun: 'Items',
-		fixed: { kind: 'product' },
+		where: { kind_ne: 'service' },
 		columns: [
 			['name', 'Product Name'],
 			['barcode', 'Barcode'],
-			['category.name', 'Category'],
-			['sellingPrice', 'Selling Price'],
-			['inStock', 'In Stock'],
-			['isActive', 'Status'],
+			['categories.name', 'Category'],
+			['price', 'Selling Price'],
+			['buyPrice', 'Buying Price'],
+			['status', 'Status'],
 		],
 		boxes: [
-			{ kind: 'search', label: 'Product name or barcode' },
-			{ kind: 'ref', label: 'Category', field: 'category', model: 'product-categories' },
-			{ kind: 'range', label: 'Selling price', field: 'sellingPrice' },
+			{ kind: 'search', label: 'Product name, code or barcode' },
+			{ kind: 'ref', label: 'Category', field: 'categories', model: 'categories' },
+			{ kind: 'range', label: 'Selling price', field: 'price' },
 		],
 	},
-	services: {
+	'items?kind=service': {
 		title: 'Service List',
 		add: 'Add',
 		noun: 'Services',
 		fixed: { kind: 'service' },
 		columns: [
 			['name', 'Service Name'],
-			['sellingPrice', 'Price'],
+			['price', 'Price'],
 		],
 		boxes: [{ kind: 'search', label: 'Service name' }],
 	},
-	'product-categories': { title: 'Product Category List', add: 'Add', noun: 'Categories', columns: [['name', 'Name']] },
+	categories: { title: 'Product Category List', add: 'Add', noun: 'Categories', columns: [['name', 'Name']] },
 	units: {
 		title: 'Measurement Unit List',
 		add: 'Add',
@@ -113,77 +107,99 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 			['symbol', 'Symbol'],
 		],
 	},
+	taxes: {
+		title: 'Tax Category List',
+		add: 'Add',
+		noun: 'Taxes',
+		columns: [
+			['name', 'Name'],
+			['percentage', 'Percentage (%)'],
+		],
+	},
 	sales: {
 		title: 'Sales List',
 		add: 'Make Sale',
 		noun: 'Sales',
 		quick: paid,
 		columns: [
-			['date', 'Date'],
-			['code', 'Slip No'],
+			['orderDate', 'Date'],
+			['invoice', 'Slip No'],
 			['customer.name', 'Customer'],
-			['contactNo', 'Contact No'],
-			['netReceivable', 'Total(৳)'],
-			['due', 'Due(৳)'],
-			['deliveryDate', 'Delivery Date'],
+			['phone', 'Contact No'],
+			['total', 'Total(৳)'],
+			['dueAmount', 'Due(৳)'],
+			['status', 'Status'],
 		],
-		boxes: [customer, { kind: 'search', label: 'Slip no or contact no' }, dates],
+		boxes: [customer, { kind: 'search', label: 'Slip no or contact no' }, dateOn('orderDate')],
 	},
 	quotations: {
 		title: 'Quotation List',
 		add: 'New Quotation',
 		noun: 'Quotations',
 		columns: [
-			['date', 'Date'],
+			['quotationDate', 'Date'],
 			['customer.name', 'Customer'],
-			['code', 'Quotation No'],
+			['invoice', 'Quotation No'],
 			['total', 'Total(৳)'],
 		],
-		boxes: [customer],
+		boxes: [customer, { kind: 'search', label: 'Quotation no' }, dateOn('quotationDate')],
 	},
-	'sale-returns': {
+	salereturns: {
 		title: 'Sales Return List',
 		add: 'New Return',
 		noun: 'Returns',
-		columns: returnCols('customer'),
-		boxes: [customer, { kind: 'search', label: 'Return slip #' }],
+		columns: returnCols('customer', 'sale.invoice'),
+		boxes: [customer, { kind: 'search', label: 'Return slip #' }, dateOn('returnDate')],
 	},
-	'product-returns': {
+	productreturns: {
 		title: 'Product Return List',
 		add: 'New Product Return',
 		noun: 'Returns',
-		columns: returnCols('customer'),
-		boxes: [customer, { kind: 'search', label: 'Return slip #' }],
+		columns: returnCols('customer', 'sale.invoice'),
+		boxes: [customer, { kind: 'search', label: 'Return slip #' }, dateOn('returnDate')],
 	},
-	exchanges: {
+	saleexchanges: {
 		title: 'Sales Exchange List',
 		add: 'New Exchange',
 		noun: 'Exchanges',
 		columns: [
-			['date', 'Date'],
+			['exchangeDate', 'Date'],
 			['customer.name', 'Customer'],
-			['sale.code', 'Slip No#'],
-			['code', 'Exchange Slip No#'],
-			['difference', 'Total Amount(৳)'],
+			['sale.invoice', 'Slip No#'],
+			['invoice', 'Exchange Slip No#'],
+			['priceDifference', 'Total Amount(৳)'],
+			['status', 'Status'],
 		],
-		boxes: [customer],
+		boxes: [customer, dateOn('exchangeDate')],
 	},
 	customers: {
 		title: 'Customer List',
 		add: 'Add',
 		noun: 'Customers',
-		fixed: { kind: 'customer' },
-		quick: traderQuick,
-		columns: traderCols('Name'),
-		boxes: [{ kind: 'search', label: 'Customer name, code, contact person or no' }],
+		quick: activeQuick,
+		columns: [
+			['name', 'Name'],
+			['phone', 'Contact No'],
+			['email', 'Email'],
+			['group', 'Group'],
+			['openingBalance', 'Opening Balance(৳)'],
+			['isActive', 'Status'],
+		],
+		boxes: [{ kind: 'search', label: 'Customer name, email or phone' }],
 	},
 	suppliers: {
 		title: 'Supplier List',
 		add: 'Add',
 		noun: 'Suppliers',
-		fixed: { kind: 'supplier' },
-		quick: traderQuick,
-		columns: traderCols('Name'),
+		quick: [...activeQuick, { label: 'Show with Balance', filters: { isActive: '', balance_ne: '0' } }],
+		columns: [
+			['name', 'Name'],
+			['contactPerson', 'Contact Person'],
+			['phone', 'Contact No'],
+			['code', 'Code'],
+			['balance', 'Balance(৳)'],
+			['isActive', 'Status'],
+		],
 		boxes: [{ kind: 'search', label: 'Supplier name, code, contact person or no' }],
 	},
 	purchases: {
@@ -192,86 +208,88 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		noun: 'Purchases',
 		quick: paid,
 		columns: [
-			['date', 'Date'],
+			['orderDate', 'Date'],
 			['supplier.name', 'Supplier'],
-			['code', 'Slip No#'],
+			['invoice', 'Slip No#'],
 			['supplierInvoiceNo', 'Supplier Invoice No#'],
-			['netPayable', 'Total(৳)'],
-			['due', 'Due(৳)'],
+			['total', 'Total(৳)'],
+			['dueAmount', 'Due(৳)'],
+			['status', 'Status'],
 		],
-		boxes: [dates, supplier, { kind: 'search', label: 'Slip no' }],
+		boxes: [dateOn('orderDate'), supplier, { kind: 'search', label: 'Slip no' }],
 	},
-	'purchase-orders': {
+	purchaseorders: {
 		title: 'Purchase Order List',
 		add: 'Make Purchase Order',
 		noun: 'Orders',
 		columns: [
-			['date', 'Date'],
+			['orderDate', 'Date'],
 			['supplier.name', 'Supplier'],
-			['code', 'Slip No#'],
+			['invoice', 'Slip No#'],
 			['total', 'Total(৳)'],
+			['status', 'Status'],
 		],
-		boxes: [dates, supplier, { kind: 'search', label: 'Slip no' }],
+		boxes: [dateOn('orderDate'), supplier, { kind: 'search', label: 'Slip no' }],
 	},
-	'purchase-returns': {
+	purchasereturns: {
 		title: 'Purchase Return List',
 		add: 'New Return',
 		noun: 'Returns',
-		columns: returnCols('supplier'),
-		boxes: [supplier, { kind: 'search', label: 'Return slip #' }],
+		columns: returnCols('supplier', 'purchase.invoice'),
+		boxes: [supplier, { kind: 'search', label: 'Return slip #' }, dateOn('returnDate')],
 	},
-	'payments/supplier': {
+	supplierpayments: {
 		title: 'Supplier Payment List',
 		add: 'Pay Supplier',
 		noun: 'Payments',
-		fixed: { direction: 'given' },
 		columns: [
 			['date', 'Date'],
-			['trader.name', 'Paid to (Supplier)'],
+			['supplier.name', 'Paid to (Supplier)'],
 			['code', 'Payment Slip No'],
 			['account.name', 'Account'],
-			['amount', 'Amount(৳)'],
+			['paidAmount', 'Amount(৳)'],
 			['note', 'Note'],
 		],
-		boxes: [dates, { ...supplier, field: 'trader', label: 'Suppliers' }, { kind: 'search', label: 'Payment slip no' }],
+		boxes: [dateOn('date'), { ...supplier, label: 'Suppliers' }, { kind: 'search', label: 'Payment slip no' }],
 	},
-	'payments/customer': {
+	customerpayments: {
 		title: 'Customer Payment List',
 		add: 'Receive Payment',
 		noun: 'Payments',
-		fixed: { direction: 'received' },
 		columns: [
 			['date', 'Date'],
-			['trader.name', 'Received from (Customer)'],
+			['customer.name', 'Received from (Customer)'],
 			['code', 'Payment Slip No'],
 			['account.name', 'Account'],
-			['amount', 'Amount(৳)'],
+			['receivedAmount', 'Amount(৳)'],
 			['note', 'Note'],
 		],
-		boxes: [dates, { ...customer, field: 'trader', label: 'Customers' }, { kind: 'search', label: 'Payment slip no' }],
+		boxes: [dateOn('date'), { ...customer, label: 'Customers' }, { kind: 'search', label: 'Payment slip no' }],
 	},
-	warehouses: { title: 'Warehouse List', add: 'Add', noun: 'Warehouses', columns: [['name', 'Name']] },
+	warehouses: {
+		title: 'Warehouse List',
+		add: 'Add',
+		noun: 'Warehouses',
+		columns: [
+			['name', 'Name'],
+			['address', 'Address'],
+			['phone', 'Phone'],
+		],
+	},
 	stocks: {
 		title: 'Stock List',
 		noun: 'Items',
-		quick: [
-			{ label: 'Include items with zero stock', filters: { inHand_gt: '' } },
-			{ label: 'Show only items in stock', filters: { inHand_gt: '0' } },
-		],
 		columns: [
-			['product.name', 'Product'],
-			['barcode', 'Barcode'],
+			['item.name', 'Product'],
+			['variantName', 'Variant'],
+			['variantBarcode', 'Barcode'],
 			['warehouse.name', 'Warehouse'],
-			['stockValue', 'Stock Value'],
-			['inHand', 'In Hand'],
-			['avgCost', 'Weighted Avg Cost'],
+			['quantity', 'In Hand'],
+			['variantBuyPrice', 'Buying Price'],
 		],
-		boxes: [
-			{ kind: 'search', label: 'Product name or barcode' },
-			{ kind: 'ref', label: 'Warehouse', field: 'warehouse', model: 'warehouses' },
-		],
+		boxes: [{ kind: 'search', label: 'Product name or barcode' }, warehouse],
 	},
-	'stock-adjustments': {
+	adjustments: {
 		title: 'Stock Adjustments',
 		add: 'Add',
 		noun: 'Adjustments',
@@ -280,9 +298,9 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 			['code', 'Adjustment No'],
 			['warehouse.name', 'Warehouse'],
 			['reason', 'Reason'],
-			['note', 'Note'],
+			['totalQuantity', 'Quantity'],
 		],
-		boxes: [dates, { kind: 'ref', label: 'Warehouse', field: 'warehouse', model: 'warehouses' }],
+		boxes: [dateOn('date'), warehouse],
 	},
 	'stock-transfers': {
 		title: 'Stock Transfers',
@@ -290,14 +308,16 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		noun: 'Transfers',
 		columns: [
 			['date', 'Date'],
-			['fromWarehouse.name', 'From'],
-			['toWarehouse.name', 'To'],
+			['code', 'Transfer No'],
+			['warehouseFrom.name', 'From'],
+			['warehouseTo.name', 'To'],
+			['totalQuantity', 'Quantity'],
 			['note', 'Note'],
 		],
 		boxes: [
-			dates,
-			{ kind: 'ref', label: 'From', field: 'fromWarehouse', model: 'warehouses' },
-			{ kind: 'ref', label: 'To', field: 'toWarehouse', model: 'warehouses' },
+			dateOn('date'),
+			{ kind: 'ref', label: 'From', field: 'warehouseFrom', model: 'warehouses' },
+			{ kind: 'ref', label: 'To', field: 'warehouseTo', model: 'warehouses' },
 		],
 	},
 	productions: {
@@ -308,7 +328,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 			['date', 'Date'],
 			['code', 'Production No#'],
 			['template.name', 'Template'],
-			['totalCost', 'Total Cost(৳)'],
+			['totalFinishedQuantity', 'Finished Qty'],
 		],
 	},
 	'production-templates': {
@@ -320,99 +340,62 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 			['name', 'Name'],
 		],
 	},
-	vouchers: {
-		title: 'Voucher List',
-		add: 'New Voucher',
-		noun: 'Vouchers',
-		columns: [
-			['date', 'Date'],
-			['code', 'Voucher No'],
-			['voucherType', 'Tran. Type'],
-			['totalDebit', 'Amount'],
-			['note', 'Note'],
-		],
-		boxes: [{ kind: 'search', label: 'Voucher no' }],
-	},
-	transfers: {
+	transactions: {
 		title: 'Withdraw/Deposit/Transfer/Cash Out List',
 		add: 'New Transaction',
 		noun: 'Transactions',
 		columns: [
 			['date', 'Date'],
 			['code', 'Voucher No'],
-			['fromAccount.name', 'From Account'],
-			['toAccount.name', 'To Account'],
+			['type', 'Tran. Type'],
+			['from.name', 'From Account'],
+			['to.name', 'To Account'],
 			['amount', 'Amount(৳)'],
 			['note', 'Note'],
 		],
 		boxes: [
-			{ kind: 'ref', label: 'From account', field: 'fromAccount', model: 'accounts' },
-			{ kind: 'ref', label: 'To account', field: 'toAccount', model: 'accounts' },
+			{ kind: 'ref', label: 'From account', field: 'from', model: 'accounts' },
+			{ kind: 'ref', label: 'To account', field: 'to', model: 'accounts' },
 			{ kind: 'search', label: 'Voucher no' },
+			dateOn('date'),
 		],
 	},
-	expenses: {
+	expensetransactions: {
 		title: 'Pay Expense',
 		add: 'Pay Expense',
 		noun: 'Expenses',
 		columns: [
 			['date', 'Date'],
 			['code', 'Voucher No'],
-			['payFrom.name', 'Pay From'],
-			['total', 'Amount(৳)'],
+			['name', 'Expense'],
+			['from.name', 'Pay From'],
+			['amount', 'Amount(৳)'],
 			['note', 'Note'],
 		],
-		boxes: [{ kind: 'ref', label: 'Pay from', field: 'payFrom', model: 'accounts' }, dates],
+		boxes: [{ kind: 'ref', label: 'Pay from', field: 'from', model: 'accounts' }, dateOn('date')],
 	},
-	incomes: {
+	incometransactions: {
 		title: 'Add Income',
 		add: 'Add Income',
 		noun: 'Incomes',
 		columns: [
 			['date', 'Date'],
-			['code', 'Voucher No'],
-			['depositTo.name', 'Deposit To'],
-			['total', 'Amount(৳)'],
+			['name', 'Income'],
+			['account.name', 'Deposit To'],
+			['amount', 'Amount(৳)'],
 			['note', 'Note'],
 		],
-		boxes: [{ kind: 'ref', label: 'Deposit to', field: 'depositTo', model: 'accounts' }, dates],
+		boxes: [{ kind: 'ref', label: 'Deposit to', field: 'account', model: 'accounts' }, dateOn('date')],
 	},
-	cheques: {
-		title: 'Cheque List',
-		add: 'Add',
-		noun: 'Cheques',
-		quick: [
-			{ label: 'All', filters: { status: '' } },
-			{ label: 'Open', filters: { status: 'open' } },
-			{ label: 'Close', filters: { status: 'cleared' } },
-			{ label: 'Cancel', filters: { status: 'cancelled' } },
-		],
-		columns: [
-			['trader.name', 'Customer/ Supplier'],
-			['direction', 'Type'],
-			['issueDate', 'Cheque Issue Date'],
-			['encashDate', 'Encash Date'],
-			['chequeNo', 'Cheque No'],
-			['status', 'Status'],
-			['amount', 'Amount(৳)'],
-		],
-	},
-	'tax-categories': {
-		title: 'Tax Category List',
-		add: 'Add',
-		noun: 'Taxes',
-		columns: [
-			['name', 'Name'],
-			['percentage', 'Percentage (%)'],
-		],
-	},
+	organizations: { title: 'Organization', noun: 'Organizations', columns: [['name', 'Name']] },
 };
 
-/** The spec of the list at this address (/customers, /payments/supplier, /t/sales…), or null. */
-export const listSpecOf = (pathname: string, route: string): ListSpec | null => {
+/** The spec of the list at this address (/customers, /items?kind=service, /t/sales…), or null. */
+export const listSpecOf = (pathname: string, route: string, kind?: string | null): ListSpec | null => {
 	const segments = pathname.split('/').filter(Boolean);
 	const path = segments[0] === 't' ? segments.slice(1).join('/') : segments.join('/');
-	return LIST_SPECS[path] || LIST_SPECS[route] || null;
+	const key = kind ? `${route}?kind=${kind}` : '';
+	return (key && LIST_SPECS[key]) || LIST_SPECS[path] || LIST_SPECS[route] || null;
 };
 
 /** The route's table schema in the spec's order and words; columns it doesn't name follow, hidden by default. */

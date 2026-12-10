@@ -36,21 +36,18 @@ export type RowTableSpec = {
 	sums?: string[];
 };
 
-const MODELS: Record<string, string> = { product: 'products', account: 'accounts', paymentMethod: 'payment-methods' };
+const MODELS: Record<string, string> = { product: 'items', account: 'accounts', paymentMethod: 'paymentmethods' };
 const NAME_KEYS: Record<string, string> = { paymentMethod: 'methodName' };
 
 /** Copied from a picked product, by the kind of form: what it sells at, or buys at. */
-const SELLS = { price: 'sellingPrice', unitCost: 'avgCost', availableQty: 'inStock', warranty: 'warranty' };
-const BUYS = { price: 'buyingPrice', sellingPrice: 'sellingPrice', unitCost: 'avgCost', availableQty: 'inStock' };
-const STOCK = { availableQty: 'inStock', newQty: 'inStock', unitCost: 'avgCost' };
-const BUYING_ROUTES = ['purchases', 'purchase-orders', 'purchase-returns'];
-const STOCK_ROUTES = ['stock-adjustments', 'stock-transfers', 'productions', 'production-templates'];
+const SELLS = { price: 'price', unitCost: 'buyPrice', warranty: 'warranty' };
+const BUYS = { price: 'buyPrice', sellingPrice: 'price' };
+const STOCK = { unitCost: 'buyPrice' };
+const BUYING_ROUTES = ['purchases', 'purchaseorders', 'purchasereturns'];
+const STOCK_ROUTES = ['adjustments', 'stock-transfers', 'productions', 'production-templates'];
 
 /** Per form and list, what differs from the defaults. */
 const OVERRIDES: Record<string, Record<string, Omit<Partial<RowTableSpec>, 'pick'> & { pick?: Partial<RowPick> }>> = {
-	expenses: { items: { pick: { filters: [{ field: 'type', value: 'expense' }] }, labels: { accountName: 'Expense' } } },
-	incomes: { items: { pick: { filters: [{ field: 'type', value: 'income' }] }, labels: { accountName: 'Incomes' } } },
-	vouchers: { lines: { labels: { accountName: 'Accounts', debit: 'Dr', credit: 'Cr' }, sums: ['debit', 'credit'] } },
 	purchases: { payments: { pick: { filters: [{ field: 'group', value: ['cash', 'bank', 'mobile_bank'] }] }, labels: { accountName: 'Paid from' } } },
 	sales: { items: { hide: ['unitCost'] } },
 };

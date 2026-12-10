@@ -7,10 +7,10 @@ import { FileText, Pencil, Plus, Settings } from 'lucide-react';
 import { Layout } from '@/components/library';
 import { ErrorState } from '@/components/library/cl';
 import { useGetAllQuery } from '@/components/library/store';
-import { createPath, editPath, pagePath } from '@/components/library/config/lib/constants/panel';
+import { createPath, editPath } from '@/components/library/config/lib/constants/panel';
 
 /**
- * Mint Accounting's Chart of Accounts (backend docs/accounting AC-12; DiziCashier's /accounts): four type tabs, and
+ * HK Accounting's Chart of Accounts (ported from Mint AC-12; DiziCashier's /accounts): four type tabs, and
  * under each one a table per group — Name, Current Balance, Action (Mobile Bank also shows its Cash Out Balance) —
  * with "+ Add New <group>" opening the account form with the type and group filled in. DiziCashier's layout, Mint's
  * look: the header bars take the project theme's accent.
@@ -164,7 +164,7 @@ const ChartOfAccountsPage: FC = () => {
 
 	const byGroup = useMemo(() => {
 		const out: Record<string, any[]> = {};
-		for (const a of data?.doc || []) (out[`${a.type}:${a.group}`] ||= []).push(a);
+		for (const a of data?.doc || []) (out[a.group] ||= []).push(a);
 		return out;
 	}, [data]);
 
@@ -195,7 +195,7 @@ const ChartOfAccountsPage: FC = () => {
 						asChild
 						size='sm'
 						variant='outline'>
-						<NextLink href={pagePath('accounting-settings')}>
+						<NextLink href='/settings'>
 							Settings <Settings />
 						</NextLink>
 					</Button>
@@ -245,7 +245,7 @@ const ChartOfAccountsPage: FC = () => {
 								key={g.key}
 								type={tab}
 								group={g}
-								rows={byGroup[`${tab}:${g.key}`] || []}
+								rows={byGroup[g.key] || []}
 								currency={currency}
 							/>
 						))}

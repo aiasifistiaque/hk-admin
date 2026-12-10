@@ -1,7 +1,7 @@
 import { rowTableOf } from './rowTables';
 
 /**
- * Mint Accounting add / edit forms in DiziCashier's layout (AC-12, backend docs/accounting): per model
+ * HK accounting add / edit forms in DiziCashier's layout (HK-07; ported from Mint's AC-12): per model
  * its sections, the fields in DiziCashier's order and words, and which fields sit side by side.
  * The fields themselves still come from the route's form config: this only orders, relabels and
  * groups them (a plain object: it's kept in the store). A field the spec doesn't name goes to a last "More" section, so nothing added in
@@ -35,184 +35,93 @@ export type FormSpec = {
 };
 
 export const FORM_SPECS: Record<string, FormSpec> = {
-	'payment-methods': {
-		sections: [{ title: 'Payment type', rows: ['paymentType', 'name', 'depositTo', 'charge', 'description', 'isActive'] }],
-		labels: { paymentType: 'Payment Type', name: 'Name', depositTo: 'Auto Deposit To', charge: 'Charge (%)', isActive: 'Is active?' },
+	paymentmethods: {
+		sections: [{ title: 'Payment type', rows: ['type', 'name', 'depositTo', 'charge', 'description'] }],
+		labels: { type: 'Payment Type', name: 'Name', depositTo: 'Auto Deposit To', charge: 'Charge (%)' },
+		hide: ['autoDeposit'],
 	},
 	accounts: {
-		sections: [
-			{ title: 'Account', rows: ['name', ['type', 'group'], 'accountNumber', ['openingBalance', 'openingDate'], 'description', 'isActive'] },
-		],
+		sections: [{ title: 'Account', rows: ['name', ['type', 'group'], ['openingBalance', 'openingDate'], 'category'] }],
 		labels: {
 			name: 'Account Name',
 			type: 'Account Type',
 			group: 'Group',
-			accountNumber: 'Account Number',
 			openingBalance: 'Opening balance',
 			openingDate: 'As of Date',
-			isActive: 'Is active?',
 		},
-		hide: ['systemKey', 'balance', 'cashOutBalance'],
+		hide: ['systemKey', 'code', 'slug', 'priority', 'isEditable', 'isPaymentMethod', 'depositTo', '_id'],
 	},
 	units: {
 		sections: [{ title: 'Measurement unit', rows: ['name', 'symbol'] }],
 		labels: { name: 'Name', symbol: 'Symbol' },
+		hide: ['code'],
 	},
-	'tax-categories': {
-		sections: [{ title: 'Tax', rows: ['name', 'percentage'] }],
-		labels: { percentage: 'Percentage (%)' },
+	taxes: {
+		sections: [{ title: 'Tax', rows: ['name', 'percentage', 'isActive'] }],
+		labels: { percentage: 'Percentage (%)', isActive: 'Is active?' },
+		hide: ['code'],
 	},
-	'product-categories': {
-		sections: [{ title: 'Product category', rows: ['name', 'parent', 'description'] }],
-		labels: { name: 'Category Name', parent: 'Sub category of' },
+	categories: {
+		sections: [{ title: 'Product category', rows: ['name', 'parentCategory', 'description'] }],
+		labels: { name: 'Category Name', parentCategory: 'Sub category of' },
+		hide: [
+			'code', 'image', 'slug', 'displayInHomePage', 'homePageWithProduct', 'displayInMenu', 'tags', 'isActive',
+			'isFeatured', 'priority', 'type', 'metaKeywords', 'metaImage', 'metaTitle', 'metaDescription',
+		],
 	},
 	warehouses: {
-		sections: [{ title: 'Warehouse', rows: ['name', 'address', 'isDefault'] }],
+		sections: [{ title: 'Warehouse', rows: ['name', ['phone', 'address'], 'isDefault'] }],
 		labels: { name: 'Warehouse Name', isDefault: 'Default warehouse' },
+		hide: ['code'],
 	},
-	traders: {
+	customers: {
 		sections: [
-			{
-				title: 'Details',
-				rows: [
-					'kind',
-					'name',
-					'traderCode',
-					'contactPerson',
-					'contactNo',
-					'designation',
-					'email',
-					'bin',
-					'address',
-					'shippingAddress',
-					['customerGroup', 'salesRepresentative'],
-				],
-			},
-			{ title: 'Opening balance', rows: [['openingBalance', 'openingType'], 'openingDate'] },
-			{ title: 'Picture', rows: ['documents', 'isActive'] },
+			{ title: 'Details', rows: ['name', ['phone', 'email'], 'group', 'note', 'isActive'] },
+			{ title: 'Opening balance', rows: [['openingBalance', 'isDueOrAdvance'], 'openingBalanceDate'] },
 		],
 		labels: {
 			name: 'Name',
-			traderCode: 'Code',
-			contactPerson: 'Contact Person',
-			contactNo: 'Contact No',
-			designation: "Contact Person's Designation",
+			phone: 'Contact No',
 			email: 'Email',
-			bin: 'BIN',
-			address: 'Address',
-			shippingAddress: 'Shipping Address',
-			customerGroup: 'Customer Group',
-			salesRepresentative: 'Sales Representative',
+			group: 'Customer Group',
 			openingBalance: 'Opening Balance',
-			openingType: 'Advance / Due',
-			openingDate: 'As of Date',
-			documents: 'Picture',
+			isDueOrAdvance: 'Advance / Due',
+			openingBalanceDate: 'As of Date',
 			isActive: 'Is active?',
 		},
-		hide: ['balance', 'lastTradingDate'],
-		// A supplier has no customer group or sales representative.
-		hideWhen: f => (f.kind === 'supplier' ? ['customerGroup', 'salesRepresentative'] : []),
+		hide: ['password', 'tags', 'isSubscribedToEmail', 'isSubscribedToTextMessages', 'isRegisteredOnline', 'addresses', 'code'],
 	},
-	products: {
+	suppliers: {
 		sections: [
-			{
-				title: 'Product',
-				rows: [
-					'kind',
-					'name',
-					['category', 'unit'],
-					['buyingTax', 'sellingTax'],
-					'taxInclusive',
-					['purchasable', 'sellable'],
-					['buyingPrice', 'sellingPrice'],
-					['barcode', 'sku'],
-					'description',
-					'images',
-					'isActive',
-				],
-			},
-			{ title: 'Stock Details', rows: [['openingCost', 'openingQty'], ['openingDate', 'openingWarehouse']] },
-			{ title: 'More', rows: [['wholesalePrice', 'minStock'], ['brand', 'color'], ['country', 'warranty']] },
+			{ title: 'Details', rows: ['name', ['contactPerson', 'phone'], ['email', 'bin'], 'address', 'description', 'note', 'isActive'] },
+			{ title: 'Opening balance', rows: ['openingBalance'] },
 		],
-		labels: {
-			name: 'Product Name',
-			category: 'Categories',
-			unit: 'Measurement Unit',
-			buyingTax: 'Buying Tax',
-			sellingTax: 'Selling Tax',
-			taxInclusive: 'Is Tax Inclusive?',
-			purchasable: 'Do you purchase this product?',
-			sellable: 'Do you sale this product?',
-			buyingPrice: 'Buying Price',
-			sellingPrice: 'Selling Price',
-			barcode: 'Barcode',
-			description: 'Description',
-			images: 'Picture',
-			isActive: 'Is active product?',
-			openingCost: 'Cost Per Unit',
-			openingQty: 'Initial Quantity',
-			openingDate: 'As Of Date',
-			openingWarehouse: 'Warehouse',
-		},
-		hide: ['inStock', 'avgCost'],
-		addItem: ['category', 'unit'],
-		generate: { barcode: 'barcode' },
-		// DiziCashier's service form: name, tax, prices and description, no stock.
-		hideWhen: f =>
-			f.kind === 'service'
-				? ['category', 'unit', 'barcode', 'sku', 'images', 'openingCost', 'openingQty', 'openingDate', 'openingWarehouse', 'minStock', 'brand', 'color', 'country', 'warranty']
-				: [],
-		wordsWhen: f =>
-			f.kind === 'service'
-				? {
-						labels: {
-							name: 'Service Name',
-							purchasable: 'Do you purchase this service?',
-							sellable: 'Do you sale this service?',
-							isActive: 'Is active service?',
-						},
-						titles: { Product: 'Service' },
-					}
-				: {},
+		labels: { name: 'Name', contactPerson: 'Contact Person', phone: 'Contact No', email: 'Email', bin: 'BIN', openingBalance: 'Opening Balance', isActive: 'Is active?' },
+		hide: ['code', 'balance', 'addedBy'],
 	},
-	'trader-payments': {
-		sections: [
-			{
-				title: 'Payment',
-				rows: [['date', 'trader'], ['paymentMethod', 'account'], 'amount', 'against', 'sale', 'purchase', ['chequeNo', 'chequeDate'], 'note'],
-			},
-		],
-		labels: { date: 'Date', trader: 'Customer / Supplier', paymentMethod: 'Payment Method', account: 'Account', amount: 'Amount' },
+	customerpayments: {
+		sections: [{ title: 'Payment', rows: [['date', 'customer'], ['method', 'account'], 'receivedAmount', 'note'] }],
+		labels: { date: 'Date', customer: 'Customer', method: 'Payment Method', account: 'Account', receivedAmount: 'Amount' },
+		hide: ['code', 'name', 'invoice', 'traderType', 'outlet', 'type', 'bankName', 'branchName', 'checkNo', 'encashDate', 'paidAmount', 'supplier', 'payable', 'receivable', 'balance', 'isCustomerReceivable', 'isSupplierPayable', 'attachment'],
 	},
-	expenses: {
-		sections: [{ title: 'Pay expense', rows: [['date', 'payFrom'], 'items', 'costCentre', 'note', 'attachments'] }],
-		// The total sits under the rows (RowTable), as DiziCashier's does; the books still work it out on save.
-		hide: ['total'],
-		labels: { date: 'Date', payFrom: 'Pay from', items: 'Expense', total: 'Total', costCentre: 'Cost Centre', note: 'Note', attachments: 'Attachment' },
+	supplierpayments: {
+		sections: [{ title: 'Payment', rows: [['date', 'supplier'], ['method', 'account'], 'paidAmount', 'note'] }],
+		labels: { date: 'Date', supplier: 'Supplier', method: 'Payment Method', account: 'Account', paidAmount: 'Amount' },
+		hide: ['code', 'name', 'invoice', 'traderType', 'outlet', 'type', 'bankName', 'branchName', 'checkNo', 'encashDate', 'receivedAmount', 'customer', 'payable', 'receivable', 'balance', 'isCustomerReceivable', 'isSupplierPayable', 'attachment'],
 	},
-	incomes: {
-		sections: [{ title: 'Income', rows: [['date', 'depositTo'], 'items', 'note'] }],
-		hide: ['total'],
-		labels: { date: 'Date', depositTo: 'Deposit To', items: 'Incomes', total: 'Total', note: 'Note' },
+	expensetransactions: {
+		sections: [{ title: 'Pay expense', rows: [['date', 'from'], ['to', 'amount'], 'name', 'note', 'attachment'] }],
+		labels: { date: 'Date', from: 'Pay from', to: 'Expense account', amount: 'Amount', name: 'Title', note: 'Note', attachment: 'Attachment' },
+		hide: ['code', 'outlet'],
 	},
-	transfers: {
-		sections: [{ title: 'Transaction', rows: [['date', 'type'], ['fromAccount', 'toAccount'], ['amount', 'charge'], 'note'] }],
-		labels: { date: 'Date', fromAccount: 'From', toAccount: 'To', amount: 'Amount', charge: 'Charge', note: 'Note' },
+	incometransactions: {
+		sections: [{ title: 'Income', rows: [['date', 'account'], 'name', 'amount', 'note'] }],
+		labels: { date: 'Date', account: 'Deposit To', name: 'Income', amount: 'Amount', note: 'Note' },
 	},
-	vouchers: {
-		sections: [{ title: 'Voucher', rows: [['date', 'voucherType'], 'lines', 'note'] }],
-		hide: ['totalDebit', 'totalCredit'],
-		labels: { date: 'Date', voucherType: 'Voucher Type', lines: 'Accounts', totalDebit: 'Dr. Amount', totalCredit: 'Cr. Amount', note: 'Note' },
-	},
-	cheques: {
-		sections: [
-			{
-				title: 'Cheque',
-				rows: [['trader', 'direction'], ['chequeNo', 'bankName'], ['issueDate', 'encashDate'], ['amount', 'status'], 'bankAccount', 'note'],
-			},
-		],
-		labels: { chequeNo: 'Cheque No', bankName: 'Bank Name', issueDate: 'Cheque Issue Date', encashDate: 'Encash Date', bankAccount: 'Clear to account' },
-		hide: ['payment'],
+	transactions: {
+		sections: [{ title: 'Transaction', rows: [['date', 'type'], ['from', 'to'], ['amount', 'charge'], 'name', 'note'] }],
+		labels: { date: 'Date', type: 'Tran. Type', from: 'From', to: 'To', amount: 'Amount', charge: 'Charge', note: 'Note' },
+		hide: ['code', 'outlet', 'attachment'],
 	},
 };
 
