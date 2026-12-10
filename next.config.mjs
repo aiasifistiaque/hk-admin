@@ -10,6 +10,8 @@ const APP_PAGES = readdirSync(fileURLToPath(new URL('./src/app', import.meta.url
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+	// A second dev server / build in the same folder needs its own output folder (NEXT_DIST_DIR=.next-p2).
+	distDir: process.env.NEXT_DIST_DIR || '.next',
 	reactStrictMode: false,
 	env: { NEXT_PUBLIC_APP_PAGES: APP_PAGES.join(',') },
 	// No image optimizer (billed per image on Vercel): plain <img> / Chakra Image only.
