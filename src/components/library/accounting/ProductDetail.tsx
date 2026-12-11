@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Layout } from '@/components/library';
 import { Crumbs, ErrorState } from '@/components/library/cl';
 import { useGetAllQuery, useGetByIdQuery } from '@/components/library/store';
+import RichTextValue from '../components/view/utils/render-view-item/RichTextValue';
 import { HOME } from '../config/lib/constants/panel';
 import { flatImages, isOnSite, useProducts, variantLabel } from './catalog';
 import { money, num } from './productTools';
@@ -187,11 +188,7 @@ const ProductDetail: FC<{ id: string }> = ({ id }) => {
 												mb={1}>
 												Description
 											</Text>
-											<Text
-												fontSize='sm'
-												whiteSpace='pre-wrap'>
-												{d.description}
-											</Text>
+											<RichTextValue value={d.description} />
 										</Box>
 									)}
 								</Flex>
