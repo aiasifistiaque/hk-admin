@@ -4,7 +4,8 @@ import { MintMark } from '../../../ui/AuthFrame';
 import { CAPS } from '@/theme/tones';
 import { useGetSelfQuery } from '../../../store/services/authApi';
 import { useGetSiteConfigQuery } from '../../../store/services/tenantApi';
-import { IS_COMMERCE_PANEL, commerceProject } from '../../../config/lib/constants/panel';
+import { useGetAllQuery } from '../../../store/services/commonApi';
+import { IS_ACCOUNTING_PANEL, IS_COMMERCE_PANEL, commerceProject } from '../../../config/lib/constants/panel';
 
 const isUrl = (v?: string) => typeof v === 'string' && /^(https?:)?\/\//.test(v);
 
@@ -63,7 +64,49 @@ const BrandMark: FC<{ name: string; logo: string; color: string; size: number }>
  * MINT mark and the organization's name in small spaced capitals — or, in the
  * commerce panel and the panel app, the signed-in project's own logo and name.
  */
+const DEFAULT_COMPANY = 'HK Lifestyle';
+
+/** HK accounting panel: the company name and logo from Settings → Company (name only when no logo). */
+const AccountingBrand: FC = () => {
+	const { data } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
+	const company: any = (data?.doc as any[])?.[0]?.company || {};
+	const name = String(company.name || '').trim() || DEFAULT_COMPANY;
+	const logo = String(company.logo || '').trim();
+	const [broken, setBroken] = useState('');
+	const showLogo = !!logo && broken !== logo;
+	return (
+		<Flex
+			align='center'
+			gap={2.5}
+			minW={0}>
+			{showLogo ? (
+				<img
+					src={logo}
+					alt={name}
+					onError={() => setBroken(logo)}
+					style={{ height: 28, maxWidth: 160, objectFit: 'contain', flexShrink: 0 }}
+				/>
+			) : (
+				<Text
+					as='span'
+					{...CAPS}
+					fontSize='12.5px !important'
+					color='sidebar.headerText.light !important'
+					_dark={{ color: 'sidebar.headerText.dark !important' }}
+					truncate>
+					{name}
+				</Text>
+			)}
+		</Flex>
+	);
+};
+
 const SidebarBrand: FC<{ title?: string }> = ({ title }) => {
+	if (IS_ACCOUNTING_PANEL) return <AccountingBrand />;
+	return <DefaultBrand title={title} />;
+};
+
+const DefaultBrand: FC<{ title?: string }> = ({ title }) => {
 	const brand = useProjectBrand();
 	const own = IS_COMMERCE_PANEL && !!brand.name;
 	return (

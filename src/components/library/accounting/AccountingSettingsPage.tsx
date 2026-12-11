@@ -26,6 +26,10 @@ const t = (key: string, label: string, hint?: string): F => ({ key, label, type:
 const sz = (key: string, label: string, hint?: string): F => ({ key, label, type: 'size', hint });
 
 const TABS: { key: string; label: string; fields: F[] }[] = [
+	{ key: 'company', label: 'Company', fields: [
+		t('name', 'Company name', 'Shown at the top of the sidebar. Blank shows HK Lifestyle.'),
+		t('logo', 'Logo image address', 'Paste an image link (e.g. from Images). Blank shows the name only.'),
+	] },
 	{ key: 'invoice', label: 'Invoice', fields: [
 		b('logo', 'Show logo'), b('hideCompany', 'Hide company name and address'), b('seal', 'Paid / Due / COD stamp'),
 		t('watermark', 'Watermark text'), b('paymentDetails', 'Payment details'), b('itemTax', 'Tax per item'),
@@ -66,7 +70,7 @@ const AccountingSettingsPage: FC = () => {
 	const { data, isFetching } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
 	const [update, { isLoading }] = useUpdateByIdMutation();
 	const doc: any = (data?.doc as any[])?.[0];
-	const [tab, setTab] = useState('invoice');
+	const [tab, setTab] = useState('company');
 	const [vals, setVals] = useState<Record<string, any>>({});
 
 	useEffect(() => {
