@@ -3,6 +3,7 @@
 import { FC, useEffect, useRef, useState } from 'react';
 import { Box, Flex, Input, Spinner, Text } from '@chakra-ui/react';
 import { useGetAccountingLinesQuery, type AccLine } from '../store/services/accountingApi';
+import { useGetOrderImagesQuery } from '../store/services/onlineOrdersApi';
 
 /**
  * The product picker of the Make Sale / Make Purchase worksheet: type a name, barcode or SKU and pick one row of
@@ -19,6 +20,8 @@ const LinePicker: FC<{ kind: 'sale' | 'purchase'; warehouse?: string; value: str
 	const [term, setTerm] = useState('');
 	const [open, setOpen] = useState(false);
 	const box = useRef<HTMLDivElement>(null);
+	// The list is fixed to the screen at the input's corner: the worksheet's table scrolls sideways and would clip it.
+	const [at, setAt] = useState({ top: 0, left: 0, width: 320 });
 
 	// A debounce, so one request goes out once typing pauses.
 	useEffect(() => {
@@ -33,6 +36,9 @@ const LinePicker: FC<{ kind: 'sale' | 'purchase'; warehouse?: string; value: str
 
 	const { data, isFetching } = useGetAccountingLinesQuery({ kind, warehouse, search: term }, { skip: !open });
 	const rows = data?.doc || [];
+	// The variant's picture (else the product's) for each row on screen.
+	const itemIds = [...new Set(rows.map(r => r.item).filter(Boolean))].sort();
+	const images = useGetOrderImagesQuery(itemIds, { skip: !itemIds.length }).data || {};
 
 	return (
 		<Box
@@ -43,6 +49,8 @@ const LinePicker: FC<{ kind: 'sale' | 'purchase'; warehouse?: string; value: str
 				placeholder='Search Product'
 				value={open ? text : value || text}
 				onFocus={() => {
+					const r = box.current?.getBoundingClientRect();
+					if (r) setAt({ top: r.bottom + 4, left: r.left, width: Math.max(r.width, 340) });
 					setOpen(true);
 					setText('');
 				}}
@@ -53,13 +61,9 @@ const LinePicker: FC<{ kind: 'sale' | 'purchase'; warehouse?: string; value: str
 			/>
 			{open && (
 				<Box
-					position='absolute'
-					zIndex={20}
-					top='100%'
-					left={0}
-					right={0}
-					minW='320px'
-					mt={1}
+					position='fixed'
+					zIndex={1500}
+					style={{ top: at.top, left: at.left, width: at.width }}
 					maxH='280px'
 					overflowY='auto'
 					bg='bg'
@@ -97,7 +101,25 @@ const LinePicker: FC<{ kind: 'sale' | 'purchase'; warehouse?: string; value: str
 									setOpen(false);
 									setText('');
 								}}>
-								<Box minW={0}>
+								<Box
+									w='36px'
+									h='36px'
+									flexShrink={0}
+									rounded='sm'
+									bg='bg.muted'
+									overflow='hidden'>
+									{(images[`${r.item}:${r.variantId}`] || images[r.item]) && (
+										// eslint-disable-next-line @next/next/no-img-element
+										<img
+											src={images[`${r.item}:${r.variantId}`] || images[r.item]}
+											alt=''
+											style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+										/>
+									)}
+								</Box>
+								<Box
+									minW={0}
+									flex='1'>
 									<Text
 										fontSize='sm'
 										fontWeight={500}

@@ -176,6 +176,8 @@ export const PROJECT_PAGES = new Set([
 	'receive-payment',
 	'give-payment',
 	'trader',
+	'sale-return-new',
+	'purchase-return-new',
 ]);
 
 // Every top-level page folder (next.config.mjs); any other first segment is a project.
@@ -315,6 +317,9 @@ export const accountingPagePath = (segments: string[]): string | null => {
 	// Receive Payment / Give Payment: one page each, with the customer / supplier and sale / purchase asked for in the address.
 	if (path === 'customerpayments/new' || path === 'payments/customer/new') return '/receive-payment';
 	if (path === 'supplierpayments/new' || path === 'payments/supplier/new') return '/give-payment';
+	// Return sold / purchased product (HK-21): slip no, Go, pick the lines.
+	if (path === 'salereturns/new' || path === 'productreturns/new') return '/sale-return-new';
+	if (path === 'purchasereturns/new') return '/purchase-return-new';
 	// A trader's page (HK-22): ledger, sales / purchases, payments, products bought.
 	if ((segments[0] === 'customers' || segments[0] === 'suppliers') && segments.length === 2 && /^[a-f0-9]{24}$/.test(segments[1]))
 		return `/trader/${segments[0]}/${segments[1]}`;
