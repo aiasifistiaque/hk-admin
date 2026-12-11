@@ -22,7 +22,6 @@ import { money } from './productTools';
  */
 
 const HEAD_CSS = { '& th': { color: 'accent.contrast', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', py: 2, h: '36px', borderBottomWidth: 0 } };
-const PER_PAGE = ['10', '25', '50', '100'];
 
 const Thumb: FC<{ src?: string; size?: number }> = ({ src, size = 36 }) =>
 	src ? (
@@ -126,7 +125,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 			<Flex
 				direction='column'
 				gap={5}
-				pb={10}>
+				pb={16}>
 				<Flex
 					gap={3}
 					wrap='wrap'
