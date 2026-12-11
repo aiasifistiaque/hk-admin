@@ -1,5 +1,6 @@
 'use client';
 
+import QuillEditor from '../utils/inputs/VEditorr';
 import { FC, Fragment, ReactNode, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Flex, Grid, Input, Switch, Table, Text, Textarea } from '@chakra-ui/react';
 import { ImageIcon, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
@@ -93,8 +94,6 @@ const emptyForm = {
 	warranty: '',
 	brand: '',
 	description: '',
-	details: '',
-	brandContent: '',
 	returnsContent: '',
 	metaTitle: '',
 	metaDescription: '',
@@ -209,8 +208,6 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 			warranty: d.warranty || '',
 			brand: idOf(d.brand),
 			description: d.description || '',
-			details: d.details || '',
-			brandContent: d.brandContent || '',
 			returnsContent: d.returnsContent || '',
 			metaTitle: d.seo?.metaTitle || '',
 			metaDescription: d.seo?.metaDescription || '',
@@ -289,8 +286,6 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 			minStock: num(f.minStock),
 			warranty: f.warranty,
 			description: f.description,
-			details: f.details,
-			brandContent: f.brandContent,
 			returnsContent: f.returnsContent,
 			shipping: shipping.filter(s => s.title.trim() || s.description.trim()),
 			categories: cats,
@@ -548,9 +543,12 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 						direction='column'
 						gap={4}
 						mt={4}>
-						{area('description', 'Description')}
-						{area('details', 'Details', 4)}
-						{area('brandContent', 'About the brand')}
+						<QuillEditor
+							label='Description'
+							name='description'
+							value={f.description}
+							onChange={(e: any) => set('description', e.target.value)}
+						/>
 						{area('returnsContent', 'Returns')}
 						<Box>
 							<Label>Shipping</Label>
