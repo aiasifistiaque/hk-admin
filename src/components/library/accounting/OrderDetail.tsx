@@ -11,6 +11,7 @@ import { toaster } from '@/components/ui/toaster';
 import { STATUS_LABEL, STATUS_TONE, normalizeStatus, useGetOrderImagesQuery, useSetOrderStatusMutation, type OrderStatus } from '../store/services/onlineOrdersApi';
 import { LineText, StatusBadge, Thumb, courierOf, customerOf, dmyTime, lineImage, methodOf, sourceOf } from './orderUi';
 import { fetchPdf, type PdfSize } from './pdf';
+import OrderCourier from './SendToCourier';
 import { money } from './productTools';
 
 /**
@@ -36,7 +37,7 @@ const NEXT: Record<OrderStatus, Step[]> = {
 		{ to: 'cancelled', label: 'Cancel order', danger: true },
 	],
 	'ready-to-ship': [
-		{ to: 'shipped', label: 'Ship with courier', ship: true },
+		{ to: 'shipped', label: 'Mark shipped (by hand)', ship: true },
 		{ to: 'cancelled', label: 'Cancel order', danger: true },
 	],
 	shipped: [
@@ -380,22 +381,11 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 							</Flex>
 						</Card>
 						<Card title='Courier'>
-							{cr.name || cr.track ? (
-								<>
-									<Text fontWeight={600}>{cr.name || '—'}</Text>
-									<Text
-										fontSize='sm'
-										color='fg.muted'>
-										{cr.track}
-									</Text>
-								</>
-							) : (
-								<Text
-									fontSize='sm'
-									color='fg.muted'>
-									Not shipped yet.
-								</Text>
-							)}
+							<OrderCourier
+								orderId={id}
+								status={status}
+								fallback={cr}
+							/>
 						</Card>
 					</Flex>
 				</Grid>
