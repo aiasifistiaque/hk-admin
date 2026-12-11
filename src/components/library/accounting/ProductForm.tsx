@@ -66,7 +66,12 @@ const Section: FC<{ title: string; hint?: string; children: any }> = ({ title, h
 );
 
 const split = (s: string) => [...new Set(s.split(',').map(x => x.trim()).filter(Boolean))];
-const nameOf = (attrs: { label: string; value: string }[]) => attrs.map(a => `${a.label.toLowerCase()}-${a.value}`).join(',');
+/** The key an attribute is saved under. The website reads `color` and `size`, so "Colour" is stored as `color`. */
+export const keyOf = (label: string) => {
+	const k = label.trim().toLowerCase();
+	return k === 'colour' ? 'color' : k;
+};
+const nameOf = (attrs: { label: string; value: string }[]) => attrs.map(a => `${keyOf(a.label)}-${a.value}`).join(',');
 const randomBarcode = () => String(Math.floor(1e11 + Math.random() * 9e11));
 
 /** Every combination of the attributes' values, in the order the attributes are listed. */
@@ -185,9 +190,16 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 	const [variants, setVariants] = useState<Variant[]>([]);
 	const [stock, setStock] = useState<Record<string, string>>({});
 	const [openImages, setOpenImages] = useState<Record<number, boolean>>({});
+	// The attribute (label, lower-cased) whose values each carry their own images, and those images per value.
+	const [imageAttr, setImageAttr] = useState('');
+	const [valueImages, setValueImages] = useState<Record<string, string[]>>({});
 	const set = (k: string, v: any) => setF(o => ({ ...o, [k]: v }));
 	const whs: any[] = useMemo(() => warehouses.data?.doc || [], [warehouses.data]);
 	const isService = f.kind === 'service';
+	const imageAttrValues = useMemo(() => {
+		const a = attrs.find(x => x.label.trim() && keyOf(x.label) === imageAttr);
+		return a ? split(a.values) : [];
+	}, [attrs, imageAttr]);
 
 	useEffect(() => {
 		const d = doc.data;
@@ -228,6 +240,8 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 					return { label: String(l), values: (fromCustom?.length ? fromCustom : fromVariants).join(', ') };
 				})
 			);
+		setImageAttr(d.imageAttribute || '');
+		setValueImages(Object.fromEntries(((d.attributeImages || []) as any[]).map(r => [String(r.value), flatImages(r.images)])));
 		setVariants(
 			((d.variant || []) as any[]).map(v => ({
 				_id: copying ? undefined : v._id,
@@ -301,9 +315,17 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 		if (f.brand) body.brand = f.brand;
 		if (hasVariant) {
 			const used = attrs.filter(a => a.label.trim() && split(a.values).length);
-			body.attributes = used.map(a => a.label.trim().toLowerCase());
-			body.customAttributes = Object.fromEntries(used.map(a => [a.label.trim().toLowerCase(), split(a.values)]));
+			body.attributes = used.map(a => keyOf(a.label));
+			body.customAttributes = Object.fromEntries(used.map(a => [keyOf(a.label), split(a.values)]));
+			const imgAttr = used.find(a => keyOf(a.label) === imageAttr);
+			// Sent only when the product uses per-value images (or did, to clear them), so other saves don't depend on the backend knowing these fields.
+			if (imgAttr || (editing && doc.data?.imageAttribute)) {
+				body.imageAttribute = imgAttr ? imageAttr : '';
+				body.attributeImages = imgAttr ? split(imgAttr.values).map(value => ({ value, images: valueImages[value] || [] })) : [];
+			}
 			body.variant = variants.map(v => {
+				// Images set on an attribute value (every Red variant) replace the variant's own.
+				const shared = imgAttr ? valueImages[v.attributes.find(a => keyOf(a.label) === imageAttr)?.value || ''] : undefined;
 				const colour = v.attributes.find(a => /colou?r/i.test(a.label))?.value;
 				const size = v.attributes.find(a => /size/i.test(a.label))?.value;
 				const opening = whs.map(w => ({ warehouse: String(w._id), stock: num(v.stock[String(w._id)]) })).filter(r => r.stock > 0);
@@ -312,14 +334,14 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 					...(v._id ? { _id: v._id } : {}),
 					name: v.name,
 					prodName: [f.name.trim(), ...v.attributes.map(a => `${a.label}=${a.value}`)].join(', '),
-					attributes: v.attributes,
+					attributes: v.attributes.map(a => ({ label: keyOf(a.label), value: a.value })),
 					...(colour ? { color: colour } : {}),
 					...(size ? { size } : {}),
 					sku: v.sku,
 					barcode: v.barcode,
 					buyPrice: num(v.buyPrice),
 					price: num(v.price),
-					images: v.images,
+					images: shared?.length ? shared : v.images,
 					// Opening stock is only taken for a new variant; the stock rows hold it afterwards.
 					...(!v._id && opening.length ? { openingStock: opening } : {}),
 				};
@@ -641,6 +663,16 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 												value={a.values}
 												onChange={e => setAttrs(r => r.map((x, j) => (j === i ? { ...x, values: e.target.value } : x)))}
 											/>
+											<Switch.Root
+												size='sm'
+												flexShrink={0}
+												checked={!!a.label.trim() && imageAttr === keyOf(a.label)}
+												disabled={!a.label.trim()}
+												onCheckedChange={e => setImageAttr(e.checked ? keyOf(a.label) : '')}>
+												<Switch.HiddenInput aria-label={`Different images per ${a.label || 'value'}`} />
+												<Switch.Control />
+												<Switch.Label whiteSpace='nowrap'>Own images</Switch.Label>
+											</Switch.Root>
 											<Button
 												size='sm'
 												variant='ghost'
@@ -652,6 +684,39 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 										</Flex>
 									))}
 								</Flex>
+								{imageAttrValues.length > 0 && (
+									<Box
+										mt={4}
+										borderWidth='1px'
+										borderColor='border.muted'
+										rounded='md'
+										p={3}>
+										<Text fontWeight={500}>Images for each {attrs.find(a => a.label.trim() && keyOf(a.label) === imageAttr)?.label.trim()}</Text>
+										<Text
+											fontSize='xs'
+											color='fg.muted'
+											mb={3}>
+											Shoppers see these when they pick the value, whatever the other options are. They replace the images of every matching variant.
+										</Text>
+										<Flex
+											direction='column'
+											gap={4}>
+											{imageAttrValues.map(value => (
+												<Box key={value}>
+													<Label>{value}</Label>
+													<VImageArray
+														value={valueImages[value] || []}
+														onChange={(payload: any, action?: string) => {
+															const cur = valueImages[value] || [];
+															const next = action === 'reorder' ? payload : action === 'delete' ? cur.filter(x => x !== payload) : payload ? [...cur, ...flatImages(payload)] : cur;
+															setValueImages(m => ({ ...m, [value]: next }));
+														}}
+													/>
+												</Box>
+											))}
+										</Flex>
+									</Box>
+								)}
 								<Flex
 									gap={2}
 									mt={3}>
