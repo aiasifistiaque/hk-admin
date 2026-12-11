@@ -5,6 +5,9 @@ import { Box, Button, Flex, Input, Skeleton, Switch, Table, Text } from '@chakra
 import { ChevronDown, ChevronRight, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Layout } from '@/components/library';
+import { useAppDispatch, useAppSelector } from '../hooks';
+import { setCurrentPath, updateTable } from '../store/slices/tableSlice';
+import ResultContainer from '../components/table/table-components/pagination/ResultContainer';
 import { PromptDialog } from '@/components/library/modals';
 import { Dropdown, ErrorState } from '@/components/library/cl';
 import { useDeleteByIdMutation, useGetAllQuery, useUpdateByIdMutation } from '@/components/library/store';
@@ -60,8 +63,12 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 	const [category, setCategory] = useState('');
 	const [from, setFrom] = useState('');
 	const [to, setTo] = useState('');
-	const [page, setPage] = useState(1);
-	const [limit, setLimit] = useState('25');
+	// Paging is the table slice's: the same bottom bar (total, pages, page size) every Mint list uses.
+	const dispatch = useAppDispatch();
+	const { page, limit } = useAppSelector((st: any) => st.table);
+	useEffect(() => {
+		dispatch(setCurrentPath('items'));
+	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	const [open, setOpen] = useState<Record<string, boolean>>({});
 	const [busy, setBusy] = useState<string | null>(null);
 	const [removing, setRemoving] = useState<ProductRow | null>(null);
@@ -71,14 +78,16 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 		const t = setTimeout(() => setDebounced(search.trim()), 300);
 		return () => clearTimeout(t);
 	}, [search]);
-	useEffect(() => setPage(1), [debounced, category, from, to, isService, limit]);
+	useEffect(() => {
+		dispatch(updateTable({ page: 1 }));
+	}, [debounced, category, from, to, isService]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const filters: Record<string, any> = isService ? { kind: 'service' } : { kind_ne: 'service' };
 	if (category) filters.categories = category;
 	if (from) filters.price_gte = from;
 	if (to) filters.price_lte = to;
 
-	const list = useGetAllQuery({ path: 'items', page, limit: Number(limit), search: debounced, sort: '-createdAt', filters });
+	const list = useGetAllQuery({ path: 'items', page, limit: Number(limit) || 25, search: debounced, sort: '-createdAt', filters });
 	const cats = useGetAllQuery({ path: 'categories', limit: 500, sort: 'name' });
 	const categories = useMemo(() => ((cats.data?.doc as any[]) || []).map(c => ({ value: String(c._id), label: String(c.name) })), [cats.data]);
 	const catName = useMemo(() => new Map(categories.map(c => [c.value, c.label])), [categories]);
@@ -87,7 +96,6 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 
 	const { rows, stock } = useProducts(list.data?.doc);
 	const total: number = list.data?.totalDocs || 0;
-	const pages: number = list.data?.totalPages || 1;
 
 	const [update] = useUpdateByIdMutation();
 	const [remove, removal] = useDeleteByIdMutation();
@@ -284,22 +292,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 					</Table.Root>
 				)}
 
-				<Flex align='center' justify='space-between' gap={4} wrap='wrap' fontSize='sm'>
-					<Text color='fg.muted'>Total Items: {total}</Text>
-					<Flex align='center' gap={3}>
-						{pages > 1 && (
-							<Flex align='center' gap={2}>
-								<Button size='xs' variant='outline' disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
-								<Text color='fg.muted'>Page {page} of {pages}</Text>
-								<Button size='xs' variant='outline' disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Next</Button>
-							</Flex>
-						)}
-						<Text color='fg.muted'>Items per page:</Text>
-						<Box w='80px'>
-							<Dropdown size='xs' value={limit} onChange={setLimit} items={PER_PAGE.map(v => ({ value: v, label: v }))} />
-						</Box>
-					</Flex>
-				</Flex>
+				<ResultContainer data={{ totalDocs: total, totalPages: Math.max(1, Math.ceil(total / (Number(limit) || 25))) }} />
 			</Flex>
 
 			<PromptDialog
