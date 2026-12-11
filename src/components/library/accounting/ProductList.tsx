@@ -1,8 +1,8 @@
 'use client';
 
 import { FC, Fragment, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Flex, Input, Skeleton, Switch, Table, Text } from '@chakra-ui/react';
-import { ChevronDown, ChevronRight, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
+import { Box, Button, Flex, Input, Menu, Portal, Skeleton, Switch, Table, Text } from '@chakra-ui/react';
+import { ChevronDown, ChevronRight, Copy, Eye, MoreVertical, Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Layout } from '@/components/library';
 import { useAppDispatch, useAppSelector } from '../hooks';
@@ -21,7 +21,7 @@ import { money } from './productTools';
  * A product with variants opens (the arrow) into its variants: image, colour / size, sku, barcode, price and stock.
  */
 
-const HEAD_CSS = { '& th': { color: 'accent.contrast', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', py: 2, h: '36px', borderBottomWidth: 0 } };
+const HEAD_CSS = { '& th': { color: 'fg.muted', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', whiteSpace: 'nowrap', py: 2, h: '36px', borderBottomWidth: 0 } };
 
 const Thumb: FC<{ src?: string; size?: number }> = ({ src, size = 36 }) =>
 	src ? (
@@ -176,7 +176,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 					<Table.Root size='sm'>
 						<Table.Header>
 							<Table.Row
-								bg='accent.solid'
+								bg='bg.muted'
 								css={HEAD_CSS}>
 								<Table.ColumnHeader w='36px' />
 								<Table.ColumnHeader w='60px'>Image</Table.ColumnHeader>
@@ -226,7 +226,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 											</Table.Cell>
 											<Table.Cell><Thumb src={p.image} /></Table.Cell>
 											<Table.Cell>
-												<Text fontWeight='500'>{p.name}</Text>
+												<Text fontWeight='500' cursor='pointer' _hover={{ textDecoration: 'underline' }} onClick={() => router.push(`/product-view/${p._id}`)}>{p.name}</Text>
 												{p.hasVariant && (
 													<Text fontSize='xs' color='fg.muted'>{p.variants.length} variants</Text>
 												)}
@@ -252,19 +252,36 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 											</Table.Cell>
 											<Table.Cell><StatusTag status={p.status} /></Table.Cell>
 											<Table.Cell textAlign='right'>
-												<Flex gap={1} justify='flex-end'>
-													<Button size='xs' variant='ghost' aria-label='Edit' onClick={() => router.push(`/items/edit/${p._id}`)}>
-														<Pencil size={14} />
-													</Button>
-													{!isService && (
-														<Button size='xs' variant='ghost' aria-label='Print barcode' onClick={() => router.push(`/products/barcode?search=${encodeURIComponent(p.name)}`)}>
-															<Printer size={14} />
+												<Menu.Root positioning={{ placement: 'bottom-end' }}>
+													<Menu.Trigger asChild>
+														<Button size='xs' variant='ghost' aria-label={`Actions for ${p.name}`}>
+															<MoreVertical size={16} />
 														</Button>
-													)}
-													<Button size='xs' variant='ghost' colorPalette='red' aria-label='Delete' onClick={() => setRemoving(p)}>
-														<Trash2 size={14} />
-													</Button>
-												</Flex>
+													</Menu.Trigger>
+													<Portal>
+														<Menu.Positioner>
+															<Menu.Content minW='150px'>
+																<Menu.Item value='view' onClick={() => router.push(`/product-view/${p._id}`)}>
+																	<Eye size={14} /> View
+																</Menu.Item>
+																<Menu.Item value='edit' onClick={() => router.push(`/product-form/${p._id}`)}>
+																	<Pencil size={14} /> Edit
+																</Menu.Item>
+																<Menu.Item value='duplicate' onClick={() => router.push(`/product-form?copy=${p._id}${isService ? '&kind=service' : ''}`)}>
+																	<Copy size={14} /> Duplicate
+																</Menu.Item>
+																{!isService && (
+																	<Menu.Item value='barcode' onClick={() => router.push(`/products/barcode?search=${encodeURIComponent(p.name)}`)}>
+																		<Printer size={14} /> Print barcode
+																	</Menu.Item>
+																)}
+																<Menu.Item value='delete' color='fg.error' onClick={() => setRemoving(p)}>
+																	<Trash2 size={14} /> Delete
+																</Menu.Item>
+															</Menu.Content>
+														</Menu.Positioner>
+													</Portal>
+												</Menu.Root>
 											</Table.Cell>
 										</Table.Row>
 										{expanded &&

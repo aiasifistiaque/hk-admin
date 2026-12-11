@@ -159,7 +159,10 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 	const router = useRouter();
 	const params = useSearchParams();
 	const editing = !!id;
-	const doc = useGetByIdQuery({ path: 'items', id: id! }, { skip: !editing });
+	// Duplicate: `?copy=<id>` fills the form from that product but saves it as a new one.
+	const copyId = !id ? params.get('copy') : null;
+	const source = id || copyId;
+	const doc = useGetByIdQuery({ path: 'items', id: source! }, { skip: !source });
 	const categories = useGetAllQuery({ path: 'categories', limit: 1000, sort: 'name' });
 	const collections = useGetAllQuery({ path: 'collections', limit: 500, sort: 'name' });
 	const brands = useGetAllQuery({ path: 'brands', limit: 500, sort: 'name' });
@@ -189,12 +192,13 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 
 	useEffect(() => {
 		const d = doc.data;
-		if (!editing || !d?._id) return;
+		if (!source || !d?._id) return;
+		const copying = !editing;
 		setF({
 			kind: d.kind || 'product',
-			name: d.name || '',
-			barcode: d.barcode || '',
-			sku: d.sku || '',
+			name: copying ? `${d.name || ''} (Copy)` : d.name || '',
+			barcode: copying ? '' : d.barcode || '',
+			sku: copying ? '' : d.sku || '',
 			unit: idOf(d.unit),
 			saleTax: idOf(d.saleTax),
 			buyTax: idOf(d.buyTax),
@@ -229,19 +233,19 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 			);
 		setVariants(
 			((d.variant || []) as any[]).map(v => ({
-				_id: v._id,
+				_id: copying ? undefined : v._id,
 				name: v.name || '',
 				attributes: (v.attributes || []).map((a: any) => ({ label: a.label, value: a.value })),
-				sku: v.sku || '',
-				barcode: v.barcode || '',
+				sku: copying ? '' : v.sku || '',
+				barcode: copying ? '' : v.barcode || '',
 				buyPrice: v.buyPrice ? String(v.buyPrice) : '',
 				price: v.price ? String(v.price) : '',
 				images: flatImages(v.images),
 				stock: {},
-				keep: v,
+				keep: copying ? { ...v, _id: undefined } : v,
 			}))
 		);
-	}, [doc.data, editing]);
+	}, [doc.data, source]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const setVariant = (i: number, patch: Partial<Variant>) => setVariants(vs => vs.map((v, j) => (j === i ? { ...v, ...patch } : v)));
 
