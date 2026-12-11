@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { Badge, Box, Button, Flex, Grid, Input, Link, Text, Textarea } from '@chakra-ui/react';
 import { useRouter } from 'next/navigation';
 import { Ban, ExternalLink, RefreshCw, Send, Truck } from 'lucide-react';
@@ -65,6 +65,25 @@ const Field: FC<{ label: string; children: any; helper?: string }> = ({ label, c
 		)}
 	</Box>
 );
+
+const norm = (v: any) => ` ${String(v || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim()} `;
+
+/** The choice whose name the address mentions; the first text that names one wins, and the longest name in it. */
+const pickNamed = (choices: { value: string; label: string }[] | undefined, ...texts: string[]) => {
+	if (!choices?.length) return undefined;
+	for (const t of texts) {
+		const hay = norm(t);
+		if (hay.trim() === '') continue;
+		let best: { value: string; label: string } | undefined;
+		for (const c of choices) {
+			const name = norm(c.label);
+			if (name.trim().length < 3 || !hay.includes(name)) continue;
+			if (!best || name.length > norm(best.label).length) best = c;
+		}
+		if (best) return best;
+	}
+	return undefined;
+};
 
 /** A parcel: where it is, its numbers, the courier's updates. */
 const ParcelView: FC<{ d: HkDelivery; onCancel: () => void }> = ({ d, onCancel }) => {
@@ -359,6 +378,39 @@ const SendDialog: FC<{ orderId: string; panel: HkCourierPanel; onClose: () => vo
 	const redxAreas = useHkCourierOptionsQuery({ id: 'redx', what: 'areas', parent: redxQ.trim() }, { skip: !isRedx || redxQ.trim().length < 3 });
 
 	const uncertain = !!panel.active?.uncertain && panel.active.courier === courier;
+
+	// City, zone and area are filled from the order's address, one level at a time, unless the person already chose.
+	const touched = useRef<Record<string, boolean>>({});
+	const place = [r.area, r.address, r.city].filter(Boolean).join(' ');
+	const choose = (k: string, v: string, reset: string[] = []) => {
+		touched.current[k] = true;
+		reset.forEach(x => (touched.current[x] = false));
+		setOpt(o => ({ ...o, [k]: v, ...Object.fromEntries(reset.map(x => [x, ''])) }));
+	};
+	useEffect(() => {
+		touched.current = {};
+	}, [courier]);
+	useEffect(() => {
+		if (!isPathao || opt.city || touched.current.city) return;
+		const c = pickNamed(cities.data?.choices, r.city || '', place);
+		if (c) setOpt(o => (o.city ? o : { ...o, city: c.value }));
+	}, [isPathao, cities.data, opt.city]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => {
+		if (!isPathao || !opt.city || opt.zone || touched.current.zone) return;
+		const z = pickNamed(zones.currentData?.choices, place);
+		if (z) setOpt(o => (o.zone ? o : { ...o, zone: z.value }));
+	}, [isPathao, zones.currentData, opt.city, opt.zone]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => {
+		if (!isPathao || !opt.zone || opt.area || touched.current.area) return;
+		const a = pickNamed(areas.currentData?.choices, place);
+		if (a) setOpt(o => (o.area ? o : { ...o, area: a.value }));
+	}, [isPathao, areas.currentData, opt.zone, opt.area]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => {
+		if (!isRedx || opt.area || touched.current.area) return;
+		const list = redxAreas.currentData?.choices || [];
+		const a = pickNamed(list, place) || (list.length === 1 ? list[0] : undefined);
+		if (a) setOpt(o => (o.area ? o : { ...o, area: a.value, areaName: String(a.label || '') }));
+	}, [isRedx, redxAreas.currentData, opt.area]); // eslint-disable-line react-hooks/exhaustive-deps
 	const set = (k: string) => (e: any) => setR(x => ({ ...x, [k]: e.target.value }));
 
 	const onSend = async () => {
@@ -449,7 +501,7 @@ const SendDialog: FC<{ orderId: string; panel: HkCourierPanel; onClose: () => vo
 								<Dropdown
 									size='sm'
 									value={opt.city || ''}
-									onChange={v => setOpt(o => ({ ...o, city: v, zone: '', area: '' }))}
+									onChange={v => choose('city', v, ['zone', 'area'])}
 									items={cities.data?.choices || []}
 									placeholder={cities.isFetching ? 'Loading…' : 'Choose'}
 								/>
@@ -458,7 +510,7 @@ const SendDialog: FC<{ orderId: string; panel: HkCourierPanel; onClose: () => vo
 								<Dropdown
 									size='sm'
 									value={opt.zone || ''}
-									onChange={v => setOpt(o => ({ ...o, zone: v, area: '' }))}
+									onChange={v => choose('zone', v, ['area'])}
 									items={zones.data?.choices || []}
 									placeholder={!opt.city ? 'City first' : zones.isFetching ? 'Loading…' : 'Choose'}
 								/>
@@ -467,7 +519,7 @@ const SendDialog: FC<{ orderId: string; panel: HkCourierPanel; onClose: () => vo
 								<Dropdown
 									size='sm'
 									value={opt.area || ''}
-									onChange={v => setOpt(o => ({ ...o, area: v }))}
+									onChange={v => choose('area', v)}
 									items={areas.data?.choices || []}
 									placeholder={!opt.zone ? 'Zone first' : areas.isFetching ? 'Loading…' : 'Choose'}
 								/>
@@ -494,6 +546,7 @@ const SendDialog: FC<{ orderId: string; panel: HkCourierPanel; onClose: () => vo
 									value={opt.area || ''}
 									onChange={v => {
 										const label = (redxAreas.data?.choices || []).find(c => c.value === v)?.label;
+										touched.current.area = true;
 										setOpt(o => ({ ...o, area: v, areaName: String(label || '') }));
 									}}
 									items={redxAreas.data?.choices || []}

@@ -94,6 +94,20 @@ export const onlineOrdersApi = mainApi.injectEndpoints({
 				return { data: out };
 			},
 		}),
+		// The full product records of an order's lines, with the stock each variant holds: { items, stocks }.
+		getOrderProducts: builder.query<{ items: any[]; stocks: any[] }, string[]>({
+			async queryFn(ids, _api, _extra, baseQuery) {
+				if (!ids.length) return { data: { items: [], stocks: [] } };
+				const [items, stocks]: any[] = await Promise.all([
+					baseQuery({ url: 'items', params: { _id_in: ids.join(','), limit: ids.length + 5 } }),
+					baseQuery({ url: 'stocks', params: { item_in: ids.join(','), limit: 5000 } }),
+				]);
+				if (items.error) return { error: items.error };
+				const want = new Set(ids);
+				const stockDocs = ((stocks.data?.doc || []) as any[]).filter(st => want.has(String(st.item?._id || st.item)));
+				return { data: { items: items.data?.doc || [], stocks: stockDocs } };
+			},
+		}),
 		setOrderStatus: builder.mutation<any, { id: string; status: OrderStatus; note?: string; courier?: string; trackingNo?: string }>({
 			query: ({ id, ...body }) => ({ url: `accounting/orders/${id}/status`, method: 'PUT', body }),
 			invalidatesTags: () => routeTags('sales', 'online-orders', 'customers', 'accounts', 'stocks', 'accounting-dashboard'),
@@ -101,4 +115,4 @@ export const onlineOrdersApi = mainApi.injectEndpoints({
 	}),
 });
 
-export const { useGetOnlineOrdersQuery, useGetOrderImagesQuery, useSetOrderStatusMutation } = onlineOrdersApi;
+export const { useGetOnlineOrdersQuery, useGetOrderImagesQuery, useGetOrderProductsQuery, useSetOrderStatusMutation } = onlineOrdersApi;

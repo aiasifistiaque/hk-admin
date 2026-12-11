@@ -170,6 +170,7 @@ export const PROJECT_PAGES = new Set([
 	'sale-edit',
 	'purchase-edit',
 	'sale-print',
+	'sale',
 	'accounting-reports',
 	// HK's own pages (HK-19…22): payments against sales / purchases, the website's orders, a trader's page.
 	'online-orders',
@@ -330,6 +331,8 @@ export const accountingPagePath = (segments: string[]): string | null => {
 	// A product's or service's Edit opens the full edit page in DiziCashier's form layout, not the drawer.
 	if ((segments[0] === 'items' || segments[0] === 'products' || segments[0] === 'services') && segments[1] === 'edit' && segments.length === 3)
 		return `/product-form/${segments[2]}`;
+	// A sale's page is the online order's page (HK-20): items with variant / SKU / barcode, status, customer, payment, courier.
+	if (segments[0] === 'sales' && segments.length === 2 && /^[a-f0-9]{24}$/.test(segments[1])) return `/sale/${segments[1]}`;
 	// A sale's invoice, DiziCashier's /UI/Invoice: A4 or thermal by the books' Invoice layout setting.
 	if (segments[0] === 'sales' && segments[1] === 'print' && segments.length === 3) return `/sale-print/${segments[2]}`;
 	if (path === 'reports') return '/accounting-reports';

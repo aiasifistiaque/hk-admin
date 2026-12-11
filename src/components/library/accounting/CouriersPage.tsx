@@ -25,6 +25,17 @@ import {
 
 const errorOf = (res: any) => res?.error?.data?.message || 'Try again.';
 
+/** A field's help text sits under its input, so side-by-side fields keep their inputs on one line. */
+const Help: FC<{ children?: string }> = ({ children }) =>
+	children ? (
+		<Text
+			mt={1}
+			fontSize='xs'
+			color='fg.subtle'>
+			{children}
+		</Text>
+	) : null;
+
 const Label: FC<{ children: any; helper?: string }> = ({ children, helper }) => (
 	<Box mb={1}>
 		<Text
@@ -126,7 +137,9 @@ const CourierBox: FC<{ card: HkCourierCard }> = ({ card }) => {
 					)}
 				</Box>
 				<Flex
-					gap={3}
+					align='center'
+					gap={4}
+					minH='28px'
 					fontSize='sm'>
 					{card.links?.keys && (
 						<Link
@@ -181,8 +194,9 @@ const CourierBox: FC<{ card: HkCourierCard }> = ({ card }) => {
 					};
 					return (
 						<Box key={f.key}>
-							<Label helper={f.helper}>{f.label}</Label>
+							<Label>{f.label}</Label>
 							{f.secret ? <PasswordInput {...props} /> : <Input {...props} />}
+							<Help>{f.helper}</Help>
 						</Box>
 					);
 				})}
@@ -197,7 +211,7 @@ const CourierBox: FC<{ card: HkCourierCard }> = ({ card }) => {
 						const choices = choicesOf(f);
 						return (
 							<Box key={f.key}>
-								<Label helper={f.helper}>{f.label}</Label>
+								<Label>{f.label}</Label>
 								{f.kind === 'select' ? (
 									<Dropdown
 										size='sm'
@@ -215,6 +229,7 @@ const CourierBox: FC<{ card: HkCourierCard }> = ({ card }) => {
 										onChange={e => setSettings(s => ({ ...s, [f.key]: f.kind === 'number' ? Number(e.target.value) : e.target.value }))}
 									/>
 								)}
+								<Help>{f.helper}</Help>
 							</Box>
 						);
 					})}

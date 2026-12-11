@@ -1,18 +1,20 @@
 'use client';
 
-import { FC, useState } from 'react';
-import { Badge, Box, Button, Flex, Grid, Input, Table, Text, Textarea } from '@chakra-ui/react';
+import { FC, useMemo, useState } from 'react';
+import { Badge, Box, Button, Flex, Grid, Input, Table, Tabs, Text, Textarea } from '@chakra-ui/react';
 import { useRouter } from 'next/navigation';
-import { Printer, Truck } from 'lucide-react';
+import { ExternalLink, Printer, Truck } from 'lucide-react';
 import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
 import { styles } from '@/components/library/config';
+import { ConsoleTabs } from '../cl';
 import { useGetByIdQuery } from '@/components/library/store';
 import { toaster } from '@/components/ui/toaster';
-import { STATUS_LABEL, STATUS_TONE, normalizeStatus, useGetOrderImagesQuery, useSetOrderStatusMutation, type OrderStatus } from '../store/services/onlineOrdersApi';
-import { LineText, StatusBadge, Thumb, courierOf, customerOf, dmyTime, lineImage, methodOf, sourceOf } from './orderUi';
+import { STATUS_LABEL, STATUS_TONE, normalizeStatus, useGetOrderImagesQuery, useGetOrderProductsQuery, useSetOrderStatusMutation, type OrderStatus } from '../store/services/onlineOrdersApi';
+import { StatusBadge, Thumb, courierOf, customerOf, dmyTime, lineImage, lineOptions, methodOf, sourceOf } from './orderUi';
 import { fetchPdf, type PdfSize } from './pdf';
 import OrderCourier from './SendToCourier';
 import { money } from './productTools';
+import { groupStock, toProduct, variantLabel, type ProductRow, type VariantRow } from './catalog';
 
 /**
  * One online order (HK-20): the customer, the lines with their pictures, the money, and the status timeline with a
@@ -79,6 +81,198 @@ const Row: FC<{ label: string; children: any; strong?: boolean }> = ({ label, ch
 	</Flex>
 );
 
+const Fact: FC<{ label: string; children: any }> = ({ label, children }) => (
+	<Box minW={0}>
+		<Text
+			fontSize='xs'
+			color='fg.muted'>
+			{label}
+		</Text>
+		<Text
+			fontSize='sm'
+			fontWeight={500}
+			lineClamp={2}>
+			{children || '—'}
+		</Text>
+	</Box>
+);
+
+/** Stock in words: out, low (at or under the reorder level) or fine. */
+const stockTone = (qty: number, min: number) => (qty <= 0 ? 'red' : qty <= min ? 'orange' : 'green');
+
+/** The second tab: every product on the order with what matters for packing it — codes, prices, stock by variant and warehouse. */
+const ProductsTab: FC<{ lines: any[]; ids: string[]; products: Map<string, ProductRow>; images: Record<string, string>; loading: boolean; onOpen: (id: string) => void }> = ({ lines, ids, products, images, loading, onOpen }) => {
+	if (loading)
+		return (
+			<Text
+				color='fg.muted'
+				py={6}>
+				Loading products…
+			</Text>
+		);
+	if (!ids.length)
+		return (
+			<Text
+				color='fg.muted'
+				py={6}>
+				This order has no products.
+			</Text>
+		);
+	return (
+		<Flex
+			direction='column'
+			gap={5}>
+			{ids.map(pid => {
+				const p = products.get(pid);
+				const ordered = lines.filter(l => String(l._id || l.item || '') === pid);
+				if (!p)
+					return (
+						<Card
+							key={pid}
+							title='Product'>
+							<Text fontSize='sm'>{ordered[0]?.name || pid}</Text>
+							<Text
+								fontSize='xs'
+								color='fg.muted'>
+								This product is no longer in the catalogue.
+							</Text>
+						</Card>
+					);
+				const raw = p.raw || {};
+				const min = Number(raw.minStock) || 0;
+				const cats = ((raw.categories || []) as any[]).map(c => c?.name).filter(Boolean).join(', ');
+				const qtyFor = (v: VariantRow) => ordered.filter(l => (v.id ? String(l.variantId || '') === v.id : true)).reduce((t, l) => t + (Number(l.qty) || 0), 0);
+				return (
+					<Box
+						key={pid}
+						borderWidth='1px'
+						borderColor='border'
+						rounded='md'
+						overflow='hidden'>
+						<Flex
+							gap={3}
+							align='center'
+							p={4}
+							wrap='wrap'>
+							<Thumb
+								src={lineImage(ordered[0], images) || p.image}
+								size='56px'
+							/>
+							<Box
+								flex='1'
+								minW='200px'>
+								<Text fontWeight={600}>{p.name}</Text>
+								<Flex
+									gap={2}
+									mt={1}
+									wrap='wrap'>
+									{p.status && (
+										<Badge
+											variant='subtle'
+											colorPalette={p.status === 'published' ? 'green' : 'gray'}>
+											{p.status}
+										</Badge>
+									)}
+									<Badge
+										variant='subtle'
+										colorPalette={stockTone(p.inStock, min)}>
+										{p.inStock <= 0 ? 'Out of stock' : `${p.inStock} in stock`}
+									</Badge>
+								</Flex>
+							</Box>
+							<Button
+								size='xs'
+								variant='outline'
+								onClick={() => onOpen(pid)}>
+								Open product <ExternalLink size={12} />
+							</Button>
+						</Flex>
+						<Grid
+							templateColumns={{ base: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }}
+							gap={4}
+							px={4}
+							pb={4}>
+							<Fact label='SKU'>{p.sku}</Fact>
+							<Fact label='Barcode'>{p.barcode || p.code}</Fact>
+							<Fact label='Category'>{cats}</Fact>
+							<Fact label='Brand'>{raw.brand?.name}</Fact>
+							<Fact label='Selling price'>{money(p.price)}</Fact>
+							<Fact label='Buying price'>{money(p.buyPrice)}</Fact>
+							<Fact label='Reorder level'>{min ? String(min) : ''}</Fact>
+							<Fact label='Variants'>{p.hasVariant ? String(p.variants.length) : 'None'}</Fact>
+						</Grid>
+						<Box
+							overflowX='auto'
+							borderTopWidth='1px'
+							borderColor='border'>
+							<Table.Root
+								size='sm'
+								minW='640px'>
+								<Table.Header>
+									<Table.Row>
+										<Table.ColumnHeader>{p.hasVariant ? 'Variant' : 'Stock'}</Table.ColumnHeader>
+										<Table.ColumnHeader>SKU</Table.ColumnHeader>
+										<Table.ColumnHeader>Barcode</Table.ColumnHeader>
+										<Table.ColumnHeader textAlign='end'>Price</Table.ColumnHeader>
+										<Table.ColumnHeader textAlign='end'>Ordered</Table.ColumnHeader>
+										<Table.ColumnHeader textAlign='end'>In stock</Table.ColumnHeader>
+										<Table.ColumnHeader>Warehouses</Table.ColumnHeader>
+									</Table.Row>
+								</Table.Header>
+								<Table.Body>
+									{(p.hasVariant ? p.variants : p.variants.slice(0, 1)).map(v => {
+										const q = qtyFor(v);
+										return (
+											<Table.Row
+												key={v.key}
+												bg={q > 0 ? 'bg.subtle' : undefined}>
+												<Table.Cell fontSize='sm'>{p.hasVariant ? variantLabel(v) : 'Total'}</Table.Cell>
+												<Table.Cell
+													fontSize='sm'
+													fontFamily='mono'>
+													{v.sku || '—'}
+												</Table.Cell>
+												<Table.Cell
+													fontSize='sm'
+													fontFamily='mono'>
+													{v.barcode || '—'}
+												</Table.Cell>
+												<Table.Cell
+													textAlign='end'
+													fontVariantNumeric='tabular-nums'>
+													{money(v.price)}
+												</Table.Cell>
+												<Table.Cell
+													textAlign='end'
+													fontWeight={q > 0 ? 600 : 400}
+													color={q > 0 ? undefined : 'fg.subtle'}>
+													{q || '—'}
+												</Table.Cell>
+												<Table.Cell
+													textAlign='end'
+													fontWeight={600}
+													color={`${stockTone(v.inStock, min)}.500`}
+													fontVariantNumeric='tabular-nums'>
+													{v.inStock}
+												</Table.Cell>
+												<Table.Cell
+													fontSize='xs'
+													color='fg.muted'>
+													{v.byWarehouse.filter(w => w.qty !== 0).map(w => `${w.name || 'Warehouse'} ${w.qty}`).join(' · ') || '—'}
+												</Table.Cell>
+											</Table.Row>
+										);
+									})}
+								</Table.Body>
+							</Table.Root>
+						</Box>
+					</Box>
+				);
+			})}
+		</Flex>
+	);
+};
+
 const OrderDetail: FC<{ id: string }> = ({ id }) => {
 	const router = useRouter();
 	const order = useGetByIdQuery({ path: 'sales', id }) as any;
@@ -87,6 +281,20 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 	const itemIds = [...new Set(lines.map(l => String(l._id || l.item || '')).filter(Boolean))].sort();
 	const images = useGetOrderImagesQuery(itemIds, { skip: !itemIds.length }).data || {};
 	const [setStatus] = useSetOrderStatusMutation();
+	const fetched = useGetOrderProductsQuery(itemIds, { skip: !itemIds.length }).data;
+	const [tab, setTab] = useState('order');
+
+	// Each ordered product with its variants and the stock they hold, by item id.
+	const products = useMemo(() => {
+		const grouped = groupStock(fetched?.stocks || []);
+		const map = new Map<string, ProductRow>();
+		(fetched?.items || []).forEach(it => map.set(String(it._id), toProduct(it, grouped)));
+		return map;
+	}, [fetched]);
+	const variantOf = (l: any): VariantRow | undefined => {
+		const p = products.get(String(l._id || l.item || ''));
+		return p?.variants.find(v => v.id && v.id === String(l.variantId || '')) || (p && !p.hasVariant ? p.variants[0] : undefined);
+	};
 
 	const [note, setNote] = useState('');
 	const [busy, setBusy] = useState('');
@@ -189,6 +397,14 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 					</Flex>
 				</Flex>
 
+				<ConsoleTabs
+					tabs={[
+						{ value: 'order', label: 'Order' },
+						{ value: 'products', label: `Products${itemIds.length ? ` (${itemIds.length})` : ''}` },
+					]}
+					value={tab}
+					onChange={setTab}>
+					<Tabs.Content value='order'>
 				<Grid
 					templateColumns={{ base: '1fr', lg: '2fr 1fr' }}
 					gap={5}>
@@ -199,17 +415,26 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 							<Box overflowX='auto'>
 								<Table.Root
 									size='sm'
-									minW='420px'>
+									minW='760px'>
 									<Table.Header>
 										<Table.Row>
 											<Table.ColumnHeader>Item</Table.ColumnHeader>
+											<Table.ColumnHeader>Variant</Table.ColumnHeader>
+											<Table.ColumnHeader>SKU</Table.ColumnHeader>
+											<Table.ColumnHeader>Barcode</Table.ColumnHeader>
 											<Table.ColumnHeader textAlign='end'>Price</Table.ColumnHeader>
 											<Table.ColumnHeader textAlign='end'>Qty</Table.ColumnHeader>
 											<Table.ColumnHeader textAlign='end'>Total</Table.ColumnHeader>
 										</Table.Row>
 									</Table.Header>
 									<Table.Body>
-										{lines.map((l, i) => (
+										{lines.map((l, i) => {
+											const v = variantOf(l);
+											const p = products.get(String(l._id || l.item || ''));
+											const option = lineOptions(l) || (v ? variantLabel(v) : '') || l.variantName || '';
+											const sku = l.sku || v?.sku || p?.sku || '';
+											const barcode = l.barcode || v?.barcode || p?.barcode || '';
+											return (
 											<Table.Row key={i}>
 												<Table.Cell>
 													<Flex
@@ -219,8 +444,29 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 															src={lineImage(l, images)}
 															size='48px'
 														/>
-														<LineText line={{ ...l, qty: undefined }} />
+														<Text
+															fontSize='sm'
+															lineClamp={2}>
+															{l.name}
+														</Text>
 													</Flex>
+												</Table.Cell>
+												<Table.Cell
+													fontSize='sm'
+													color={option ? undefined : 'fg.subtle'}>
+													{option || '—'}
+												</Table.Cell>
+												<Table.Cell
+													fontSize='sm'
+													fontFamily='mono'
+													color={sku ? undefined : 'fg.subtle'}>
+													{sku || '—'}
+												</Table.Cell>
+												<Table.Cell
+													fontSize='sm'
+													fontFamily='mono'
+													color={barcode ? undefined : 'fg.subtle'}>
+													{barcode || '—'}
 												</Table.Cell>
 												<Table.Cell
 													textAlign='end'
@@ -238,7 +484,8 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 													{money(l.totalPrice ?? Number(l.unitPrice) * Number(l.qty))}
 												</Table.Cell>
 											</Table.Row>
-										))}
+											);
+										})}
 									</Table.Body>
 								</Table.Root>
 							</Box>
@@ -389,6 +636,18 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 						</Card>
 					</Flex>
 				</Grid>
+					</Tabs.Content>
+					<Tabs.Content value='products'>
+						<ProductsTab
+							lines={lines}
+							ids={itemIds}
+							products={products}
+							images={images}
+							loading={!fetched && !!itemIds.length}
+							onOpen={pid => router.push(`/product-form/${pid}`)}
+						/>
+					</Tabs.Content>
+				</ConsoleTabs>
 			</Flex>
 
 			<Dialog
