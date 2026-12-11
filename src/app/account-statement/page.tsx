@@ -3,8 +3,12 @@
 import { FC, Suspense, useMemo, useState } from 'react';
 import NextLink from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Box, Flex, Input, Link, Skeleton, Table, Text } from '@chakra-ui/react';
-import { Layout } from '@/components/library';
+import { Box, Button, Flex, Input, Link, Skeleton, Table, Text } from '@chakra-ui/react';
+import { Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
+import { styles } from '@/components/library/config';
+import { toaster } from '@/components/ui/toaster';
+import { downloadExport, type ExportFormat } from '@/components/library/accounting/exportFile';
 import { Dropdown, ErrorState } from '@/components/library/cl';
 import { useGetAllQuery } from '@/components/library/store';
 import { useGetAccountStatementQuery } from '@/components/library/store/services/accountingApi';
@@ -57,6 +61,9 @@ const StatementPage: FC = () => {
 	const from = params.get('from') || '';
 	const to = params.get('to') || '';
 	const [customOpen, setCustomOpen] = useState(false);
+	const [exportOpen, setExportOpen] = useState(false);
+	const [format, setFormat] = useState<ExportFormat>('xlsx');
+	const [exporting, setExporting] = useState(false);
 
 	const thisMonth = useMemo(() => monthBounds(0), []);
 	const lastMonth = useMemo(() => monthBounds(1), []);
@@ -90,6 +97,23 @@ const StatementPage: FC = () => {
 		{ skip: !account, refetchOnMountOrArgChange: true }
 	);
 	const currency = data?.currency || '৳';
+
+	// The file is written by the backend (accounting/statement/export); the panel only downloads it.
+	const runExport = async () => {
+		setExporting(true);
+		try {
+			await downloadExport(
+				'accounting/statement/export',
+				{ format, account, from, to, tz: String(new Date().getTimezoneOffset()) },
+				`account-statement.${format}`
+			);
+			setExportOpen(false);
+		} catch (e: any) {
+			toaster.create({ title: 'Export failed', description: e?.message || 'The file could not be made.', type: 'error' });
+		} finally {
+			setExporting(false);
+		}
+	};
 
 	return (
 		<Layout
@@ -163,6 +187,15 @@ const StatementPage: FC = () => {
 							placeholder='Account'
 						/>
 					</Box>
+					<Button
+						size='sm'
+						variant='outline'
+						ml='auto'
+						disabled={!account}
+						onClick={() => setExportOpen(true)}>
+						<Download size={15} />
+						Export
+					</Button>
 				</Flex>
 
 				{isError ? (
@@ -275,6 +308,66 @@ const StatementPage: FC = () => {
 					</Box>
 				)}
 			</Flex>
+
+			<Dialog
+				isOpen={exportOpen}
+				onClose={() => !exporting && setExportOpen(false)}
+				forceModal>
+				<DialogHeader
+					divider
+					icon={<Download size={17} strokeWidth={1.75} />}
+					description='Choose a file type'>
+					Export Account Statement
+				</DialogHeader>
+				<DialogCloseButton />
+				<DialogBody>
+					<Flex gap={3}>
+						{(
+							[
+								{ value: 'xlsx', label: 'Excel', hint: '.xlsx spreadsheet', icon: <FileSpreadsheet size={20} strokeWidth={1.5} /> },
+								{ value: 'pdf', label: 'PDF', hint: 'A4 document', icon: <FileText size={20} strokeWidth={1.5} /> },
+							] as const
+						).map(o => (
+							<Flex
+								key={o.value}
+								as='button'
+								flex='1'
+								direction='column'
+								align='center'
+								gap={1}
+								py={4}
+								rounded='md'
+								borderWidth='1px'
+								borderColor={format === o.value ? 'accent.solid' : 'border.muted'}
+								bg={format === o.value ? 'bg.subtle' : 'transparent'}
+								cursor='pointer'
+								aria-pressed={format === o.value}
+								onClick={() => setFormat(o.value)}>
+								{o.icon}
+								<Text fontWeight='600'>{o.label}</Text>
+								<Text
+									fontSize='xs'
+									color='fg.muted'>
+									{o.hint}
+								</Text>
+							</Flex>
+						))}
+					</Flex>
+				</DialogBody>
+				<DialogFooter>
+					<DiscardButton
+						onClick={() => setExportOpen(false)}
+						disabled={exporting}>
+						Cancel
+					</DiscardButton>
+					<Button
+						{...(styles.MODAL_BUTTON as any)}
+						loading={exporting}
+						onClick={runExport}>
+						Export
+					</Button>
+				</DialogFooter>
+			</Dialog>
 		</Layout>
 	);
 };
