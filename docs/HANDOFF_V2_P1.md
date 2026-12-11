@@ -5,11 +5,13 @@ Branch `accounting-panel`. Local run: backend `PORT=5097 node --env-file=.env.lo
 
 ## Status
 
-- HK-18 shell like DiziCashier: done (commit "HK-18: DiziCashier shell")
-- HK-19 Receive Payment / Give Payment: built, verified on Receive and Give against the HK-12 routes (see notes)
-- HK-20 online orders: list + detail built; status route and PDF waiting for backend HK-13 / HK-14
-- HK-21 sales / purchases parity: not started
-- HK-22 traders: not started
+- HK-18 shell like DiziCashier: done, verified in browser (commit 6e3a00a)
+- HK-19 Receive / Give Payment: done, verified (receive against two sales cleared both dues; give payment to a supplier dropped its balance; sale row menu opens Receive Payment preselected). Not built: attachment field; Save & Print receipt not exercised in the browser
+- HK-20 online orders: done on B's real routes (orders, orders/counts, orders/:id/status, pdf/order). Verified one order through every status, Ship dialog with courier + tracking, A4/80 mm PDF 200, phone layout
+- HK-21 sales/purchases parity: partial. Done: sales filters/tabs, variant picker (image, SKU, price, stock; fixed-position dropdown), Return sold/customer product by slip number (`ReturnPage`, `/sale-return-new`, `/purchase-return-new`). Not done: exchange by slip number (still the generic header-only form), quotation / PO worksheet changes; purchase return page built but not browser-tested
+- HK-22 traders: partial. Trader detail page verified for a customer; lists and forms updated (code, contact person, BIN, shipping address, opening balance on suppliers). Customer model lacks contactPerson, bin, shippingAddress, designation, lastTradingDate (backend); Last Trading Date column is blank until then. Supplier detail page not browser-tested
+
+Build note: `npm run build` can break on another agent's stale `.next/dev/types`; use `NEXT_TSCONFIG=tsconfig.p1.json` (untracked scratch file excluding `.next*`) and `NEXT_DIST_DIR`.
 
 ## Where things are
 
