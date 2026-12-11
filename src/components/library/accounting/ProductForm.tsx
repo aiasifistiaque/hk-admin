@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Layout } from '@/components/library';
 import { VImageArray } from '@/components/library/utils/inputs';
 import { Dropdown } from '@/components/library/cl';
+import { Crumbs } from '@/components/library/cl';
+import { HOME } from '../config/lib/constants/panel';
 import { useGetAllQuery, useGetByIdQuery, usePostMutation, useUpdateByIdMutation } from '@/components/library/store';
 import { toaster } from '@/components/ui/toaster';
 import { flatImages } from './catalog';
@@ -332,6 +334,13 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 				gap={5}
 				pb={10}
 				maxW='1100px'>
+				<Crumbs
+					data={[
+						{ href: HOME, title: 'Home' },
+						{ href: '/product-list', title: isService ? 'Services' : 'Products' },
+						{ href: '', title: editing ? `Edit ${noun}` : `Add ${noun}` },
+					]}
+				/>
 				<Section title={`${noun} details`}>
 					<Grid
 						templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}

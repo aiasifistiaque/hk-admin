@@ -72,7 +72,7 @@ const ServerPage: FC<TableProps> = ({ route, extraMenu, above }) => {
 	const baseMenu = spec?.menu || table?.menu;
 	const menu = extraMenu?.length ? [...(baseMenu || []), ...extraMenu] : baseMenu;
 	// Get the table state from the redux store
-	const { data, isLoading, isError, error, isSuccess } = useGetAllQuery(
+	const { data: rawData, isLoading, isError, error, isSuccess } = useGetAllQuery(
 		{
 			page,
 			limit: table?.limit || limit,
@@ -88,6 +88,18 @@ const ServerPage: FC<TableProps> = ({ route, extraMenu, above }) => {
 			pollingInterval: 10000, // Poll every 10 seconds (set your desired interval in ms)
 		}
 	);
+
+	// An online order from a storefront account has no Customer record behind it, only the name it was placed under.
+	const data = useMemo(() => {
+		if (route !== 'sales' || !rawData?.doc) return rawData;
+		return {
+			...rawData,
+			doc: rawData.doc.map((d: any) => {
+				const name = d?.customerName || d?.shippingAddress?.name;
+				return !d?.customer && name ? { ...d, customer: { name, phone: d.phone } } : d;
+			}),
+		};
+	}, [rawData, route]);
 
 	const { data: userData } = useGetSelfQuery({});
 

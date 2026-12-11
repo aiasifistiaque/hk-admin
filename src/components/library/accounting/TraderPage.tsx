@@ -4,6 +4,8 @@ import { FC, useMemo, useState } from 'react';
 import { Badge, Box, Button, Flex, Grid, Table, Text } from '@chakra-ui/react';
 import { useRouter } from 'next/navigation';
 import { Layout } from '@/components/library';
+import { Crumbs } from '../cl';
+import { HOME } from '../config/lib/constants/panel';
 import { useGetAllQuery, useGetByIdQuery } from '@/components/library/store';
 import { useGetAccountingReportRunQuery } from '../store/services/accountingApi';
 import { useGetOpenDocsQuery } from '../store/services/paymentsApi';
@@ -30,10 +32,9 @@ const TraderPage: FC<{ kind: 'customers' | 'suppliers'; id: string }> = ({ kind,
 	const open = useGetOpenDocsQuery({ kind: customer ? 'customer' : 'supplier', id }).data;
 	const ledger = useGetAccountingReportRunQuery(
 		{ key: customer ? 'customer-statement' : 'supplier-statement', params: { trader: id, from: '2000-01-01', to: new Date().toISOString().slice(0, 10) } },
-		{ skip: tab !== 'Ledger' }
 	).data as any;
-	const docs = (useGetAllQuery({ path: docRoute, limit: 200, filters: { [field]: id } }, { skip: tab !== 'Documents' && tab !== 'Products' }) as any).data;
-	const pays = (useGetAllQuery({ path: payRoute, limit: 200, filters: { [field]: id } }, { skip: tab !== 'Payments' }) as any).data;
+	const docs = (useGetAllQuery({ path: docRoute, limit: 200, filters: { [field]: id } }) as any).data;
+	const pays = (useGetAllQuery({ path: payRoute, limit: 200, filters: { [field]: id } }) as any).data;
 
 	const bought = useMemo(() => {
 		const m = new Map<string, { name: string; qty: number; amount: number; last: string }>();
@@ -50,6 +51,14 @@ const TraderPage: FC<{ kind: 'customers' | 'suppliers'; id: string }> = ({ kind,
 		);
 		return [...m.values()].sort((a, b) => b.amount - a.amount);
 	}, [docs]);
+
+	// How many records each tab holds; blank until that list has loaded.
+	const counts: Record<string, number | undefined> = {
+		Ledger: ledger ? ((ledger.rows || []) as any[]).filter(r => r.date).length : undefined,
+		Documents: docs ? num(docs.total ?? docs.doc?.length) : undefined,
+		Payments: pays ? num(pays.total ?? pays.doc?.length) : undefined,
+		Products: docs ? bought.length : undefined,
+	};
 
 	const balance = open?.balance ?? num(trader?.balance);
 	const owes = customer ? balance > 0 : balance < 0;
@@ -80,6 +89,13 @@ const TraderPage: FC<{ kind: 'customers' | 'suppliers'; id: string }> = ({ kind,
 				direction='column'
 				gap={5}
 				pb={10}>
+				<Crumbs
+					data={[
+						{ href: HOME, title: 'Home' },
+						{ href: `/${kind}`, title: customer ? 'Customers' : 'Suppliers' },
+						{ href: '', title: trader?.name || word },
+					]}
+				/>
 				<Grid
 					templateColumns={{ base: '1fr', md: '2fr 1fr' }}
 					gap={4}>
@@ -191,6 +207,7 @@ const TraderPage: FC<{ kind: 'customers' | 'suppliers'; id: string }> = ({ kind,
 							variant={tab === t ? 'solid' : 'outline'}
 							onClick={() => setTab(t)}>
 							{t === 'Documents' ? (customer ? 'Sales' : 'Purchases') : t}
+							{counts[t] !== undefined ? ` (${counts[t]})` : ''}
 						</Button>
 					))}
 				</Flex>

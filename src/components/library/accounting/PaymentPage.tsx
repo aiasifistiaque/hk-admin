@@ -27,6 +27,8 @@ const METHODS = [
 	{ value: 'card', label: 'Card' },
 	{ value: 'check', label: 'Cheque' },
 ];
+/** The kind of account each method goes through: card and cheque money lands in a bank account. */
+const METHOD_GROUP: Record<string, string> = { cash: 'cash', bank: 'bank', mfs: 'mobile_bank', card: 'bank', check: 'bank' };
 
 const today = () => {
 	const d = new Date();
@@ -70,7 +72,7 @@ const PaymentPage: FC<{ mode: 'receive' | 'give' }> = ({ mode }) => {
 	const [traderId, setTraderId] = useState(presetTrader);
 	const [trader, setTrader] = useState<any>(null);
 	const [account, setAccount] = useState('');
-	const [method, setMethod] = useState('cash');
+	const [method, setMethod] = useState('');
 	const [amount, setAmount] = useState<number | ''>('');
 	const [amountTouched, setAmountTouched] = useState(false);
 	const [note, setNote] = useState('');
@@ -121,12 +123,17 @@ const PaymentPage: FC<{ mode: 'receive' | 'give' }> = ({ mode }) => {
 		return { byDoc: out, advance: round2(Math.max(0, paying - Object.values(out).reduce((s, v) => s + v, 0))) };
 	}, [docs, ticked, paying]);
 
-	const accountItems = (accounts.data || []).map(a => ({ value: String(a._id), label: a.name }));
+	// Only the active accounts of the chosen method (the server already leaves out merged / inactive ones).
+	const methodAccounts = method ? (accounts.data || []).filter(a => a.group === METHOD_GROUP[method]) : [];
+	const accountItems = methodAccounts.map(a => ({ value: String(a._id), label: a.name }));
+	const onMethod = (m: string) => {
+		setMethod(m);
+		const list = (accounts.data || []).filter(a => a.group === METHOD_GROUP[m]);
+		setAccount(list.length === 1 ? String(list[0]._id) : '');
+	};
+	// The accounts may arrive after a method was picked.
 	useEffect(() => {
-		if (!account && accountItems.length) {
-			const cash = (accounts.data || []).find(a => /^cash$/i.test(a.name) || a.group === 'cash');
-			setAccount(String((cash || accounts.data![0])._id));
-		}
+		if (method && !account && methodAccounts.length === 1) setAccount(String(methodAccounts[0]._id));
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [accounts.data]);
 
@@ -135,6 +142,7 @@ const PaymentPage: FC<{ mode: 'receive' | 'give' }> = ({ mode }) => {
 
 	const submit = async (then: 'save' | 'print') => {
 		if (!traderId) return toaster.create({ title: `Pick a ${word.toLowerCase()} first`, type: 'error' });
+		if (!method) return toaster.create({ title: 'Pick the payment method first', type: 'error' });
 		if (!account) return toaster.create({ title: `Pick the account the money ${give ? 'comes out of' : 'goes into'}`, type: 'error' });
 		if (!(paying > 0)) return toaster.create({ title: 'Enter an amount', type: 'error' });
 		const tab = then === 'print' ? window.open('', '_blank') : null;
@@ -245,23 +253,24 @@ const PaymentPage: FC<{ mode: 'receive' | 'give' }> = ({ mode }) => {
 						direction='column'
 						gap={4}>
 						<Box maxW='360px'>
+							<Label required>Method</Label>
+							<Dropdown
+								size='sm'
+								value={method}
+								onChange={onMethod}
+								placeholder='Select method'
+								items={METHODS}
+							/>
+						</Box>
+						<Box maxW='360px'>
 							<Label required>{give ? 'Pay from' : 'Deposit to'}</Label>
 							<Dropdown
 								size='sm'
 								value={account}
 								onChange={setAccount}
-								placeholder='Account'
+								disabled={!method}
+								placeholder={!method ? 'Select method first' : accountItems.length ? 'Account' : 'No active account for this method'}
 								items={accountItems}
-							/>
-						</Box>
-						<Box maxW='360px'>
-							<Label>Method</Label>
-							<Dropdown
-								size='sm'
-								value={method}
-								onChange={setMethod}
-								placeholder='Method'
-								items={METHODS}
 							/>
 						</Box>
 						<Box maxW='360px'>

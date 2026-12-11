@@ -5,6 +5,9 @@ import { Box, Button, Checkbox, Flex, Input, Table, Text } from '@chakra-ui/reac
 import { useRouter, useSearchParams } from 'next/navigation';
 import { RefreshCw, Search } from 'lucide-react';
 import { Layout } from '@/components/library';
+import { useAppDispatch, useAppSelector } from '../hooks';
+import { setCurrentPath, updateTable } from '../store/slices/tableSlice';
+import ResultContainer from '../components/table/table-components/pagination/ResultContainer';
 import { Dropdown } from '@/components/library/cl';
 import { toaster } from '@/components/ui/toaster';
 import { ORDER_STATUSES, STATUS_LABEL, STATUS_TONE, normalizeStatus, useGetOnlineOrdersQuery, useGetOrderImagesQuery, useSetOrderStatusMutation } from '../store/services/onlineOrdersApi';
@@ -16,31 +19,36 @@ import { money } from './productTools';
  * courier has it. A row opens the order; ticked rows change status together. On a phone each order is a card.
  */
 
-const LIMIT = 20;
 
 const OnlineOrders: FC = () => {
 	const router = useRouter();
 	const params = useSearchParams();
 	const [status, setStatus] = useState(params.get('status') || '');
-	const [page, setPage] = useState(1);
+	// Paging is the table slice's, the same pager (bottom bar, page size, Total) every list uses.
+	const dispatch = useAppDispatch();
+	const { page, limit } = useAppSelector((st: any) => st.table);
+	useEffect(() => {
+		dispatch(setCurrentPath('online-orders'));
+	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	const [search, setSearch] = useState('');
 	const [term, setTerm] = useState('');
 	const [picked, setPicked] = useState<Record<string, boolean>>({});
 	const [bulk, setBulk] = useState('');
 	const [busy, setBusy] = useState(false);
 
-	const { data, isFetching, refetch, error } = useGetOnlineOrdersQuery({ status: status || undefined, page, limit: LIMIT, search: term || undefined });
+	const { data, isFetching, refetch, error } = useGetOnlineOrdersQuery({ status: status || undefined, page, limit, search: term || undefined });
 	const rows = useMemo(() => data?.doc || [], [data]);
 	const counts = data?.counts || {};
 	const itemIds = useMemo(() => [...new Set(rows.flatMap((o: any) => (o.items || []).map((l: any) => String(l._id || l.item || ''))).filter(Boolean))].sort(), [rows]);
 	const images = useGetOrderImagesQuery(itemIds, { skip: !itemIds.length }).data || {};
 	const [setOrderStatus] = useSetOrderStatusMutation();
 
-	useEffect(() => setPage(1), [status, term]);
+	useEffect(() => {
+		dispatch(updateTable({ page: 1 }));
+	}, [status, term]); // eslint-disable-line react-hooks/exhaustive-deps
 	useEffect(() => setPicked({}), [status, page, term]);
 
 	const pickedIds = Object.keys(picked).filter(k => picked[k]);
-	const totalPages = Math.max(1, Math.ceil((data?.totalDocs || 0) / LIMIT));
 	const allOn = rows.length > 0 && rows.every((o: any) => picked[o._id]);
 	const countOf = (key: string) => (key === '' ? counts.all ?? Object.values(counts).reduce((s: number, v: any) => s + (Number(v) || 0), 0) : counts[key] ?? 0);
 
@@ -72,7 +80,7 @@ const OnlineOrders: FC = () => {
 			<Flex
 				direction='column'
 				gap={4}
-				pb={10}>
+				pb={16}>
 				<Text
 					fontSize='sm'
 					color='fg.muted'>
@@ -419,35 +427,7 @@ const OnlineOrders: FC = () => {
 					)}
 				</Flex>
 
-				<Flex
-					justify='space-between'
-					align='center'
-					wrap='wrap'
-					gap={2}
-					fontSize='sm'>
-					<Text color='fg.muted'>{data?.totalDocs ?? 0} orders</Text>
-					<Flex
-						gap={2}
-						align='center'>
-						<Button
-							size='xs'
-							variant='outline'
-							disabled={page <= 1}
-							onClick={() => setPage(p => p - 1)}>
-							Previous
-						</Button>
-						<Text>
-							Page {page} of {totalPages}
-						</Text>
-						<Button
-							size='xs'
-							variant='outline'
-							disabled={page >= totalPages}
-							onClick={() => setPage(p => p + 1)}>
-							Next
-						</Button>
-					</Flex>
-				</Flex>
+				<ResultContainer data={{ totalDocs: data?.totalDocs ?? 0, totalPages: Math.max(1, Math.ceil((data?.totalDocs || 0) / (limit || 25))) }} />
 			</Flex>
 		</Layout>
 	);

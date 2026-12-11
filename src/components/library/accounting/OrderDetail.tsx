@@ -7,6 +7,8 @@ import { ExternalLink, Printer, Truck } from 'lucide-react';
 import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
 import { styles } from '@/components/library/config';
 import { ConsoleTabs } from '../cl';
+import { Crumbs } from '../cl';
+import { HOME } from '../config/lib/constants/panel';
 import { useGetByIdQuery } from '@/components/library/store';
 import { toaster } from '@/components/ui/toaster';
 import { STATUS_LABEL, STATUS_TONE, normalizeStatus, useGetOrderImagesQuery, useGetOrderProductsQuery, useSetOrderStatusMutation, type OrderStatus } from '../store/services/onlineOrdersApi';
@@ -357,6 +359,13 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 				direction='column'
 				gap={5}
 				pb={10}>
+				<Crumbs
+					data={[
+						{ href: HOME, title: 'Home' },
+						{ href: '/online-orders', title: 'Orders' },
+						{ href: '', title: `Order #${o.invoice}` },
+					]}
+				/>
 				<Flex
 					justify='space-between'
 					align='center'
