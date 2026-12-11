@@ -76,11 +76,16 @@ export const FORM_SPECS: Record<string, FormSpec> = {
 	},
 	customers: {
 		sections: [
-			{ title: 'Details', rows: ['name', ['phone', 'email'], 'group', 'note', 'isActive'] },
+			{ title: 'Details', rows: [['name', 'code'], ['contactPerson', 'phone'], ['email', 'bin'], 'address', 'shippingAddress', 'group', 'note', 'isActive'] },
 			{ title: 'Opening balance', rows: [['openingBalance', 'isDueOrAdvance'], 'openingBalanceDate'] },
 		],
 		labels: {
 			name: 'Name',
+			code: 'Code',
+			contactPerson: 'Contact Person',
+			bin: 'BIN',
+			address: 'Address',
+			shippingAddress: 'Shipping Address',
 			phone: 'Contact No',
 			email: 'Email',
 			group: 'Customer Group',
@@ -89,15 +94,15 @@ export const FORM_SPECS: Record<string, FormSpec> = {
 			openingBalanceDate: 'As of Date',
 			isActive: 'Is active?',
 		},
-		hide: ['password', 'tags', 'isSubscribedToEmail', 'isSubscribedToTextMessages', 'isRegisteredOnline', 'addresses', 'code'],
+		hide: ['password', 'tags', 'isSubscribedToEmail', 'isSubscribedToTextMessages', 'isRegisteredOnline', 'addresses'],
 	},
 	suppliers: {
 		sections: [
-			{ title: 'Details', rows: ['name', ['contactPerson', 'phone'], ['email', 'bin'], 'address', 'description', 'note', 'isActive'] },
-			{ title: 'Opening balance', rows: ['openingBalance'] },
+			{ title: 'Details', rows: [['name', 'code'], ['contactPerson', 'phone'], ['email', 'bin'], 'address', 'shippingAddress', 'description', 'note', 'isActive'] },
+			{ title: 'Opening balance', rows: [['openingBalance', 'isDueOrAdvance'], 'openingBalanceDate'] },
 		],
-		labels: { name: 'Name', contactPerson: 'Contact Person', phone: 'Contact No', email: 'Email', bin: 'BIN', openingBalance: 'Opening Balance', isActive: 'Is active?' },
-		hide: ['code', 'balance', 'addedBy'],
+		labels: { name: 'Name', code: 'Code', contactPerson: 'Contact Person', phone: 'Contact No', email: 'Email', bin: 'BIN', shippingAddress: 'Shipping Address', openingBalance: 'Opening Balance', isDueOrAdvance: 'Advance / Due', openingBalanceDate: 'As of Date', isActive: 'Is active?' },
+		hide: ['balance', 'addedBy'],
 	},
 	customerpayments: {
 		sections: [{ title: 'Payment', rows: [['date', 'customer'], ['method', 'account'], 'receivedAmount', 'note'] }],
