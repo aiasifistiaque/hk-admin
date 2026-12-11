@@ -8,6 +8,7 @@ import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, Disc
 import { Dropdown } from '@/components/library/cl';
 import { styles } from '@/components/library/config';
 import { useGetAllQuery, useGetByIdQuery, usePostMutation, useUpdateByIdMutation } from '@/components/library/store';
+import VFiles from '@/components/library/utils/inputs/VFiles';
 import VDataMenu from '@/components/library/utils/inputs/VDataMenu.new';
 import { toaster } from '@/components/ui/toaster';
 import { idOf, money, num, rateMap, round2 } from './productTools';
@@ -37,21 +38,22 @@ type Line = {
 	taxRate: number;
 	sellingPrice?: number | '';
 };
-type Pay = { type: 'cash' | 'bank' | 'mobile'; id: string; name: string; amount: number | '' };
+type Pay = { type: 'cash' | 'bank' | 'mobile' | 'cheque'; id: string; name: string; amount: number | ''; chequeNo?: string; bankName?: string; branchName?: string };
 
-const HEAD_CSS = { '& th': { color: 'accent.contrast', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', py: 2, h: '36px', borderBottomWidth: 0 } };
+const HEAD_CSS = { '& th': { color: 'fg.muted', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', whiteSpace: 'nowrap', py: 2, h: '36px', borderBottomWidth: 0 } };
 const TYPES: { value: Pay['type']; label: string }[] = [
 	{ value: 'cash', label: 'Cash' },
 	{ value: 'bank', label: 'Bank' },
 	{ value: 'mobile', label: 'Mobile Banking' },
+	{ value: 'cheque', label: 'Cheque' },
 ];
 /** A purchase pays from an account; its group says which row it belongs to. */
-const GROUP_OF: Record<Pay['type'], string> = { cash: 'cash', bank: 'bank', mobile: 'mobile_bank' };
+const GROUP_OF: Record<Pay['type'], string> = { cash: 'cash', bank: 'bank', mobile: 'mobile_bank', cheque: 'bank' };
 
 const today = () => new Date().toISOString().slice(0, 10);
 const blankLine = (): Line => ({ product: '', productName: '', variantId: '', variantName: '', stockId: '', unit: '', quantity: '', price: '', taxRate: 0 });
 const lineName = (l: Line) => (l.variantName ? `${l.productName} — ${l.variantName}` : l.productName);
-const blankPays = (): Pay[] => TYPES.map(t => ({ type: t.value, id: '', name: '', amount: '' }));
+const blankPays = (): Pay[] => [{ type: 'cash', id: '', name: '', amount: '' }];
 const lineTotal = (l: Line) => round2(num(l.quantity) * num(l.price));
 
 const Label: FC<{ children: any; required?: boolean }> = ({ children, required }) => (
@@ -228,6 +230,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 	const [shipping, setShipping] = useState<number | ''>('');
 	const [pays, setPays] = useState<Pay[]>(blankPays());
 	const [note, setNote] = useState('');
+	const [attachments, setAttachments] = useState<string[]>([]);
 	const [saving, setSaving] = useState<'' | 'save' | 'new' | 'print'>('');
 
 	const { data: settings } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
@@ -273,6 +276,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 		setInvoiceNo(d.supplierInvoiceNo || '');
 		setTrader(traderRef && typeof traderRef === 'object' ? traderRef : traderId ? { _id: traderId } : null);
 		setNote(d.note || '');
+		setAttachments(Array.isArray(d.attachments) ? d.attachments : []);
 		setDiscount(num(d.discount) || '');
 		const items: any[] = d.items || [];
 		setLines([
@@ -301,15 +305,16 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 		for (const p of (d.payments || []) as any[]) {
 			const pid = idOf(p.account);
 			const m = all.find(x => String(x._id) === pid);
-			const type: Pay['type'] = (Object.keys(GROUP_OF) as Pay['type'][]).find(t => GROUP_OF[t] === m?.group) || 'cash';
-			const pay: Pay = { type, id: pid, name: p.methodName || m?.name || '', amount: num(p.amount) };
-			const slot = rows.findIndex((r, i) => i < TYPES.length && r.type === type && !r.amount);
-			if (slot >= 0) rows[slot] = pay;
+			const type: Pay['type'] = p.chequeNo
+				? 'cheque'
+				: (Object.keys(GROUP_OF) as Pay['type'][]).find(t => GROUP_OF[t] === m?.group) || 'cash';
+			const pay: Pay = { type, id: pid, name: p.methodName || m?.name || '', amount: num(p.amount), chequeNo: p.chequeNo || '', bankName: p.bankName || '', branchName: p.branchName || '' };
+			if (rows.length === 1 && !rows[0].amount && !rows[0].id) rows[0] = pay;
 			else rows.push(pay);
 		}
 		setPays(rows);
+		setPercent(d.discountType === 'percent');
 		if (sale) {
-			setPercent(d.discountType === 'percent');
 			setRoundUp(num(d.roundUpDiscount) || '');
 			setShipping(num(d.shippingCharge) || '');
 		} else {
@@ -358,7 +363,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 	// ── Totals (the books' own formulas: netReceivable / netPayable, due) ──
 	const grand = round2(filled.reduce((s, l) => s + lineTotal(l), 0));
 	const tax = round2(filled.reduce((s, l) => s + (lineTotal(l) * l.taxRate) / 100, 0));
-	const discountAmount = sale && percent ? round2((grand * num(discount)) / 100) : num(discount);
+	const discountAmount = percent ? round2((grand * num(discount)) / 100) : num(discount);
 	const net = round2(grand + tax - discountAmount - (sale ? num(roundUp) - num(shipping) : 0));
 	const paid = round2(pays.reduce((s, p) => s + num(p.amount), 0));
 	const due = round2(net - paid);
@@ -376,6 +381,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 		setShipping('');
 		setPays(ps => blankPays().map(p => (p.type === 'cash' ? { ...p, id: ps.find(x => x.type === 'cash')?.id || '', name: ps.find(x => x.type === 'cash')?.name || '' } : p)));
 		setNote('');
+		setAttachments([]);
 	};
 
 	const save = async (then: 'save' | 'new' | 'print') => {
@@ -385,6 +391,8 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 			? 'Add a product'
 			: filled.find(l => !(num(l.quantity) > 0))
 			? `Give ${lineName(filled.find(l => !(num(l.quantity) > 0))!)} a quantity`
+			: pays.find(p => num(p.amount) > 0 && p.type === 'cheque' && !p.chequeNo?.trim())
+			? 'Enter the cheque number'
 			: pays.find(p => num(p.amount) > 0 && !p.id)
 			? `Choose where the ${TYPES.find(t => t.value === pays.find(p => num(p.amount) > 0 && !p.id)!.type)!.label} payment goes`
 			: '';
@@ -408,7 +416,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 				? { ...base, _id: l.product }
 				: { ...base, _id: l.stockId || undefined, item: l.product, sellingPrice: num(l.sellingPrice) || undefined };
 		});
-		const payments = pays.filter(p => num(p.amount) > 0).map(p => ({ account: p.id, methodName: p.name, amount: num(p.amount) }));
+		const payments = pays.filter(p => num(p.amount) > 0).map(p => ({ account: p.id, methodName: p.name, amount: num(p.amount), ...(p.type === 'cheque' ? { chequeNo: p.chequeNo?.trim(), bankName: p.bankName?.trim(), branchName: p.branchName?.trim() } : {}) }));
 		const common = {
 			orderDate: date,
 			warehouse: warehouse || undefined,
@@ -422,6 +430,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 			dueAmount: due,
 			isPaid: due <= 0,
 			note,
+			attachments,
 		};
 		const body: Record<string, any> = sale
 			? {
@@ -576,30 +585,30 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 						<Table.Root size='sm'>
 							<Table.Header>
 								<Table.Row
-									bg='accent.solid'
+									bg='bg.muted'
 									css={HEAD_CSS}>
 									<Table.ColumnHeader w='32px'>#</Table.ColumnHeader>
 									<Table.ColumnHeader>Product</Table.ColumnHeader>
 									<Table.ColumnHeader
 										textAlign='right'
-										w='140px'>
+										w='150px'>
 										Quantity
 									</Table.ColumnHeader>
 									<Table.ColumnHeader
 										textAlign='right'
-										w='130px'>
+										w='170px'>
 										Price ({currency})
 									</Table.ColumnHeader>
 									{!sale && (
 										<Table.ColumnHeader
 											textAlign='right'
-											w='130px'>
+											w='170px'>
 											Selling Price ({currency})
 										</Table.ColumnHeader>
 									)}
 									<Table.ColumnHeader
 										textAlign='right'
-										w='130px'>
+										w='170px'>
 										Sub Total ({currency})
 									</Table.ColumnHeader>
 									<Table.ColumnHeader
@@ -701,26 +710,24 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 						gap={1}>
 						<SumRow label={`Grand Total (${currency})`}>{money(grand)}</SumRow>
 						<SumRow label={`Tax Amount (${currency})`}>{money(tax)}</SumRow>
-						<SumRow label={sale ? `Discount (${percent ? '%' : currency})` : `Discount (${currency})`}>
+						<SumRow label={`Discount (${percent ? '%' : currency})`}>
 							<Flex
 								gap={1.5}
 								justify='flex-end'>
 								<NumBox
-									w={sale ? '124px' : '180px'}
+									w='124px'
 									label='Discount'
 									value={discount}
 									onChange={setDiscount}
 								/>
-								{sale && (
-									<Button
-										size='sm'
-										variant='outline'
-										w='50px'
-										aria-label={percent ? 'Discount in percent; switch to amount' : 'Discount as an amount; switch to percent'}
-										onClick={() => setPercent(p => !p)}>
-										{percent ? '%' : currency}
-									</Button>
-								)}
+								<Button
+									size='sm'
+									variant='outline'
+									w='50px'
+									aria-label={percent ? 'Discount in percent; switch to amount' : 'Discount as an amount; switch to percent'}
+									onClick={() => setPercent(p => !p)}>
+									{percent ? '%' : currency}
+								</Button>
 							</Flex>
 						</SumRow>
 						{sale && (
@@ -775,49 +782,83 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 							direction='column'
 							gap={2}>
 							{pays.map((p, i) => {
-								const fixed = i < TYPES.length;
 								const options = methodsOf(p.type).map((m: any) => ({ value: String(m._id), label: m.name }));
+								const label = TYPES.find(t => t.value === p.type)!.label;
 								return (
 									<Flex
 										key={i}
-										align='center'
+										direction='column'
 										gap={2}>
-										<Box w='130px'>
-											{fixed ? (
-												<Text fontSize='sm'>{TYPES.find(t => t.value === p.type)!.label}</Text>
-											) : (
+										<Flex
+											align='center'
+											gap={2}>
+											<Box w='150px'>
 												<Dropdown
 													size='sm'
 													value={p.type}
 													onChange={v => setPay(i, { type: v as Pay['type'], id: '', name: '' })}
 													items={TYPES.map(t => ({ value: t.value, label: t.label }))}
 												/>
-											)}
-										</Box>
-										<Box flex='1'>
-											<Dropdown
-												size='sm'
-												value={p.id}
-												placeholder={sale ? 'Deposit To' : 'Pay From'}
-												onChange={v => setPay(i, { id: v, name: options.find(o => o.value === v)?.label || '' })}
-												items={options}
+											</Box>
+											<Box flex='1'>
+												<Dropdown
+													size='sm'
+													value={p.id}
+													placeholder={sale ? 'Deposit To' : 'Pay From'}
+													onChange={v => setPay(i, { id: v, name: options.find(o => o.value === v)?.label || '' })}
+													items={options}
+												/>
+											</Box>
+											<NumBox
+												w='110px'
+												label={`${label} amount`}
+												value={p.amount}
+												onChange={v => setPay(i, { amount: v })}
 											/>
-										</Box>
-										<NumBox
-											w='110px'
-											label={`${TYPES.find(t => t.value === p.type)!.label} amount`}
-											value={p.amount}
-											onChange={v => setPay(i, { amount: v })}
-										/>
-										<IconButton
-											aria-label='Remove payment'
-											size='xs'
-											variant='ghost'
-											colorPalette='red'
-											visibility={fixed ? 'hidden' : 'visible'}
-											onClick={() => setPays(ps => ps.filter((_, j) => j !== i))}>
-											<Trash2 size={14} />
-										</IconButton>
+											<IconButton
+												aria-label='Remove payment'
+												size='xs'
+												variant='ghost'
+												colorPalette='red'
+												visibility={pays.length > 1 ? 'visible' : 'hidden'}
+												onClick={() => setPays(ps => ps.filter((_, j) => j !== i))}>
+												<Trash2 size={14} />
+											</IconButton>
+										</Flex>
+										{p.type === 'cheque' && (
+											<Flex
+												gap={2}
+												wrap='wrap'
+												pl='158px'>
+												<Input
+													size='sm'
+													flex='1'
+													minW='120px'
+													placeholder='Cheque no'
+													aria-label='Cheque number'
+													value={p.chequeNo || ''}
+													onChange={e => setPay(i, { chequeNo: e.target.value })}
+												/>
+												<Input
+													size='sm'
+													flex='1'
+													minW='120px'
+													placeholder='Bank name'
+													aria-label='Cheque bank name'
+													value={p.bankName || ''}
+													onChange={e => setPay(i, { bankName: e.target.value })}
+												/>
+												<Input
+													size='sm'
+													flex='1'
+													minW='120px'
+													placeholder='Branch name'
+													aria-label='Cheque branch name'
+													value={p.branchName || ''}
+													onChange={e => setPay(i, { branchName: e.target.value })}
+												/>
+											</Flex>
+										)}
 									</Flex>
 								);
 							})}
@@ -849,6 +890,15 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 						rows={2}
 						value={note}
 						onChange={e => setNote(e.target.value)}
+					/>
+				</Box>
+
+				<Box>
+					<Label>Attachments</Label>
+					<VFiles
+						value={attachments}
+						onChange={(e: any) => setAttachments(e.target.value)}
+						folder='attachments'
 					/>
 				</Box>
 
