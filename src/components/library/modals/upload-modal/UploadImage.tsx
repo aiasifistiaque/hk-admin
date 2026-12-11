@@ -22,18 +22,59 @@ const UploadImage = ({
 	fileType = 'image',
 	folder,
 	active = true,
+	multiple = false,
 }: {
 	handleSelect: any;
 	fileType?: string;
 	folder?: string;
 	/** Whether this tab is the one showing — the paste shortcut only listens then. */
 	active?: boolean;
+	/** Take several files at once; `handleSelect` then gets the list of their addresses. */
+	multiple?: boolean;
 }) => {
 	const [file, setFile] = React.useState<File | null>(null);
 	const [isDragOver, setIsDragOver] = React.useState(false);
 	const inputRef = React.useRef<HTMLInputElement>(null);
 
 	const [trigger, result] = useAddVideoMutation();
+
+	// Several files go one after another; the picker gets all the addresses once the last is up.
+	const [batch, setBatch] = React.useState<{ busy: boolean; done: number; total: number; error: string }>({ busy: false, done: 0, total: 0, error: '' });
+	const batchOn = React.useRef(false);
+
+	const uploadMany = async (files: File[]) => {
+		batchOn.current = true;
+		setBatch({ busy: true, done: 0, total: files.length, error: '' });
+		const urls: string[] = [];
+		for (const f of files) {
+			setFile(f);
+			const formData = new FormData();
+			formData.append('image', f);
+			formData.append('folder', folder || 'uploads');
+			try {
+				const res: any = await trigger({ body: formData, type: fileType }).unwrap();
+				const url = res?.data?.url;
+				if (url) urls.push(url);
+			} catch (err: any) {
+				// Keep what already went up; say which one failed.
+				if (urls.length) handleSelect(urls);
+				setBatch({ busy: false, done: urls.length, total: files.length, error: err?.data?.message || `${f.name} didn’t upload.` });
+				batchOn.current = false;
+				return;
+			}
+			setBatch(b => ({ ...b, done: urls.length }));
+		}
+		setBatch({ busy: false, done: urls.length, total: files.length, error: '' });
+		batchOn.current = false;
+		if (urls.length) handleSelect(urls);
+	};
+
+	const take = (list: File[]) => {
+		const files = fileType === 'image' ? list.filter(x => x.type.startsWith('image/')) : list;
+		if (!files.length) return;
+		if (multiple) uploadMany(files);
+		else upload(files[0]);
+	};
 
 	const upload = (f: File) => {
 		setFile(f);
@@ -44,33 +85,32 @@ const UploadImage = ({
 	};
 
 	const onFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-		const f = event.target.files?.[0];
-		if (f) upload(f);
+		take(Array.from(event.target.files || []));
 		event.target.value = '';
 	};
 
 	const onDrop = (e: React.DragEvent) => {
 		e.preventDefault();
 		setIsDragOver(false);
-		const f = e.dataTransfer.files?.[0];
-		if (f) upload(f);
+		take(Array.from(e.dataTransfer.files || []));
 	};
 
 	// A screenshot on the clipboard uploads with ⌘V / Ctrl+V while this tab is open.
 	React.useEffect(() => {
 		if (fileType !== 'image' || !active) return;
 		const onPaste = (e: ClipboardEvent) => {
-			const f = Array.from(e.clipboardData?.files || []).find(x => x.type.startsWith('image/'));
-			if (!f || result.isLoading) return;
+			const list = Array.from(e.clipboardData?.files || []).filter(x => x.type.startsWith('image/'));
+			if (!list.length || result.isLoading || batch.busy) return;
 			e.preventDefault();
-			upload(f);
+			take(list);
 		};
 		document.addEventListener('paste', onPaste);
 		return () => document.removeEventListener('paste', onPaste);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [fileType, result.isLoading, folder, active]);
+	}, [fileType, result.isLoading, batch.busy, folder, active, multiple]);
 
 	React.useEffect(() => {
+		if (batchOn.current) return;
 		if (!result?.isLoading && result?.isSuccess) handleSelect(result?.data?.data?.url);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [result?.isLoading]);
@@ -83,7 +123,67 @@ const UploadImage = ({
 	const noun = fileType === 'video' ? 'a video' : fileType === 'image' ? 'an image' : 'a file';
 
 	let body: React.ReactNode;
-	if (result.isLoading)
+	if (batch.busy)
+		body = (
+			<>
+				<Text
+					fontSize='14px'
+					fontWeight='600'>
+					Uploading {Math.min(batch.done + 1, batch.total)} of {batch.total}…
+				</Text>
+				<Text
+					fontSize='12px'
+					color='fg.muted'
+					maxW='320px'
+					truncate>
+					{file?.name}
+				</Text>
+				<Progress.Root
+					w='260px'
+					size='xs'
+					mt={2}
+					value={(batch.done / Math.max(1, batch.total)) * 100}>
+					<Progress.Track borderRadius='full'>
+						<Progress.Range />
+					</Progress.Track>
+				</Progress.Root>
+			</>
+		);
+	else if (batch.error)
+		body = (
+			<>
+				<Center
+					boxSize='44px'
+					borderRadius='full'
+					bg='red.subtle'
+					color='red.fg'
+					mb={1}>
+					<CircleAlert size={20} />
+				</Center>
+				<Text
+					fontSize='14px'
+					fontWeight='600'>
+					{batch.done} of {batch.total} uploaded
+				</Text>
+				<Text
+					fontSize='12px'
+					color='fg.muted'
+					maxW='360px'>
+					{batch.error}
+				</Text>
+				<Button
+					mt={2}
+					size='sm'
+					variant='outline'
+					onClick={() => {
+						result.reset();
+						setBatch({ busy: false, done: 0, total: 0, error: '' });
+					}}>
+					Try again
+				</Button>
+			</>
+		);
+	else if (result.isLoading)
 		body = (
 			<>
 				<Text
@@ -176,7 +276,7 @@ const UploadImage = ({
 					size='sm'
 					variant='outline'
 					onClick={() => inputRef.current?.click()}>
-					Choose file
+					{multiple ? 'Choose files' : 'Choose file'}
 				</Button>
 			</>
 		);
@@ -206,6 +306,7 @@ const UploadImage = ({
 			onDrop={onDrop}>
 			<input
 				type='file'
+				multiple={multiple}
 				ref={inputRef}
 				accept={ACCEPT[fileType]}
 				style={{ display: 'none' }}

@@ -1,10 +1,11 @@
 'use client';
 
-import { FC, Fragment, useEffect, useMemo, useState } from 'react';
+import { FC, Fragment, ReactNode, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Flex, Grid, Input, Switch, Table, Text, Textarea } from '@chakra-ui/react';
 import { ImageIcon, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Layout } from '@/components/library';
+import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
+import { styles } from '@/components/library/config';
 import { VImageArray } from '@/components/library/utils/inputs';
 import { Dropdown } from '@/components/library/cl';
 import { Crumbs } from '@/components/library/cl';
@@ -98,6 +99,60 @@ const emptyForm = {
 	metaTitle: '',
 	metaDescription: '',
 	keywords: '',
+};
+
+const QUICK: Record<string, { title: string; label: string }> = {
+	brands: { title: 'Add brand', label: 'Brand name' },
+	categories: { title: 'Add category', label: 'Category name' },
+	collections: { title: 'Add collection', label: 'Collection name' },
+};
+
+/** Adds a brand, category or collection without leaving the product page; the new one is picked for the product. */
+const QuickAdd: FC<{ kind: 'brands' | 'categories' | 'collections'; onClose: () => void; onAdded: (doc: any) => void }> = ({ kind, onClose, onAdded }) => {
+	const [name, setName] = useState('');
+	const [post, { isLoading }] = usePostMutation();
+	const q = QUICK[kind];
+	const save = async () => {
+		if (!name.trim()) return toaster.create({ title: `Enter the ${q.label.toLowerCase()}`, type: 'error' });
+		const res: any = await post({ path: kind, body: { name: name.trim() } });
+		if (res?.error) return toaster.create({ title: 'Not added', description: res.error?.data?.message || 'Try again.', type: 'error' });
+		const doc = res.data?.doc && !Array.isArray(res.data.doc) ? res.data.doc : res.data;
+		if (!doc?._id) return toaster.create({ title: 'Added', description: 'Reload the list to see it.', type: 'success' });
+		toaster.create({ title: 'Added', type: 'success' });
+		onAdded(doc);
+	};
+	return (
+		<Dialog
+			isOpen
+			onClose={() => !isLoading && onClose()}
+			forceModal>
+			<DialogHeader divider>{q.title}</DialogHeader>
+			<DialogCloseButton />
+			<DialogBody>
+				<Label>{q.label}</Label>
+				<Input
+					size='sm'
+					value={name}
+					autoFocus
+					onChange={e => setName(e.target.value)}
+					onKeyDown={e => e.key === 'Enter' && save()}
+				/>
+			</DialogBody>
+			<DialogFooter>
+				<DiscardButton
+					onClick={onClose}
+					disabled={isLoading}>
+					Discard
+				</DiscardButton>
+				<Button
+					{...(styles.MODAL_BUTTON as any)}
+					loading={isLoading}
+					onClick={save}>
+					Add
+				</Button>
+			</DialogFooter>
+		</Dialog>
+	);
 };
 
 const ProductForm: FC<{ id?: string }> = ({ id }) => {
@@ -280,7 +335,22 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 		router.push(isService ? '/items?kind=service' : '/items');
 	};
 
+	// Brands, categories and collections added from this page; merged in until the lists refetch.
+	const [added, setAdded] = useState<Record<string, any[]>>({});
+	const [adding, setAdding] = useState<null | 'brands' | 'categories' | 'collections'>(null);
+	const withAdded = (kind: string, docs: any[] | undefined) => {
+		const have = new Set((docs || []).map(d => String(d._id)));
+		return [...(docs || []), ...(added[kind] || []).filter(d => !have.has(String(d._id)))];
+	};
 	const opt = (docs: any[] | undefined, label = (d: any) => d.name) => [{ value: '', label: 'None' }, ...(docs || []).map(d => ({ value: String(d._id), label: label(d) }))];
+	const addButton = (kind: 'brands' | 'categories' | 'collections', label: string) => (
+		<Button
+			size='xs'
+			variant='outline'
+			onClick={() => setAdding(kind)}>
+			<Plus size={12} /> {label}
+		</Button>
+	);
 	const text = (k: string, label: string, type = 'text', extra?: any) => (
 		<Box>
 			<Label>{label}</Label>
@@ -304,7 +374,7 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 			/>
 		</Box>
 	);
-	const chips = (docs: any[] | undefined, picked: string[], setPicked: (v: string[]) => void) => (
+	const chips = (docs: any[] | undefined, picked: string[], setPicked: (v: string[]) => void, extra?: ReactNode) => (
 		<Flex
 			gap={2}
 			wrap='wrap'>
@@ -320,8 +390,17 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 					</Button>
 				);
 			})}
+			{extra}
 		</Flex>
 	);
+
+	const onAdded = (kind: 'brands' | 'categories' | 'collections', doc: any) => {
+		setAdded(a => ({ ...a, [kind]: [...(a[kind] || []), doc] }));
+		if (kind === 'brands') set('brand', String(doc._id));
+		if (kind === 'categories') setCats(c => [...c, String(doc._id)]);
+		if (kind === 'collections') setCols(c => [...c, String(doc._id)]);
+		setAdding(null);
+	};
 
 	const noun = isService ? 'Service' : 'Product';
 
@@ -386,23 +465,28 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 						</Box>
 						<Box>
 							<Label>Brand</Label>
-							<Dropdown
-								size='sm'
-								value={f.brand}
-								onChange={v => set('brand', v)}
-								items={opt(brands.data?.doc)}
-							/>
+							<Flex gap={2}>
+								<Box flex={1}>
+									<Dropdown
+										size='sm'
+										value={f.brand}
+										onChange={v => set('brand', v)}
+										items={opt(withAdded('brands', brands.data?.doc))}
+									/>
+								</Box>
+								{addButton('brands', 'Add')}
+							</Flex>
 						</Box>
 						{text('warranty', 'Warranty')}
 						{!isService && text('minStock', 'Reorder Level', 'number')}
 					</Grid>
 					<Box mt={4}>
 						<Label>Categories</Label>
-						{chips(categories.data?.doc, cats, setCats)}
+						{chips(withAdded('categories', categories.data?.doc), cats, setCats, addButton('categories', 'New category'))}
 					</Box>
 					<Box mt={4}>
 						<Label>Collections</Label>
-						{chips(collections.data?.doc, cols, setCols)}
+						{chips(withAdded('collections', collections.data?.doc), cols, setCols, addButton('collections', 'New collection'))}
 					</Box>
 				</Section>
 
@@ -735,6 +819,13 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 					</Button>
 				</Flex>
 			</Flex>
+			{adding && (
+				<QuickAdd
+					kind={adding}
+					onClose={() => setAdding(null)}
+					onAdded={doc => onAdded(adding, doc)}
+				/>
+			)}
 		</Layout>
 	);
 };

@@ -104,7 +104,8 @@ const UploadModal: FC<UploadModalProps> = ({
 		// multi-select mode — picking several existing images is what the grid
 		// tabs are for; a freshly uploaded file is wanted right away.
 		setImg(e);
-		handleImage(e);
+		if (multiSelect && Array.isArray(e)) handleImage(e, 'add-many');
+		else handleImage(e);
 		handleClose();
 	};
 
@@ -216,6 +217,7 @@ const UploadModal: FC<UploadModalProps> = ({
 										handleSelect={handleUploadComplete}
 										folder={folder || currentPath}
 										active={tab === 'upload'}
+										multiple={multiSelect}
 									/>
 								)}
 								{t.value === 'url' && (
