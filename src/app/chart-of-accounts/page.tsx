@@ -158,7 +158,7 @@ const GroupTable: FC<{ type: AccType; group: Group; rows: any[]; currency: strin
 
 const ChartOfAccountsPage: FC = () => {
 	const [tab, setTab] = useState<AccType>('asset');
-	const { data, isLoading, isError, refetch } = useGetAllQuery({ path: 'accounts', limit: 1000, sort: 'createdAt' });
+	const { data, isLoading, isError, refetch } = useGetAllQuery({ path: 'accounting/accounts', limit: 1000 });
 	const { data: settings } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
 	const currency = settings?.doc?.[0]?.currency || '৳';
 

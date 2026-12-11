@@ -287,6 +287,14 @@ const ACCOUNTING_PAGES: Record<string, string> = {
 	// Stock Adjustment / Transfer forms, one row per product variant (HK-24).
 	'adjustments/new': '/adjustment-new',
 	'stock-transfers/new': '/stock-transfer-new',
+	// Money screens (HK-25): Withdraw/Deposit/Transfer, Pay Expense and Incomes forms, not the generic add form.
+	'accounting-settings': '/accounting-settings',
+	'transactions/new': '/transaction-new',
+	'transfers/new': '/transaction-new',
+	'expensetransactions/new': '/expense-new',
+	'expenses/new': '/expense-new',
+	'incometransactions/new': '/income-new',
+	'incomes/new': '/income-new',
 	'products/import': '/product-import',
 	'products/barcode': '/product-barcodes',
 	// DiziCashier's Make Sale / Make Purchase worksheets (AC-07 / AC-09), not the stepped add form.

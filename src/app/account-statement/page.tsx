@@ -82,7 +82,7 @@ const StatementPage: FC = () => {
 		else if (v === '') go({ from: '', to: '' });
 	};
 
-	const { data: accounts } = useGetAllQuery({ path: 'accounts', limit: 1000, sort: 'name' });
+	const { data: accounts } = useGetAllQuery({ path: 'accounting/accounts', limit: 1000 });
 	const accountItems = useMemo(() => (accounts?.doc || []).map((a: any) => ({ value: a._id, label: a.name })), [accounts]);
 
 	const { data, isFetching, isError, error, refetch } = useGetAccountStatementQuery(
