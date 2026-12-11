@@ -10,6 +10,7 @@ import { ArrowRight, Banknote, HandCoins, Landmark, Receipt, Settings2, Truck, W
 import { Panel, ErrorState } from '../cl';
 import { BarList, ColumnChart, DonutChart, PALETTE_CSS } from '../dashboard/charts';
 import { bucketLabel, formatCompact } from '../dashboard/types';
+import { useGetAllQuery } from '../store';
 import { ACC_CARD_LABELS, ACC_CHART_LABELS, AccCard, AccChart, AccPeriod, useGetAccountingDashboardQuery } from '../store/services/accountingApi';
 
 /**
@@ -178,6 +179,7 @@ const ProfitLossChart: FC<{ rows: { label: string; income: number; expense: numb
 const AccountingDashboard: FC = () => {
 	const [period, setPeriod] = useState<AccPeriod | undefined>();
 	const { data, isLoading, isFetching, error, refetch } = useGetAccountingDashboardQuery({ period }, { refetchOnMountOrArgChange: true });
+	const orderCounts: any = useGetAllQuery({ path: 'accounting/orders/counts' } as any).data || {};
 	const fmt = money(data?.currency || '৳');
 	const shown = (c: AccChart) => !!data?.charts?.[c];
 	const settings = (
@@ -237,6 +239,20 @@ const AccountingDashboard: FC = () => {
 			pb={8}>
 			<Flex justify='flex-end'>{settings}</Flex>
 			{nothingChosen && <Nothing>Nothing is chosen to show. Pick cards and charts on Dashboard Settings.</Nothing>}
+			<Grid gridTemplateColumns={{ base: '1fr 1fr', md: 'repeat(3, 1fr)' }} gap={3}>
+				{[
+					['Online orders (all)', orderCounts.all],
+					['Pending online orders', orderCounts.pending],
+					['Online orders to ship', (orderCounts.confirmed || 0) + (orderCounts.processing || 0) + (orderCounts['ready-to-ship'] || 0)],
+				].map(([label, v]) => (
+					<Box asChild key={String(label)} borderWidth='1px' borderColor='border' borderRadius='lg' bg='bg.panel' px={4} py={3.5}>
+						<NextLink href='/online-orders'>
+							<Text color='fg.muted' fontSize='xs'>{label}</Text>
+							<Text mt={1.5} fontSize='xl' fontWeight='600' fontVariantNumeric='tabular-nums'>{v ?? 0}</Text>
+						</NextLink>
+					</Box>
+				))}
+			</Grid>
 			{cards.length > 0 && (
 				<Grid
 					gridTemplateColumns={{ base: '1fr 1fr', md: 'repeat(3, 1fr)', '2xl': 'repeat(6, 1fr)' }}
