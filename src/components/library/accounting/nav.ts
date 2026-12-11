@@ -54,7 +54,8 @@ export const hkNav = (items: NavItem[]): NavItem[] => {
 			skipping = REPLACED.has(current);
 		}
 		if (skipping) continue;
-		out.push(item);
+		// "Settings" is the books' settings page (/accounting-settings); /settings is the profile page.
+		out.push(item.href === '/settings' || item.path === 'settings' ? { ...item, href: '/accounting-settings', path: 'accounting-settings' } : item);
 	}
 	// Entries added to an existing group go at its end.
 	Object.entries(ADDED).forEach(([group, entries]) => {

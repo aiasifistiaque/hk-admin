@@ -111,7 +111,7 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 	const cr = courierOf(o);
 	const history: any[] = Array.isArray(o.statusHistory) && o.statusHistory.length ? o.statusHistory : [{ status: 'pending', at: o.createdAt, note: 'Order placed' }];
 
-	const move = async (to: OrderStatus, extra: { courier?: string; trackingId?: string } = {}) => {
+	const move = async (to: OrderStatus, extra: { courier?: string; trackingNo?: string } = {}) => {
 		setBusy(to);
 		const res: any = await setStatus({ id, status: to, note: note.trim() || undefined, ...extra });
 		setBusy('');
@@ -456,7 +456,7 @@ const OrderDetail: FC<{ id: string }> = ({ id }) => {
 						{...(styles.MODAL_BUTTON as any)}
 						loading={busy === 'shipped'}
 						disabled={!courier.trim()}
-						onClick={() => move('shipped', { courier: courier.trim(), trackingId: tracking.trim() })}>
+						onClick={() => move('shipped', { courier: courier.trim(), trackingNo: tracking.trim() })}>
 						Mark shipped
 					</Button>
 				</DialogFooter>

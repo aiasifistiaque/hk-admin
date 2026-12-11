@@ -50,11 +50,16 @@ export const onlineOrdersApi = mainApi.injectEndpoints({
 	endpoints: builder => ({
 		getOnlineOrders: builder.query<{ doc: any[]; totalDocs: number; counts: Record<string, number>; fromRoute: boolean }, OrdersQuery>({
 			async queryFn({ status, page = 1, limit = 20, search = '' }, _api, _extra, baseQuery) {
-				const res: any = await baseQuery({ url: 'accounting/orders', params: { page, limit, ...(status ? { status } : {}), ...(search ? { search } : {}) } });
+				const res: any = await baseQuery({ url: 'accounting/orders', params: { page, limit, status: status || 'all', ...(search ? { q: search } : {}) } });
 				if (!res.error) {
 					const d = res.data || {};
+					const summary: any[] = d.doc || [];
 					const cnt: any = await baseQuery({ url: 'accounting/orders/counts' });
-					return { data: { doc: d.doc || [], totalDocs: d.totalDocs ?? (d.doc || []).length, counts: cnt.error ? {} : cnt.data?.counts || cnt.data || {}, fromRoute: true } };
+					// The list is a summary: the lines, address and totals come from the sales documents.
+					const full: any = summary.length ? await baseQuery({ url: 'sales', params: { _id_in: summary.map(o => o._id).join(','), limit: summary.length + 5 } }) : { data: { doc: [] } };
+					const byId = new Map<string, any>(((full.data?.doc || []) as any[]).map(x => [String(x._id), x]));
+					const doc = summary.map(o => ({ ...(byId.get(String(o._id)) || {}), ...o, dueAmount: o.due ?? byId.get(String(o._id))?.dueAmount, paidAmount: o.paid ?? byId.get(String(o._id))?.paidAmount, orderDate: o.date, customer: byId.get(String(o._id))?.customer || { name: o.customer, phone: o.phone }, trackingId: o.trackingNo }));
+					return { data: { doc, totalDocs: d.total ?? doc.length, counts: cnt.error ? {} : cnt.data?.counts || cnt.data || {}, fromRoute: true } };
 				}
 				if (res.error.status !== 404) return { error: res.error };
 				// Fallback: the sales list, online orders only, counted and paged here.
@@ -89,7 +94,7 @@ export const onlineOrdersApi = mainApi.injectEndpoints({
 				return { data: out };
 			},
 		}),
-		setOrderStatus: builder.mutation<any, { id: string; status: OrderStatus; note?: string; courier?: string; trackingId?: string }>({
+		setOrderStatus: builder.mutation<any, { id: string; status: OrderStatus; note?: string; courier?: string; trackingNo?: string }>({
 			query: ({ id, ...body }) => ({ url: `accounting/orders/${id}/status`, method: 'PUT', body }),
 			invalidatesTags: () => routeTags('sales', 'online-orders', 'customers', 'accounts', 'stocks', 'accounting-dashboard'),
 		}),

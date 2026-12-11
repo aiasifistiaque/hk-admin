@@ -49,7 +49,7 @@ export const methodOf = (o: any) => {
 export const courierOf = (o: any) => {
 	const c = o?.courier;
 	const name = typeof c === 'object' ? c?.name || c?.provider : c;
-	const track = o?.trackingId || o?.consignmentId || o?.tracking || (typeof c === 'object' ? c?.trackingId || c?.consignmentId : '');
+	const track = o?.trackingNo || o?.trackingId || o?.consignmentId || o?.tracking || (typeof c === 'object' ? c?.trackingId || c?.consignmentId : '');
 	return { name: name || '', track: track || '' };
 };
 
@@ -114,7 +114,7 @@ export const LineText: FC<{ line: any }> = ({ line }) => (
 		<Text
 			fontSize='xs'
 			color='fg.muted'>
-			{[lineOptions(line), `Qty ${line?.qty ?? 1}`].filter(Boolean).join(' · ')}
+			{[lineOptions(line), line?.qty === undefined ? '' : `Qty ${line.qty}`].filter(Boolean).join(' · ')}
 		</Text>
 	</Box>
 );
