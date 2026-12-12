@@ -1,8 +1,8 @@
 'use client';
 
 import { FC, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Flex, Input, Skeleton, Table, Text } from '@chakra-ui/react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Tags } from 'lucide-react';
+import { Box, Button, Flex, Heading, IconButton, Input, Skeleton, Table, Text } from '@chakra-ui/react';
+import { ArrowDown, ArrowUp, ArrowUpDown, RefreshCw, Tags } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
 import { Dropdown, ErrorState } from '@/components/library/cl';
@@ -10,6 +10,10 @@ import { styles } from '@/components/library/config';
 import { useGetAllQuery, useLazyGetByIdQuery, useUpdateByIdMutation } from '@/components/library/store';
 import { useGetAccountingLinesQuery, type AccLine } from '@/components/library/store/services/accountingApi';
 import { toaster } from '@/components/ui/toaster';
+import { useAppDispatch, useAppSelector } from '@/components/library/hooks';
+import { setCurrentPath, updateTable } from '@/components/library/store/slices/tableSlice';
+import { sizes } from '@/components/library/config';
+import ResultContainer from '@/components/library/components/table/table-components/pagination/ResultContainer';
 import { money, num } from '@/components/library/accounting/productTools';
 
 /**
@@ -18,9 +22,10 @@ import { money, num } from '@/components/library/accounting/productTools';
  * changed ones (name and new amount), then Save writes them all. DiziCashier's layout, Mint's look.
  */
 
-const HEAD_CSS = { '& th': { color: 'accent.contrast', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', py: 2, h: '36px', borderBottomWidth: 0 } };
+// Same quiet header as the Product List: theme's muted surface, one line.
+const HEAD_CSS = { '& th': { color: 'fg.muted', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', whiteSpace: 'nowrap', py: 2, h: '36px', borderBottomWidth: 0 } };
 const ROW_CSS = { '&:nth-of-type(even)': { bg: 'bg.subtle' } };
-const PER_PAGE = ['10', '25', '50', '100'];
+const idOf = (x: any) => String(x?._id ?? x ?? '');
 
 type Change = { product: any; value: string };
 type SortKey = 'name' | 'barcode' | 'inStock' | 'price';
@@ -50,13 +55,19 @@ const SortHead: FC<{ label: string; k: SortKey; sort: string; onSort: (s: string
 
 const ProductPricesPage: FC = () => {
 	const router = useRouter();
-	const [name, setName] = useState('');
-	const [barcode, setBarcode] = useState('');
+	const [text, setText] = useState('');
 	const [search, setSearch] = useState('');
-	const [code, setCode] = useState('');
+	const [category, setCategory] = useState('');
+	const [brand, setBrand] = useState('');
 	const [sort, setSort] = useState('name');
-	const [page, setPage] = useState(1);
-	const [limit, setLimit] = useState('50');
+	// Paging is the table slice's, so the bottom bar is the same one every Mint list uses.
+	const dispatch = useAppDispatch();
+	const { page, limit: rawLimit } = useAppSelector((st: any) => st.table);
+	const limit = Number(rawLimit) || 25;
+	const setPage = (p: number) => dispatch(updateTable({ page: p }));
+	useEffect(() => {
+		dispatch(setCurrentPath('product-prices'));
+	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	const [changes, setChanges] = useState<Record<string, Change>>({});
 	const [reviewing, setReviewing] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -65,20 +76,39 @@ const ProductPricesPage: FC = () => {
 
 	// Type-ahead: wait for a pause before asking again.
 	useEffect(() => {
-		const t = setTimeout(() => {
-			setSearch(name.trim());
-			setCode(barcode.trim());
-			setPage(1);
-		}, 350);
+		const t = setTimeout(() => setSearch(text.trim()), 350);
 		return () => clearTimeout(t);
-	}, [name, barcode]);
+	}, [text]);
+	useEffect(() => {
+		setPage(1);
+	}, [search, category, brand]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	const list = useGetAccountingLinesQuery({ kind: 'sale', search: code || search, limit: 500 });
-	const taxes = { isLoading: false };
+	// Name, barcode and SKU are matched by the lines route; category and brand come from the items themselves.
+	const list = useGetAccountingLinesQuery({ kind: 'sale', search, limit: 5000 });
+	const items = useGetAllQuery({ path: 'items', limit: 5000 });
+	const cats = useGetAllQuery({ path: 'categories', limit: 1000, sort: 'name' });
+	const brands = useGetAllQuery({ path: 'brands', limit: 1000, sort: 'name' });
+	const categoryItems = useMemo(() => ((cats.data?.doc as any[]) || []).map(c => ({ value: idOf(c), label: String(c.name) })), [cats.data]);
+	const brandItems = useMemo(() => ((brands.data?.doc as any[]) || []).map(b => ({ value: idOf(b), label: String(b.name) })), [brands.data]);
+	const itemInfo = useMemo(
+		() => new Map(((items.data?.doc as any[]) || []).map(it => [idOf(it), { categories: ((it.categories || []) as any[]).map(idOf), brand: idOf(it.brand) }])),
+		[items.data],
+	);
+	const refresh = () => {
+		list.refetch();
+		items.refetch();
+	};
 	const { data: settings } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
 	const currency = settings?.doc?.[0]?.currency || '৳';
 
-	const all: AccLine[] = list.data?.doc || [];
+	const all: AccLine[] = useMemo(() => {
+		const rows: AccLine[] = list.data?.doc || [];
+		if (!category && !brand) return rows;
+		return rows.filter(r => {
+			const info = itemInfo.get(r.item);
+			return (!category || !!info?.categories.includes(category)) && (!brand || info?.brand === brand);
+		});
+	}, [list.data, category, brand, itemInfo]);
 	const sorted = useMemo(() => {
 		const key = sort.replace(/^-/, '') as SortKey;
 		const dir = sort.startsWith('-') ? -1 : 1;
@@ -86,8 +116,12 @@ const ProductPricesPage: FC = () => {
 		return [...all].sort((a, b) => (val(a) < val(b) ? -dir : val(a) > val(b) ? dir : 0));
 	}, [all, sort]);
 	const total = sorted.length;
-	const pages = Math.max(1, Math.ceil(total / Number(limit)));
-	const rows: AccLine[] = sorted.slice((page - 1) * Number(limit), page * Number(limit));
+	const pages = Math.max(1, Math.ceil(total / limit));
+	useEffect(() => {
+		if (page > pages) setPage(pages);
+	}, [page, pages]); // eslint-disable-line react-hooks/exhaustive-deps
+	const rows: AccLine[] = sorted.slice((page - 1) * limit, page * limit);
+	const filtering = !!(search || category || brand);
 
 	const valueOf = (p: AccLine) => changes[p.key]?.value ?? String(num(p.price));
 	const edit = (p: AccLine, value: string) =>
@@ -154,24 +188,73 @@ const ProductPricesPage: FC = () => {
 			<Flex
 				direction='column'
 				gap={5}
-				pb={10}>
+				pb='140px'>
+				<Heading
+					as='h2'
+					size='md'
+					fontWeight='600'>
+					Product List
+				</Heading>
 				<Flex
 					gap={3}
-					wrap='wrap'>
-					<Input
-						size='sm'
-						maxW='220px'
-						placeholder='Product Name'
-						value={name}
-						onChange={e => setName(e.target.value)}
-					/>
-					<Input
-						size='sm'
-						maxW='220px'
-						placeholder='Barcode'
-						value={barcode}
-						onChange={e => setBarcode(e.target.value)}
-					/>
+					wrap='wrap'
+					align='flex-end'>
+					<Box>
+						<Text
+							fontSize='xs'
+							color='fg.muted'
+							mb={1}>
+							Search
+						</Text>
+						<Flex gap={2}>
+							<Input
+								size='sm'
+								w='300px'
+								placeholder='Product name, barcode or SKU'
+								value={text}
+								onChange={e => setText(e.target.value)}
+							/>
+							<IconButton
+								size='sm'
+								variant='outline'
+								aria-label='Refresh'
+								title='Refresh'
+								loading={list.isFetching || items.isFetching}
+								onClick={refresh}>
+								<RefreshCw size={15} />
+							</IconButton>
+						</Flex>
+					</Box>
+					<Box w='220px'>
+						<Text
+							fontSize='xs'
+							color='fg.muted'
+							mb={1}>
+							Category
+						</Text>
+						<Dropdown
+							size='sm'
+							value={category}
+							onChange={setCategory}
+							placeholder='Any category'
+							items={[{ value: '', label: 'Any category' }, ...categoryItems]}
+						/>
+					</Box>
+					<Box w='220px'>
+						<Text
+							fontSize='xs'
+							color='fg.muted'
+							mb={1}>
+							Brand
+						</Text>
+						<Dropdown
+							size='sm'
+							value={brand}
+							onChange={setBrand}
+							placeholder='Any brand'
+							items={[{ value: '', label: 'Any brand' }, ...brandItems]}
+						/>
+					</Box>
 				</Flex>
 
 				{list.isError ? (
@@ -183,7 +266,7 @@ const ProductPricesPage: FC = () => {
 					<Table.Root size='sm'>
 						<Table.Header>
 							<Table.Row
-								bg='accent.solid'
+								bg='bg.muted'
 								css={HEAD_CSS}>
 								<SortHead
 									label='Product Name'
@@ -214,7 +297,7 @@ const ProductPricesPage: FC = () => {
 							</Table.Row>
 						</Table.Header>
 						<Table.Body>
-							{list.isLoading || taxes.isLoading
+							{list.isLoading || (items.isLoading && (!!category || !!brand))
 								? [0, 1, 2].map(i => (
 										<Table.Row key={i}>
 											<Table.Cell colSpan={4}>
@@ -229,12 +312,12 @@ const ProductPricesPage: FC = () => {
 												textAlign='center'
 												color='fg.muted'
 												py={6}>
-												{search || code ? 'No products match these filters.' : 'No products yet.'}
+												{filtering ? 'No products match these filters.' : 'No products yet.'}
 											</Table.Cell>
 										</Table.Row>
 								  )}
 							{!list.isLoading &&
-								!taxes.isLoading &&
+								!(items.isLoading && (!!category || !!brand)) &&
 								rows.map(p => {
 									const isChanged = !!changes[p.key];
 									return (
@@ -272,83 +355,52 @@ const ProductPricesPage: FC = () => {
 					</Table.Root>
 				)}
 
-				<Flex
-					align='center'
-					justify='space-between'
-					gap={4}
-					wrap='wrap'
-					fontSize='sm'>
-					<Text color='fg.muted'>
-						Total Items: {total}
-						{changed.length > 0 && (
-							<Text
-								as='span'
-								ml={3}
-								color='accent.solid'>
-								{changed.length} changed
-							</Text>
-						)}
-					</Text>
-					<Flex
-						align='center'
-						gap={3}>
-						{pages > 1 && (
-							<Flex
-								align='center'
-								gap={2}>
-								<Button
-									size='xs'
-									variant='outline'
-									disabled={page <= 1}
-									onClick={() => setPage(p => p - 1)}>
-									Previous
-								</Button>
-								<Text color='fg.muted'>
-									Page {page} of {pages}
-								</Text>
-								<Button
-									size='xs'
-									variant='outline'
-									disabled={page >= pages}
-									onClick={() => setPage(p => p + 1)}>
-									Next
-								</Button>
-							</Flex>
-						)}
-						<Text color='fg.muted'>Items per page:</Text>
-						<Box w='80px'>
-							<Dropdown
-								size='xs'
-								value={limit}
-								onChange={v => {
-									setLimit(v);
-									setPage(1);
-								}}
-								items={PER_PAGE.map(v => ({ value: v, label: v }))}
-							/>
-						</Box>
-					</Flex>
-				</Flex>
+			</Flex>
 
+			{/* Floating action bar: sits just above Mint's pagination bar. */}
+			<Flex
+				position='fixed'
+				bottom='64px'
+				left={{ base: 0, md: sizes.HOME_NAV_LEFT }}
+				w={{ base: '100vw', md: sizes.HOME_NAV_MAX_WIDTH }}
+				maxW='100%'
+				justify='center'
+				pointerEvents='none'
+				zIndex={6}
+				px={4}>
 				<Flex
-					gap={3}
-					pt={4}
-					borderTopWidth='1px'
-					borderColor='border.muted'>
-					<Button
-						size='sm'
-						onClick={review}>
-						Review
-					</Button>
+					pointerEvents='auto'
+					align='center'
+					gap={4}
+					px={4}
+					py={2}
+					bg='bg.panel'
+					borderWidth='1px'
+					borderColor='border'
+					rounded='lg'
+					shadow='lg'>
+					<Text
+						fontSize='sm'
+						color={changed.length ? 'fg' : 'fg.muted'}
+						whiteSpace='nowrap'>
+						{changed.length ? `${changed.length} price${changed.length === 1 ? '' : 's'} changed` : 'No prices changed yet'}
+					</Text>
 					<Button
 						size='sm'
 						variant='outline'
-						colorPalette='red'
-						onClick={() => (changed.length ? setChanges({}) : router.push('/products'))}>
+						onClick={() => (changed.length ? setChanges({}) : router.push('/items'))}>
 						Cancel
+					</Button>
+					<Button
+						size='sm'
+						disabled={!changed.length}
+						onClick={review}>
+						Review
 					</Button>
 				</Flex>
 			</Flex>
+
+			<ResultContainer data={{ totalDocs: total, totalPages: pages }} />
 
 			<Dialog
 				isOpen={reviewing}
@@ -365,7 +417,7 @@ const ProductPricesPage: FC = () => {
 					<Table.Root size='sm'>
 						<Table.Header>
 							<Table.Row
-								bg='accent.solid'
+								bg='bg.muted'
 								css={HEAD_CSS}>
 								<Table.ColumnHeader>Name</Table.ColumnHeader>
 								<Table.ColumnHeader textAlign='right'>Was ({currency})</Table.ColumnHeader>
