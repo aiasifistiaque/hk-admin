@@ -11,6 +11,7 @@ import RichTextValue from '../components/view/utils/render-view-item/RichTextVal
 import { HOME } from '../config/lib/constants/panel';
 import { flatImages, isOnSite, useProducts, variantLabel } from './catalog';
 import { money, num } from './productTools';
+import ProductSeo from './ProductSeo';
 
 const HEAD_CSS = { '& th': { color: 'fg.muted', fontWeight: 500, fontSize: '12px', letterSpacing: 'normal', textTransform: 'none', whiteSpace: 'nowrap', py: 2, h: '36px', borderBottomWidth: 0 } };
 
@@ -133,6 +134,7 @@ const ProductDetail: FC<{ id: string }> = ({ id }) => {
 							<Tabs.List>
 								<Tabs.Trigger value='details'>Details</Tabs.Trigger>
 								{!isService && <Tabs.Trigger value='variants'>Variants ({p.hasVariant ? p.variants.length : 0})</Tabs.Trigger>}
+								<Tabs.Trigger value='seo'>SEO</Tabs.Trigger>
 							</Tabs.List>
 
 							<Tabs.Content value='details'>
@@ -261,6 +263,13 @@ const ProductDetail: FC<{ id: string }> = ({ id }) => {
 									</Box>
 								</Tabs.Content>
 							)}
+
+							<Tabs.Content value='seo'>
+								<ProductSeo
+									doc={d}
+									onSaved={() => doc.refetch()}
+								/>
+							</Tabs.Content>
 						</Tabs.Root>
 					</>
 				)}
