@@ -3,11 +3,11 @@
 import QuillEditor from '../utils/inputs/VEditorr';
 import { FC, Fragment, ReactNode, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Flex, Grid, Input, Switch, Table, Text, Textarea } from '@chakra-ui/react';
-import { Check, ImageIcon, Plus, Settings2, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { Check, ImageIcon, Pin, Plus, Settings2, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
 import { styles } from '@/components/library/config';
-import { VImageArray } from '@/components/library/utils/inputs';
+import { VImageArray, VSeo } from '@/components/library/utils/inputs';
 import { Dropdown } from '@/components/library/cl';
 import { Crumbs } from '@/components/library/cl';
 import { HOME } from '../config/lib/constants/panel';
@@ -16,7 +16,7 @@ import { toaster } from '@/components/ui/toaster';
 import { flatImages } from './catalog';
 import { idOf, num } from './productTools';
 import ServiceForm from './ServiceForm';
-import { useProductAttributes } from './productAttributes';
+import { cleanValues, defaultAttributes, ProductAttribute, useProductAttributes, useSaveProductAttributes } from './productAttributes';
 
 /**
  * HK Accounting's product / service page (HK-23): DiziCashier's fields plus HK's website fields, the Show on site
@@ -103,9 +103,6 @@ const emptyForm = {
 	brand: '',
 	description: '',
 	returnsContent: '',
-	metaTitle: '',
-	metaDescription: '',
-	keywords: '',
 };
 
 const QUICK: Record<string, { title: string; label: string }> = {
@@ -162,6 +159,118 @@ const QuickAdd: FC<{ kind: 'brands' | 'categories' | 'collections'; onClose: () 
 	);
 };
 
+/**
+ * Creates a product attribute (Size, Material …) from the product page: it is saved to Product Settings for every
+ * product, and added to this product with the values typed here ticked.
+ */
+const NewAttribute: FC<{ list: ProductAttribute[]; doc: any; onClose: () => void; onAdded: (a: ProductAttribute) => void }> = ({
+	list,
+	doc,
+	onClose,
+	onAdded,
+}) => {
+	const [name, setName] = useState('');
+	const [values, setValues] = useState('');
+	const [isDefault, setIsDefault] = useState(false);
+	const [ownImages, setOwnImages] = useState(false);
+	const { save: persist, saving } = useSaveProductAttributes(doc);
+	const imagesOn = list.find(a => a.ownImages);
+	const save = async () => {
+		const n = name.trim();
+		if (!n) return toaster.create({ title: 'Enter the attribute name', type: 'error' });
+		if (list.some(a => same(a.name, n))) return toaster.create({ title: `${n} is already an attribute`, description: 'Add it from the list instead.', type: 'error' });
+		const added: ProductAttribute = { name: n, values: cleanValues(values.split(',')), ownImages, isDefault };
+		const error = await persist([...list.map(a => (ownImages ? { ...a, ownImages: false } : a)), added]);
+		if (error) return toaster.create({ title: 'Not added', description: error, type: 'error' });
+		toaster.create({ title: `${n} added to Product Settings`, type: 'success' });
+		onAdded(added);
+	};
+	return (
+		<Dialog
+			isOpen
+			onClose={() => !saving && onClose()}
+			forceModal>
+			<DialogHeader
+				divider
+				description='Saved to Product Settings, so every product can use it.'>
+				New attribute
+			</DialogHeader>
+			<DialogCloseButton />
+			<DialogBody>
+				<Flex
+					direction='column'
+					gap={4}>
+					<Box>
+						<Label>Attribute name</Label>
+						<Input
+							size='sm'
+							value={name}
+							autoFocus
+							placeholder='Material'
+							onChange={e => setName(e.target.value)}
+						/>
+					</Box>
+					<Box>
+						<Label>Values</Label>
+						<Input
+							size='sm'
+							value={values}
+							placeholder='Cotton, Linen, Wool'
+							onChange={e => setValues(e.target.value)}
+							onKeyDown={e => e.key === 'Enter' && save()}
+						/>
+						<Text
+							mt={1}
+							fontSize='xs'
+							color='fg.muted'>
+							Comma separated. They are ticked on this product.
+						</Text>
+					</Box>
+					<Switch.Root
+						size='sm'
+						checked={isDefault}
+						onCheckedChange={e => setIsDefault(!!e.checked)}>
+						<Switch.HiddenInput aria-label='Default attribute' />
+						<Switch.Control />
+						<Switch.Label>Default: new products with variants start with it</Switch.Label>
+					</Switch.Root>
+					<Box>
+						<Switch.Root
+							size='sm'
+							checked={ownImages}
+							onCheckedChange={e => setOwnImages(!!e.checked)}>
+							<Switch.HiddenInput aria-label='Own images per value' />
+							<Switch.Control />
+							<Switch.Label>Own images for each value</Switch.Label>
+						</Switch.Root>
+						{ownImages && imagesOn && (
+							<Text
+								mt={1}
+								fontSize='xs'
+								color='fg.muted'>
+								{imagesOn.name} has own images now; this takes that over.
+							</Text>
+						)}
+					</Box>
+				</Flex>
+			</DialogBody>
+			<DialogFooter>
+				<DiscardButton
+					onClick={onClose}
+					disabled={saving}>
+					Discard
+				</DiscardButton>
+				<Button
+					{...(styles.MODAL_BUTTON as any)}
+					loading={saving}
+					onClick={save}>
+					Add attribute
+				</Button>
+			</DialogFooter>
+		</Dialog>
+	);
+};
+
 const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 	const router = useRouter();
 	const params = useSearchParams();
@@ -196,6 +305,11 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 	// The attribute (label, lower-cased) whose values each carry their own images, and those images per value.
 	const [imageAttr, setImageAttr] = useState('');
 	const [valueImages, setValueImages] = useState<Record<string, string[]>>({});
+	const [seo, setSeo] = useState<Record<string, any>>({});
+	const [slug, setSlug] = useState('');
+	const [newAttr, setNewAttr] = useState(false);
+	// A value being typed into an attribute row ("Add a value"), per row.
+	const [valueDraft, setValueDraft] = useState<Record<number, string>>({});
 	const set = (k: string, v: any) => setF(o => ({ ...o, [k]: v }));
 	const whs: any[] = useMemo(() => warehouses.data?.doc || [], [warehouses.data]);
 	const isService = f.kind === 'service';
@@ -210,10 +324,28 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 		setAttrsTouched(true);
 		setAttrs(fn);
 	};
-	// A new product starts with every attribute from Settings, no values ticked (rows left empty are ignored).
+	// A new product starts with the Default attributes from Product Settings, no values ticked (rows left empty are
+	// ignored); the others are a click away under the rows.
 	useEffect(() => {
-		if (!source && !attrsTouched && catalog.list.length) setAttrs(catalog.list.map(a => ({ label: a.name, values: '' })));
+		if (!source && !attrsTouched && catalog.list.length) setAttrs(defaultAttributes(catalog.list).map(a => ({ label: a.name, values: '' })));
 	}, [source, attrsTouched, catalog.list]);
+	const { save: saveCatalog, saving: savingCatalog } = useSaveProductAttributes(catalog.doc);
+	const unused = catalog.list.filter(c => !attrs.some(x => keyOf(x.label) === keyOf(c.name)));
+	/** Adds a value to an attribute in Product Settings (for every product) and ticks it on this product. */
+	const addValue = async (i: number) => {
+		const a = attrs[i];
+		const setting = settingOf(a.label);
+		const typed = cleanValues((valueDraft[i] || '').split(','));
+		if (!setting || !typed.length) return;
+		const fresh = typed.filter(v => !setting.values.some(o => same(o, v)));
+		if (fresh.length) {
+			const error = await saveCatalog(catalog.list.map(c => (c.name === setting.name ? { ...c, values: [...c.values, ...fresh] } : c)));
+			if (error) return toaster.create({ title: 'Not added', description: error, type: 'error' });
+			toaster.create({ title: `Added to ${setting.name}`, description: fresh.join(', '), type: 'success' });
+		}
+		editAttrs(r => r.map((x, j) => (j === i ? { ...x, values: cleanValues([...split(x.values), ...typed]).join(', ') } : x)));
+		setValueDraft(d => ({ ...d, [i]: '' }));
+	};
 	const imageAttrValues = useMemo(() => {
 		const a = attrs.find(x => x.label.trim() && keyOf(x.label) === effImageAttr);
 		return a ? split(a.values) : [];
@@ -257,10 +389,11 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 			brand: idOf(d.brand),
 			description: d.description || '',
 			returnsContent: d.returnsContent || '',
-			metaTitle: d.seo?.metaTitle || '',
-			metaDescription: d.seo?.metaDescription || '',
-			keywords: (d.seo?.keywords || []).join(', '),
 		});
+		// The whole SEO sub-document (Mint's VSeo editor). A copy keeps it but not the original's canonical address.
+		const { _id: _seoId, ...seoDoc } = d.seo && typeof d.seo === 'object' ? d.seo : ({} as any);
+		setSeo(copying ? { ...seoDoc, canonicalUrl: '' } : seoDoc);
+		setSlug(copying ? '' : d.slug || '');
 		setCats(((d.categories || []) as any[]).map(idOf));
 		setCols(((d.collections || []) as any[]).map(idOf));
 		setImages(flatImages(d.images));
@@ -321,10 +454,6 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 	const save = async () => {
 		if (!f.name.trim()) return toaster.create({ title: 'Give it a name', type: 'error' });
 		if (hasVariant && !variants.length) return toaster.create({ title: 'Generate the variants first, or switch variants off', type: 'error' });
-		const seo: Record<string, any> = {};
-		if (f.metaTitle) seo.metaTitle = f.metaTitle;
-		if (f.metaDescription) seo.metaDescription = f.metaDescription;
-		if (f.keywords) seo.keywords = split(f.keywords);
 		const body: Record<string, any> = {
 			kind: 'product',
 			name: f.name.trim(),
@@ -343,7 +472,7 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 			images,
 			hasVariant,
 			status: onSite ? 'published' : 'draft',
-			...(Object.keys(seo).length ? { seo } : {}),
+			seo,
 		};
 		if (f.unit) body.unit = f.unit;
 		if (f.saleTax) body.saleTax = f.saleTax;
@@ -637,13 +766,6 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 								<Plus size={14} /> Add shipping row
 							</Button>
 						</Box>
-						<Grid
-							templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
-							gap={4}>
-							{text('metaTitle', 'SEO title', 'text', { maxLength: 70 })}
-							{text('keywords', 'SEO keywords (comma separated)')}
-						</Grid>
-						{area('metaDescription', 'SEO description', 2)}
 					</Flex>
 				</Section>
 
@@ -670,7 +792,7 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 									{catalog.list.length === 0 && !catalog.isLoading && (
 										<Text fontSize='xs' color='fg.muted' mb={2}>
 											No attributes are set up yet. Add Colour, Size and their values in{' '}
-											<Box asChild color='fg' textDecoration='underline'><a href='/accounting-settings?tab=attributes'>Settings → Product Attributes</a></Box>{' '}
+											<Box asChild color='fg' textDecoration='underline'><a href='/product-settings'>Tools → Product Settings</a></Box>{' '}
 											to pick them here; until then type them below.
 										</Text>
 									)}
@@ -726,6 +848,15 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 																<ImageIcon size={13} /> Own images
 															</Flex>
 														)}
+														{setting?.isDefault && (
+															<Flex
+																align='center'
+																gap={1}
+																fontSize='xs'
+																color='fg.muted'>
+																<Pin size={13} /> Default
+															</Flex>
+														)}
 														<Box flex={1} />
 														{setting && options.length > 0 && (
 															<Button
@@ -745,34 +876,63 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 														</Button>
 													</Flex>
 													{setting ? (
-														options.length ? (
+														<>
+															{options.length ? (
+																<Flex
+																	mt={3}
+																	gap={1.5}
+																	wrap='wrap'>
+																	{options.map(v => {
+																		const on = isOn(v);
+																		return (
+																			<Button
+																				key={v}
+																				size='xs'
+																				variant={on ? 'solid' : 'outline'}
+																				aria-pressed={on}
+																				onClick={() => toggleValue(i, v)}>
+																				{on && <Check size={12} />}
+																				{v}
+																			</Button>
+																		);
+																	})}
+																</Flex>
+															) : (
+																<Text
+																	mt={2}
+																	fontSize='xs'
+																	color='fg.muted'>
+																	{setting.name} has no values yet. Add them below.
+																</Text>
+															)}
 															<Flex
-																mt={3}
-																gap={1.5}
-																wrap='wrap'>
-																{options.map(v => {
-																	const on = isOn(v);
-																	return (
-																		<Button
-																			key={v}
-																			size='xs'
-																			variant={on ? 'solid' : 'outline'}
-																			aria-pressed={on}
-																			onClick={() => toggleValue(i, v)}>
-																			{on && <Check size={12} />}
-																			{v}
-																		</Button>
-																	);
-																})}
-															</Flex>
-														) : (
-															<Text
 																mt={2}
-																fontSize='xs'
-																color='fg.muted'>
-																{setting.name} has no values yet. Add them in Settings → Product Attributes.
-															</Text>
-														)
+																gap={2}
+																align='center'>
+																<Input
+																	size='xs'
+																	maxW='260px'
+																	placeholder={`Add a ${setting.name.toLowerCase()} (saved for every product)`}
+																	aria-label={`Add a ${setting.name} value`}
+																	value={valueDraft[i] || ''}
+																	onChange={e => setValueDraft(d => ({ ...d, [i]: e.target.value }))}
+																	onKeyDown={e => {
+																		if (e.key === 'Enter') {
+																			e.preventDefault();
+																			addValue(i);
+																		}
+																	}}
+																/>
+																<Button
+																	size='xs'
+																	variant='outline'
+																	loading={savingCatalog}
+																	disabled={!(valueDraft[i] || '').trim()}
+																	onClick={() => addValue(i)}>
+																	<Plus size={12} /> Add
+																</Button>
+															</Flex>
+														</>
 													) : (
 														<Input
 															mt={3}
@@ -821,14 +981,44 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 								)}
 								<Flex
 									gap={2}
+									mt={3}
+									align='center'
+									wrap='wrap'>
+									{catalog.list.length ? (
+										<>
+											<Text
+												fontSize='xs'
+												color='fg.muted'>
+												Add attribute:
+											</Text>
+											{unused.map(c => (
+												<Button
+													key={c.name}
+													size='xs'
+													variant='outline'
+													onClick={() => editAttrs(r => [...r, { label: c.name, values: '' }])}>
+													<Plus size={12} /> {c.name}
+												</Button>
+											))}
+											<Button
+												size='xs'
+												variant='ghost'
+												onClick={() => setNewAttr(true)}>
+												<Plus size={12} /> New attribute
+											</Button>
+										</>
+									) : (
+										<Button
+											size='xs'
+											variant='outline'
+											onClick={() => editAttrs(r => [...r, { label: '', values: '' }])}>
+											<Plus size={14} /> Add attribute
+										</Button>
+									)}
+								</Flex>
+								<Flex
+									gap={2}
 									mt={3}>
-									<Button
-										size='xs'
-										variant='outline'
-										disabled={catalog.list.length > 0 && catalog.list.every(c => attrs.some(x => keyOf(x.label) === keyOf(c.name)))}
-										onClick={() => editAttrs(r => [...r, { label: catalog.list.find(c => !r.some(x => keyOf(x.label) === keyOf(c.name)))?.name || '', values: '' }])}>
-										<Plus size={14} /> Add attribute
-									</Button>
 									<Button
 										size='xs'
 										onClick={generate}>
@@ -839,8 +1029,8 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 										asChild
 										size='xs'
 										variant='ghost'>
-										<a href='/accounting-settings?tab=attributes'>
-											<Settings2 size={14} /> Manage attributes
+										<a href='/product-settings'>
+											<Settings2 size={14} /> Product Settings
 										</a>
 									</Button>
 								</Flex>
@@ -979,6 +1169,17 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 					</Section>
 				)}
 
+				<Section
+					title='SEO'
+					hint='How this product shows on Google and when it is shared: title, description, social cards, indexing, structured data and sitemap.'>
+					<VSeo
+						name='seo'
+						value={seo}
+						onChange={(e: any) => setSeo(e?.target?.value || {})}
+						formData={{ name: f.name, description: f.description, slug, path: slug ? `/product/${slug}` : undefined }}
+					/>
+				</Section>
+
 				<Flex
 					gap={3}
 					pt={4}
@@ -1003,6 +1204,17 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 					kind={adding}
 					onClose={() => setAdding(null)}
 					onAdded={doc => onAdded(adding, doc)}
+				/>
+			)}
+			{newAttr && (
+				<NewAttribute
+					list={catalog.list}
+					doc={catalog.doc}
+					onClose={() => setNewAttr(false)}
+					onAdded={a => {
+						setNewAttr(false);
+						editAttrs(r => [...r, { label: a.name, values: a.values.join(', ') }]);
+					}}
 				/>
 			)}
 		</Layout>

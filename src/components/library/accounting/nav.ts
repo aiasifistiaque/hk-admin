@@ -38,7 +38,10 @@ const WEBSITE: Entry[] = [
 ];
 
 /** Entries other work orders add to a DiziCashier group: { group title: [entries] }, in the group's order. */
-const ADDED: Record<string, Entry[]> = {};
+const ADDED: Record<string, Entry[]> = {
+	// The attributes variants are built from (Colour, Size, …): their own page, not a Settings tab.
+	Tools: [['Product Settings', '/product-settings', 'sliders-horizontal']],
+};
 
 /** Groups cut from the backend's list (they are rebuilt above). */
 const REPLACED = new Set(['Online store']);

@@ -165,6 +165,7 @@ export const PROJECT_PAGES = new Set([
 	'product-import',
 	'product-barcodes',
 	'product-form',
+	'product-settings',
 	'sale-new',
 	'purchase-new',
 	'sale-edit',
