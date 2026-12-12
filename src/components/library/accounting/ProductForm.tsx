@@ -2,7 +2,7 @@
 
 import QuillEditor from '../utils/inputs/VEditorr';
 import { FC, Fragment, ReactNode, useEffect, useMemo, useState } from 'react';
-import { Box, Button, Flex, Grid, Input, Switch, Table, Text, Textarea } from '@chakra-ui/react';
+import { Box, Button, Checkbox, Flex, Grid, Input, Switch, Table, Text, Textarea } from '@chakra-ui/react';
 import { Check, ImageIcon, Pin, Plus, Settings2, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
@@ -14,7 +14,7 @@ import { HOME } from '../config/lib/constants/panel';
 import { useGetAllQuery, useGetByIdQuery, usePostMutation, useUpdateByIdMutation } from '@/components/library/store';
 import { toaster } from '@/components/ui/toaster';
 import { flatImages } from './catalog';
-import { idOf, num } from './productTools';
+import { idOf, num, round2 } from './productTools';
 import ServiceForm from './ServiceForm';
 import { cleanValues, defaultAttributes, ProductAttribute, useProductAttributes, useSaveProductAttributes } from './productAttributes';
 
@@ -76,6 +76,19 @@ export const keyOf = (label: string) => {
 };
 const nameOf = (attrs: { label: string; value: string }[]) => attrs.map(a => `${keyOf(a.label)}-${a.value}`).join(',');
 const randomBarcode = () => String(Math.floor(1e11 + Math.random() * 9e11));
+/** A readable SKU from the name: initials of up to 3 words + 5 random characters, e.g. "TMT-4K9QZ". */
+const makeSku = (name: string) => {
+	const initials = name
+		.trim()
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 3)
+		.map(w => w.replace(/[^a-z0-9]/gi, '').charAt(0))
+		.join('')
+		.toUpperCase();
+	return `${initials || 'SKU'}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+};
+const four = (n: number) => Math.round(n * 10000) / 10000;
 
 /** Every combination of the attributes' values, in the order the attributes are listed. */
 export const combinations = (attrs: Attr[]): { label: string; value: string }[][] =>
@@ -320,6 +333,10 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 	const [imageAttr, setImageAttr] = useState('');
 	const [valueImages, setValueImages] = useState<Record<string, string[]>>({});
 	const [seo, setSeo] = useState<Record<string, any>>({});
+	// Prices are stored without tax (what sales and purchases add the tax to). A tax-inclusive side is typed as the
+	// "+ Tax" figure and the price without tax is worked out from it; `grossDraft` holds that box while it is typed in.
+	const [incl, setIncl] = useState({ buy: false, sale: false });
+	const [grossDraft, setGrossDraft] = useState<{ buy?: string; sale?: string }>({});
 	const [slug, setSlug] = useState('');
 	const [newAttr, setNewAttr] = useState(false);
 	// A value being typed into an attribute row ("Add a value"), per row.
@@ -408,6 +425,8 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 		const { _id: _seoId, ...seoDoc } = d.seo && typeof d.seo === 'object' ? d.seo : ({} as any);
 		setSeo(copying ? { ...seoDoc, canonicalUrl: '' } : seoDoc);
 		setSlug(copying ? '' : d.slug || '');
+		setIncl({ buy: !!d.buyTaxInclusive, sale: !!d.saleTaxInclusive });
+		setGrossDraft({});
 		setCats(((d.categories || []) as any[]).map(idOf));
 		setCols(((d.collections || []) as any[]).map(idOf));
 		setImages(flatImages(d.images));
@@ -472,9 +491,9 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 			kind: 'product',
 			name: f.name.trim(),
 			barcode: f.barcode,
-			sku: f.sku,
-			buyPrice: num(f.buyPrice),
-			price: num(f.price),
+			sku: f.sku.trim() || makeSku(f.name),
+			buyPrice: four(num(f.buyPrice)),
+			price: four(num(f.price)),
 			wholesalePrice: num(f.wholesalePrice),
 			minStock: num(f.minStock),
 			warranty: f.warranty,
@@ -489,6 +508,9 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 			seo,
 		};
 		if (f.unit) body.unit = f.unit;
+		// Sent only when on (or to turn off a saved one), so saves don't depend on the backend knowing these fields.
+		if (incl.buy || (editing && doc.data?.buyTaxInclusive)) body.buyTaxInclusive = incl.buy;
+		if (incl.sale || (editing && doc.data?.saleTaxInclusive)) body.saleTaxInclusive = incl.sale;
 		if (f.saleTax) body.saleTax = f.saleTax;
 		if (f.buyTax) body.buyTax = f.buyTax;
 		if (f.brand) body.brand = f.brand;
@@ -516,7 +538,8 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 					attributes: v.attributes.map(a => ({ label: keyOf(a.label), value: a.value })),
 					...(colour ? { color: colour } : {}),
 					...(size ? { size } : {}),
-					sku: v.sku,
+					// A variant without its own SKU gets the product's plus its values: TMT-4K9QZ-RED-41.
+					sku: v.sku.trim() || `${body.sku}-${v.attributes.map(a => a.value).join('-')}`.toUpperCase().replace(/\s+/g, ''),
 					barcode: v.barcode,
 					buyPrice: num(v.buyPrice),
 					price: num(v.price),
@@ -563,6 +586,97 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 			/>
 		</Box>
 	);
+	const rates = useMemo(() => new Map(((taxes.data?.doc as any[]) || []).map(t => [String(t._id), num(t.percentage)])), [taxes.data]);
+	const priceKey = { buy: 'buyPrice', sale: 'price' } as const;
+	const taxKey = { buy: 'buyTax', sale: 'saleTax' } as const;
+	const rateOf = (side: 'buy' | 'sale') => rates.get(f[taxKey[side]]) || 0;
+	const grossOf = (side: 'buy' | 'sale') => (f[priceKey[side]] === '' ? '' : String(round2(num(f[priceKey[side]]) * (1 + rateOf(side) / 100))));
+	/** Typing the "+ Tax" figure of a tax-inclusive side: the price without tax is worked out from it. */
+	const typeGross = (side: 'buy' | 'sale', v: string) => {
+		setGrossDraft(d => ({ ...d, [side]: v }));
+		set(priceKey[side], v === '' ? '' : String(four(num(v) / (1 + rateOf(side) / 100))));
+	};
+	/** A new tax on a tax-inclusive side keeps the "+ Tax" figure the user typed and works the price out again. */
+	const changeTax = (side: 'buy' | 'sale', taxId: string) => {
+		const gross = grossOf(side);
+		set(taxKey[side], taxId);
+		if (incl[side] && gross !== '') set(priceKey[side], String(four(num(gross) / (1 + (rates.get(taxId) || 0) / 100))));
+	};
+	const priceRow = (side: 'buy' | 'sale') => {
+		const word = side === 'buy' ? 'Buying' : 'Selling';
+		const on = incl[side];
+		const taxed = !!f[taxKey[side]];
+		return (
+			<Grid
+				templateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}
+				gap={4}
+				alignItems='end'>
+				<Box>
+					<Label>{`${word} Tax`}</Label>
+					<Dropdown
+						size='sm'
+						value={f[taxKey[side]]}
+						onChange={v => changeTax(side, v)}
+						items={opt(taxes.data?.doc, d => `${d.name} (${d.percentage}%)`)}
+					/>
+				</Box>
+				<Box>
+					<Label>{`${word} Price`}</Label>
+					<Input
+						size='sm'
+						type='number'
+						min={0}
+						step='any'
+						textAlign='right'
+						placeholder='0'
+						readOnly={on}
+						bg={on ? 'bg.muted' : undefined}
+						aria-label={`${word} price without tax`}
+						value={on ? (f[priceKey[side]] === '' ? '' : String(round2(num(f[priceKey[side]])))) : f[priceKey[side]]}
+						onChange={e => set(priceKey[side], e.target.value)}
+					/>
+				</Box>
+				<Box>
+					<Label>{`${word} Price + Tax`}</Label>
+					<Input
+						size='sm'
+						type='number'
+						min={0}
+						step='any'
+						textAlign='right'
+						placeholder='0'
+						readOnly={!on}
+						bg={!on ? 'bg.muted' : undefined}
+						aria-label={`${word} price with tax`}
+						value={on ? (grossDraft[side] ?? grossOf(side)) : grossOf(side)}
+						onChange={e => typeGross(side, e.target.value)}
+						onBlur={() => setGrossDraft(d => ({ ...d, [side]: undefined }))}
+					/>
+				</Box>
+				<Box gridColumn={{ md: '2 / span 2' }}>
+					<Checkbox.Root
+						size='sm'
+						checked={on}
+						onCheckedChange={e => {
+							setGrossDraft(d => ({ ...d, [side]: undefined }));
+							setIncl(x => ({ ...x, [side]: !!e.checked }));
+						}}>
+						<Checkbox.HiddenInput />
+						<Checkbox.Control />
+						<Checkbox.Label fontSize='sm'>{`${word} price is tax inclusive (type the + Tax figure)`}</Checkbox.Label>
+					</Checkbox.Root>
+					{!taxed && (
+						<Text
+							fontSize='xs'
+							color='fg.muted'
+							mt={1}>
+							{`No ${word.toLowerCase()} tax picked, so both figures are the same.`}
+						</Text>
+					)}
+				</Box>
+			</Grid>
+		);
+	};
 	const area = (k: string, label: string, rows = 3) => (
 		<Box>
 			<Label>{label}</Label>
@@ -642,7 +756,29 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 								</Button>
 							</Flex>
 						</Box>
-						{text('sku', 'SKU')}
+						<Box>
+							<Label>SKU</Label>
+							<Flex gap={2}>
+								<Input
+									size='sm'
+									value={f.sku}
+									placeholder={f.name.trim() ? `e.g. ${makeSku(f.name).split('-')[0]}-XXXXX` : ''}
+									onChange={e => set('sku', e.target.value)}
+								/>
+								<Button
+									size='sm'
+									variant='outline'
+									onClick={() => set('sku', makeSku(f.name))}>
+									<Wand2 size={14} /> Generate
+								</Button>
+							</Flex>
+							<Text
+								mt={1}
+								fontSize='xs'
+								color='fg.muted'>
+								Leave it empty and one is made from the name when you save.
+							</Text>
+						</Box>
 						<Box>
 							<Label>Unit</Label>
 							<Flex gap={2}>
@@ -684,32 +820,28 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 					</Box>
 				</Section>
 
-				<Section title='Pricing and tax'>
-					<Grid
-						templateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}
-						gap={4}>
-						{text('buyPrice', 'Buying Price', 'number')}
-						{text('price', 'Selling Price', 'number')}
-						{text('wholesalePrice', 'Wholesale Price', 'number')}
-						<Box>
-							<Label>Buying Tax</Label>
-							<Dropdown
-								size='sm'
-								value={f.buyTax}
-								onChange={v => set('buyTax', v)}
-								items={opt(taxes.data?.doc, d => `${d.name} (${d.percentage}%)`)}
-							/>
-						</Box>
-						<Box>
-							<Label>Selling Tax</Label>
-							<Dropdown
-								size='sm'
-								value={f.saleTax}
-								onChange={v => set('saleTax', v)}
-								items={opt(taxes.data?.doc, d => `${d.name} (${d.percentage}%)`)}
-							/>
-						</Box>
-					</Grid>
+				<Section
+					title='Pricing and tax'
+					hint='Type the price without tax, or tick tax inclusive and type the price with tax; the other figure is worked out.'>
+					<Flex
+						direction='column'
+						gap={5}>
+						{priceRow('buy')}
+						<Box
+							borderTopWidth='1px'
+							borderColor='border.muted'
+						/>
+						{priceRow('sale')}
+						<Box
+							borderTopWidth='1px'
+							borderColor='border.muted'
+						/>
+						<Grid
+							templateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }}
+							gap={4}>
+							{text('wholesalePrice', 'Wholesale Price', 'number')}
+						</Grid>
+					</Flex>
 				</Section>
 
 				<Section
