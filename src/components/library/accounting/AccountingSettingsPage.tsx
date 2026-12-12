@@ -4,6 +4,7 @@ import { FC, useEffect, useState } from 'react';
 import { Box, Button, Flex, Input, Switch, Text } from '@chakra-ui/react';
 import { Layout } from '@/components/library';
 import { Dropdown } from '@/components/library/cl';
+import { VImage } from '@/components/library/utils/inputs';
 import { useGetAllQuery, useUpdateByIdMutation } from '@/components/library/store';
 import { toaster } from '@/components/ui/toaster';
 
@@ -14,7 +15,7 @@ import { toaster } from '@/components/ui/toaster';
  * (HK-13); Printer holds the default paper size per document and auto-print after Save & Print.
  */
 
-type F = { key: string; label: string; type: 'bool' | 'number' | 'text' | 'size' | 'select'; hint?: string; options?: { value: string; label: string }[] };
+type F = { key: string; label: string; type: 'bool' | 'number' | 'text' | 'size' | 'select' | 'image'; hint?: string; options?: { value: string; label: string }[] };
 const SIZES = [
 	{ value: 'a4', label: 'A4' },
 	{ value: '80', label: '80 mm receipt' },
@@ -23,12 +24,13 @@ const SIZES = [
 const b = (key: string, label: string, hint?: string): F => ({ key, label, type: 'bool', hint });
 const n = (key: string, label: string, hint?: string): F => ({ key, label, type: 'number', hint });
 const t = (key: string, label: string, hint?: string): F => ({ key, label, type: 'text', hint });
+const img = (key: string, label: string, hint?: string): F => ({ key, label, type: 'image', hint });
 const sz = (key: string, label: string, hint?: string): F => ({ key, label, type: 'size', hint });
 
 const TABS: { key: string; label: string; fields: F[] }[] = [
 	{ key: 'company', label: 'Company', fields: [
 		t('name', 'Company name', 'Shown at the top of the sidebar. Blank shows HK Lifestyle.'),
-		t('logo', 'Logo image address', 'Paste an image link (e.g. from Images). Blank shows the name only.'),
+		img('logo', 'Logo', 'Upload your logo. Blank shows the name only.'),
 	] },
 	{ key: 'invoice', label: 'Invoice', fields: [
 		b('logo', 'Show logo'), b('hideCompany', 'Hide company name and address'), b('seal', 'Paid / Due / COD stamp'),
@@ -108,6 +110,8 @@ const AccountingSettingsPage: FC = () => {
 							</Switch.Root>
 						) : f.type === 'size' ? (
 							<Box w='180px'><Dropdown size='sm' value={sec[f.key] || 'a4'} onChange={v => set(f.key, v)} items={SIZES} /></Box>
+						) : f.type === 'image' ? (
+							<VImage value={sec[f.key] || undefined} onChange={(v: any) => set(f.key, Array.isArray(v) ? v[0] : v)} folder='logo' style={{ w: '160px', h: '100px' }} />
 						) : f.type === 'number' ? (
 							<Input size='sm' w='120px' type='number' textAlign='right' value={sec[f.key] ?? 0} onChange={e => set(f.key, Number(e.target.value))} />
 						) : (
