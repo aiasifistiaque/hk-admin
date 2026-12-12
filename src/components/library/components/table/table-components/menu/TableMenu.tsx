@@ -42,7 +42,7 @@ import AddRelatedDialog from './AddRelatedDialog';
 import { useDownloadPdf } from '../../../../pdf/DownloadPdf';
 import { DownloadFormatDialog, RichFormat, useDownloadRichText } from '../../../../utils/DownloadRichText';
 import { useGetPdfTemplatesQuery } from '../../../../store/services/pdfTemplatesApi';
-import { openPdf } from '../../../../accounting/pdf';
+import { openPdf, printPdf, savePdf } from '../../../../accounting/pdf';
 import { toaster } from '@/components/ui/toaster';
 
 type TableMenuProps = {
@@ -227,7 +227,8 @@ const TableMenu: FC<TableMenuProps> = ({
 					<MenuItem
 						key={i}
 						onClick={() =>
-							openPdf(item.kind, id, { size: item.size }).catch((e: any) =>
+							// mode: 'download' saves the file, 'print' opens the print dialog, none opens it in a new tab.
+							(item.mode === 'download' ? savePdf : item.mode === 'print' ? printPdf : openPdf)(item.kind, id, { size: item.size }).catch((e: any) =>
 								toaster.create({ type: 'error', title: e?.message || 'The PDF could not be made' })
 							)
 						}>

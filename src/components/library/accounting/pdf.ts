@@ -19,8 +19,8 @@ export const pdfApiPath = (kind: PdfKind, id: string, opts: { size?: PdfSize; pr
 	return `accounting/pdf/${kind}/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
 };
 
-/** The PDF as a blob address. Throws with the server's message when it can't be made. */
-export const fetchPdf = async (kind: PdfKind, id: string, opts: { size?: PdfSize; price?: boolean } = {}): Promise<string> => {
+/** The PDF as a blob address plus the server's file name. Throws with the server's message when it can't be made. */
+const fetchPdfFile = async (kind: PdfKind, id: string, opts: { size?: PdfSize; price?: boolean } = {}): Promise<{ url: string; filename: string }> => {
 	const token = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_NAME) : '';
 	const res = await fetch(apiUrl(pdfApiPath(kind, id, opts)), { headers: token ? { authorization: token } : {} });
 	if (!res.ok) {
@@ -30,7 +30,46 @@ export const fetchPdf = async (kind: PdfKind, id: string, opts: { size?: PdfSize
 		} catch {}
 		throw new Error(message);
 	}
-	return URL.createObjectURL(await res.blob());
+	const disposition = res.headers.get('content-disposition') || '';
+	const filename = decodeURIComponent(disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1] || `${kind}-${id}.pdf`);
+	return { url: URL.createObjectURL(await res.blob()), filename };
+};
+
+/** The PDF as a blob address. Throws with the server's message when it can't be made. */
+export const fetchPdf = async (kind: PdfKind, id: string, opts: { size?: PdfSize; price?: boolean } = {}): Promise<string> => (await fetchPdfFile(kind, id, opts)).url;
+
+/** Saves the PDF to the computer under the server's file name (Download Receipt). */
+export const savePdf = async (kind: PdfKind, id: string, opts: { size?: PdfSize; price?: boolean } = {}): Promise<void> => {
+	const { url, filename } = await fetchPdfFile(kind, id, opts);
+	const a = document.createElement('a');
+	a.href = url;
+	a.download = filename;
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 60_000);
+};
+
+/** Opens the browser's print dialog on the PDF straight away, from a hidden frame on this page (Print Receipt). */
+export const printPdf = async (kind: PdfKind, id: string, opts: { size?: PdfSize; price?: boolean } = {}): Promise<void> => {
+	const { url } = await fetchPdfFile(kind, id, opts);
+	const frame = document.createElement('iframe');
+	frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+	frame.src = url;
+	frame.onload = () => {
+		try {
+			frame.contentWindow?.focus();
+			frame.contentWindow?.print();
+		} catch {
+			// A browser that won't print a PDF from a frame: show it in a tab, where its own Print works.
+			window.open(url, '_blank');
+		}
+	};
+	document.body.appendChild(frame);
+	setTimeout(() => {
+		frame.remove();
+		URL.revokeObjectURL(url);
+	}, 10 * 60_000);
 };
 
 /**

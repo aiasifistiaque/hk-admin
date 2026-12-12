@@ -272,7 +272,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Supplier Payment List',
 		add: 'Pay Supplier',
 		noun: 'Payments',
-		menu: [{ type: 'print-pdf', title: 'Print Voucher', kind: 'receipt', size: 'a4' }, edit, remove],
+		menu: [{ type: 'print-pdf', title: 'Download Receipt', kind: 'receipt', size: 'a4', mode: 'download' }, { type: 'print-pdf', title: 'Print Receipt', kind: 'receipt', size: 'a4', mode: 'print' }, edit, remove],
 		columns: [
 			['date', 'Date'],
 			['supplier.name', 'Paid to (Supplier)'],
@@ -287,7 +287,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		title: 'Customer Payment List',
 		add: 'Receive Payment',
 		noun: 'Payments',
-		menu: [{ type: 'print-pdf', title: 'Print Money Receipt', kind: 'receipt', size: 'a4' }, { type: 'print-pdf', title: 'Print Receipt (80 mm)', kind: 'receipt', size: '80' }, edit, remove],
+		menu: [{ type: 'print-pdf', title: 'Download Receipt', kind: 'receipt', size: 'a4', mode: 'download' }, { type: 'print-pdf', title: 'Print Receipt', kind: 'receipt', size: 'a4', mode: 'print' }, { type: 'print-pdf', title: 'Print Receipt (80 mm)', kind: 'receipt', size: '80', mode: 'print' }, edit, remove],
 		columns: [
 			['date', 'Date'],
 			['customer.name', 'Received from (Customer)'],
