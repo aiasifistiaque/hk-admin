@@ -333,9 +333,10 @@ export const accountingPagePath = (segments: string[]): string | null => {
 	// Receive Payment / Give Payment: one page each, with the customer / supplier and sale / purchase asked for in the address.
 	if (path === 'customerpayments/new' || path === 'payments/customer/new') return '/receive-payment';
 	if (path === 'supplierpayments/new' || path === 'payments/supplier/new') return '/give-payment';
-	// The backend's older add buttons (/sale-returns/add, /product-return/add, /sale-exchanges/add) open the same
-	// add page as <route>/new, not a record called "add".
-	if (segments.length === 2 && segments[1] === 'add' && OLD_ADD_ROUTES[segments[0]]) return accountingPagePath([OLD_ADD_ROUTES[segments[0]], 'new']);
+	// Every table's /add (and /create) opens the same add page as <route>/new, not a record called "add" —
+	// /quotations/add = /quotations/new; the older names (/sale-returns/add …) go to their route first.
+	if (segments.length === 2 && (segments[1] === 'add' || segments[1] === 'create'))
+		return accountingPagePath([OLD_ADD_ROUTES[segments[0]] || segments[0], 'new']);
 	// Return sold / purchased product (HK-21): slip no, Go, pick the lines.
 	if (path === 'salereturns/new') return '/sale-return-new';
 	if (path === 'productreturns/new') return '/product-return-new';
@@ -487,8 +488,22 @@ export const writePath = (route = '', id = '', field = ''): string =>
  * `/<route>/create`, which is the built-in add page; any other address is
  * taken as it's written (inside the project, in the tenant panel).
  */
+/**
+ * The add page of its own a table has (Make Quotation for quotations, the return worksheets…), or '' when it uses
+ * the ordinary add form. A table's Add button, /<route>/new, /add and /create all open this one page.
+ */
+export const ownAddPage = (route = ''): string => {
+	if (!IS_ACCOUNTING_PANEL) return '';
+	const r = String(route).replace(/^\/+/, '');
+	const page = accountingPagePath([r, 'new']) || '';
+	// Linked by its /<route>/new address (/quotations/new), which src/proxy.ts serves as that page.
+	return page && !page.startsWith('/t/') && page !== '/soon' ? `/${r}/new` : '';
+};
+
 export const addButtonHref = (href: string, route = ''): string => {
 	const r = String(route).replace(/^\/+/, '');
+	const own = ownAddPage(r);
+	if (own) return own;
 	if (!href || href.replace(/^\/+/, '') === `${r}/create`) return createPath(r);
 	return projectHref(href);
 };

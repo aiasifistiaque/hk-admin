@@ -16,7 +16,7 @@ import { singularOf } from '../../modals/CreateModal/CreateModal';
 import { Icon } from '../../icon';
 import { useIsMobile } from '../../hooks';
 import { radius, sizes } from '../../config';
-import { HOME, addButtonHref, createPath, multiplePath, pagePath } from '../../config/lib/constants/panel';
+import { HOME, addButtonHref, createPath, multiplePath, ownAddPage, pagePath } from '../../config/lib/constants/panel';
 import { rememberTable } from '../../pages/tableOrigin';
 import { IS_ACCOUNTING_PANEL } from '../../config/lib/constants/panel';
 
@@ -149,6 +149,16 @@ const ServerPageHeading: React.FC<PageHeadingProps> = ({
 	);
 
 	const renderButton = () => {
+		// A table with an add page of its own (Make Quotation, the return / exchange worksheets…) opens it, modal or not.
+		const own = ownAddPage(path);
+		if (own)
+			return (
+				<Link
+					href={own + fillQuery(defaults)}
+					onClick={() => rememberTable(path)}>
+					{btn}
+				</Link>
+			);
 		// On a phone, "add" opens the record's own page instead of a modal; editing stays as it is.
 		if (isModal && (isMobile || (IS_ACCOUNTING_PANEL && ADD_AS_PAGE.has(path))))
 			return (
