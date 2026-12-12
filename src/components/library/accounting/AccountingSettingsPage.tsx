@@ -1,10 +1,10 @@
 'use client';
 
 import { FC, useEffect, useState } from 'react';
-import { Box, Button, Flex, Input, Switch, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Image, Input, Switch, Text } from '@chakra-ui/react';
 import { Layout } from '@/components/library';
 import { Dropdown } from '@/components/library/cl';
-import { VImage } from '@/components/library/utils/inputs';
+import { UploadModal } from '@/components/library';
 import { useGetAllQuery, useUpdateByIdMutation } from '@/components/library/store';
 import { toaster } from '@/components/ui/toaster';
 
@@ -111,7 +111,13 @@ const AccountingSettingsPage: FC = () => {
 						) : f.type === 'size' ? (
 							<Box w='180px'><Dropdown size='sm' value={sec[f.key] || 'a4'} onChange={v => set(f.key, v)} items={SIZES} /></Box>
 						) : f.type === 'image' ? (
-							<VImage value={sec[f.key] || undefined} onChange={(v: any) => set(f.key, Array.isArray(v) ? v[0] : v)} folder='logo' style={{ w: '160px', h: '100px' }} />
+							<Flex align='center' gap={3} flexShrink={0}>
+								{sec[f.key] && <Image src={sec[f.key]} alt='Logo' h='40px' maxW='120px' objectFit='contain' />}
+								<UploadModal type='add' handleImage={(v: any) => set(f.key, Array.isArray(v) ? v[0] : v)} folder='logo' fileType='image'>
+									<Button size='sm' variant='outline'>{sec[f.key] ? 'Change logo' : 'Upload logo'}</Button>
+								</UploadModal>
+								{sec[f.key] && <Button size='sm' variant='ghost' onClick={() => set(f.key, '')}>Remove</Button>}
+							</Flex>
 						) : f.type === 'number' ? (
 							<Input size='sm' w='120px' type='number' textAlign='right' value={sec[f.key] ?? 0} onChange={e => set(f.key, Number(e.target.value))} />
 						) : (
