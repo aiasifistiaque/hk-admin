@@ -326,7 +326,7 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 		if (f.metaDescription) seo.metaDescription = f.metaDescription;
 		if (f.keywords) seo.keywords = split(f.keywords);
 		const body: Record<string, any> = {
-			kind: f.kind,
+			kind: 'product',
 			name: f.name.trim(),
 			barcode: f.barcode,
 			sku: f.sku,
@@ -481,18 +481,6 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 					<Grid
 						templateColumns={{ base: '1fr', md: 'repeat(2, 1fr)' }}
 						gap={4}>
-						<Box>
-							<Label>Type</Label>
-							<Dropdown
-								size='sm'
-								value={f.kind}
-								onChange={v => (v === 'service' && !editing ? router.replace('/product-form?kind=service') : set('kind', v))}
-								items={[
-									{ value: 'product', label: 'Product' },
-									{ value: 'service', label: 'Service' },
-								]}
-							/>
-						</Box>
 						{text('name', 'Name *')}
 						<Box>
 							<Label>Barcode</Label>
