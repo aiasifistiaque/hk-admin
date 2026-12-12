@@ -17,6 +17,7 @@ import {
 	type HkCourierPanel,
 	type HkDelivery,
 } from '../store/services/hkCourierApi';
+import { useSetOrderStatusMutation } from '../store/services/onlineOrdersApi';
 import { money } from './productTools';
 
 /**
@@ -43,6 +44,9 @@ const TONE: Record<string, string> = {
 	error: 'red',
 };
 const SENDABLE = ['confirmed', 'processing', 'ready-to-ship'];
+const ENDED = ['cancelled', 'returned', 'lost'];
+// Couriers with no cancel in their API: cancel in their own panel, then Refresh picks it up.
+const PANEL_CANCEL: Record<string, string> = { pathao: 'https://merchant.pathao.com/courier/orders' };
 const errorOf = (res: any) => res?.error?.data?.message || 'Try again.';
 const when = (v?: string | null) => (v ? new Date(v).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 
@@ -160,6 +164,21 @@ const ParcelView: FC<{ d: HkDelivery; onCancel: () => void }> = ({ d, onCancel }
 						<Ban size={13} /> Cancel parcel
 					</Button>
 				)}
+				{!d.canCancel && PANEL_CANCEL[d.courier] && d.consignment && !ENDED.includes(d.status) && d.status !== 'delivered' && (
+					<Button
+						asChild
+						size='xs'
+						variant='ghost'
+						colorPalette='red'>
+						<a
+							href={PANEL_CANCEL[d.courier]}
+							target='_blank'
+							rel='noreferrer'
+							title={`${d.courierName} has no cancel in its API: cancel ${d.trackingCode || d.invoice} in its panel, then press Refresh`}>
+							<Ban size={13} /> Cancel in {d.courierName} <ExternalLink size={12} />
+						</a>
+					</Button>
+				)}
 			</Flex>
 			{d.events.length > 0 && (
 				<Flex
@@ -201,17 +220,29 @@ export const OrderCourier: FC<{ orderId: string; status: string; fallback?: { na
 	const { data, isLoading, isError } = useHkOrderCourierQuery(orderId);
 	const [open, setOpen] = useState(false);
 	const [cancelling, setCancelling] = useState<HkDelivery | null>(null);
+	const [setStatus] = useSetOrderStatusMutation();
+	const [moving, setMoving] = useState('');
 	const active = data?.active || null;
-	const older = (data?.deliveries || []).filter(d => d._id !== active?._id);
-	const canSend = SENDABLE.includes(status) && (!active || active.status === 'error');
+	// The parcel to show: the one with a courier now, else the latest (so a cancelled one shows as Cancelled).
+	const latest = active || data?.deliveries?.[0] || null;
+	const older = (data?.deliveries || []).filter(d => d._id !== latest?._id);
+	const cancelledParcel = !active && latest?.status === 'cancelled';
+	const canSend = (SENDABLE.includes(status) || (status === 'shipped' && cancelledParcel)) && (!active || active.status === 'error');
+	const moveBack = async (to: 'processing' | 'ready-to-ship') => {
+		setMoving(to);
+		const res: any = await setStatus({ id: orderId, status: to, note: `${latest?.courierName || 'Courier'} parcel cancelled` });
+		setMoving('');
+		if (res.error) return toaster.create({ title: 'Status not changed', description: errorOf(res), type: 'error' });
+		toaster.create({ title: to === 'processing' ? 'Order back to Processing' : 'Order is Ready to ship', type: 'success' });
+	};
 
 	if (isLoading) return <Text fontSize='sm' color='fg.muted'>Loading…</Text>;
 	return (
 		<Box>
-			{active ? (
+			{latest ? (
 				<ParcelView
-					d={active}
-					onCancel={() => setCancelling(active)}
+					d={latest}
+					onCancel={() => setCancelling(latest)}
 				/>
 			) : fallback?.name || fallback?.track ? (
 				<>
@@ -230,13 +261,56 @@ export const OrderCourier: FC<{ orderId: string; status: string; fallback?: { na
 				</Text>
 			)}
 
+			{cancelledParcel && status === 'shipped' && (
+				<Box
+					mt={3}
+					p={3}
+					borderWidth='1px'
+					borderColor='red.muted'
+					bg='red.subtle'
+					borderRadius='md'>
+					<Text
+						fontSize='sm'
+						fontWeight={600}>
+						The parcel was cancelled
+					</Text>
+					<Text
+						fontSize='xs'
+						color='fg.muted'
+						mt={0.5}>
+						The order is still marked Shipped. Move it back, or send it to a courier again.
+					</Text>
+					<Flex
+						gap={2}
+						mt={2}
+						wrap='wrap'>
+						<Button
+							size='xs'
+							variant='outline'
+							loading={moving === 'processing'}
+							disabled={!!moving}
+							onClick={() => moveBack('processing')}>
+							Back to Processing
+						</Button>
+						<Button
+							size='xs'
+							variant='outline'
+							loading={moving === 'ready-to-ship'}
+							disabled={!!moving}
+							onClick={() => moveBack('ready-to-ship')}>
+							Ready to ship
+						</Button>
+					</Flex>
+				</Box>
+			)}
+
 			{!isError && canSend && (
 				<Box mt={3}>
 					{data?.connectedAny ? (
 						<Button
 							size='sm'
 							onClick={() => setOpen(true)}>
-							<Truck size={14} /> {active ? 'Send again' : 'Send to courier'}
+							<Truck size={14} /> {latest ? 'Send again' : 'Send to courier'}
 						</Button>
 					) : (
 						<Text

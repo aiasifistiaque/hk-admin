@@ -110,7 +110,7 @@ export const onlineOrdersApi = mainApi.injectEndpoints({
 		}),
 		setOrderStatus: builder.mutation<any, { id: string; status: OrderStatus; note?: string; courier?: string; trackingNo?: string }>({
 			query: ({ id, ...body }) => ({ url: `accounting/orders/${id}/status`, method: 'PUT', body }),
-			invalidatesTags: () => routeTags('sales', 'online-orders', 'customers', 'accounts', 'stocks', 'accounting-dashboard'),
+			invalidatesTags: () => routeTags('sales', 'online-orders', 'customers', 'accounts', 'stocks', 'accounting-dashboard', 'hk-couriers', 'hk-deliveries'),
 		}),
 	}),
 });
