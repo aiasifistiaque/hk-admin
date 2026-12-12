@@ -7,6 +7,8 @@ import { Dropdown } from '@/components/library/cl';
 import { UploadModal } from '@/components/library';
 import { useGetAllQuery, useUpdateByIdMutation } from '@/components/library/store';
 import { toaster } from '@/components/ui/toaster';
+import { useSearchParams } from 'next/navigation';
+import ProductAttributesTab from './ProductAttributesTab';
 
 /**
  * HK-27: DiziCashier's Settings in tabs, on the one AccountingSettings document (accounting-settings). Each tab is one
@@ -65,6 +67,7 @@ const TABS: { key: string; label: string; fields: F[] }[] = [
 		b('showSalesPerson', 'Show sales person'), b('shippingCharge', 'Shipping charge'), b('quotationValidity', 'Quotation validity'),
 		n('editDays', 'Days a sale can be edited (0 = always)'),
 	] },
+	{ key: 'attributes', label: 'Product Attributes', fields: [] },
 	{ key: 'returns', label: 'Return / Exchange', fields: [b('cashBack', 'Cash back'), b('returnExchanged', 'Return exchanged items'), n('days', 'Return within days (0 = any)'), n('times', 'Times an item can be returned (0 = any)')] },
 ];
 
@@ -72,11 +75,12 @@ const AccountingSettingsPage: FC = () => {
 	const { data, isFetching } = useGetAllQuery({ path: 'accounting-settings', limit: 1 });
 	const [update, { isLoading }] = useUpdateByIdMutation();
 	const doc: any = (data?.doc as any[])?.[0];
-	const [tab, setTab] = useState('company');
+	const params = useSearchParams();
+	const [tab, setTab] = useState(() => (TABS.some(x => x.key === params.get('tab')) ? (params.get('tab') as string) : 'company'));
 	const [vals, setVals] = useState<Record<string, any>>({});
 
 	useEffect(() => {
-		if (doc) setVals(Object.fromEntries(TABS.map(x => [x.key, { ...(doc[x.key] || {}) }])));
+		if (doc) setVals(Object.fromEntries(TABS.filter(x => x.fields.length).map(x => [x.key, { ...(doc[x.key] || {}) }])));
 	}, [doc]);
 
 	const cur = TABS.find(x => x.key === tab)!;
@@ -96,6 +100,9 @@ const AccountingSettingsPage: FC = () => {
 					<Button key={x.key} size='sm' variant={tab === x.key ? 'solid' : 'outline'} onClick={() => setTab(x.key)}>{x.label}</Button>
 				))}
 			</Flex>
+			{tab === 'attributes' ? (
+				<ProductAttributesTab doc={doc} busy={isFetching} />
+			) : (
 			<Flex direction='column' gap={3} maxW='640px' opacity={isFetching ? 0.6 : 1}>
 				{cur.fields.map(f => (
 					<Flex key={f.key} justify='space-between' align='center' gap={4} borderBottomWidth='1px' pb={2}>
@@ -127,6 +134,7 @@ const AccountingSettingsPage: FC = () => {
 				))}
 				<Box><Button size='sm' onClick={save} loading={isLoading} disabled={!doc}>Save {cur.label}</Button></Box>
 			</Flex>
+			)}
 		</Layout>
 	);
 };

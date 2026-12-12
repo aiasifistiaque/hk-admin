@@ -3,7 +3,7 @@
 import QuillEditor from '../utils/inputs/VEditorr';
 import { FC, Fragment, ReactNode, useEffect, useMemo, useState } from 'react';
 import { Box, Button, Flex, Grid, Input, Switch, Table, Text, Textarea } from '@chakra-ui/react';
-import { ImageIcon, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
+import { Check, ImageIcon, Plus, Settings2, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Dialog, DialogBody, DialogCloseButton, DialogFooter, DialogHeader, DiscardButton, Layout } from '@/components/library';
 import { styles } from '@/components/library/config';
@@ -16,6 +16,7 @@ import { toaster } from '@/components/ui/toaster';
 import { flatImages } from './catalog';
 import { idOf, num } from './productTools';
 import ServiceForm from './ServiceForm';
+import { useProductAttributes } from './productAttributes';
 
 /**
  * HK Accounting's product / service page (HK-23): DiziCashier's fields plus HK's website fields, the Show on site
@@ -66,6 +67,7 @@ const Section: FC<{ title: string; hint?: string; children: any }> = ({ title, h
 	</Box>
 );
 
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const split = (s: string) => [...new Set(s.split(',').map(x => x.trim()).filter(Boolean))];
 /** The key an attribute is saved under. The website reads `color` and `size`, so "Colour" is stored as `color`. */
 export const keyOf = (label: string) => {
@@ -197,10 +199,43 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 	const set = (k: string, v: any) => setF(o => ({ ...o, [k]: v }));
 	const whs: any[] = useMemo(() => warehouses.data?.doc || [], [warehouses.data]);
 	const isService = f.kind === 'service';
+	// Attributes and their values come from Settings → Product Attributes; the attribute marked Own images there is the
+	// one whose values carry pictures. A product saved before that (or one whose attribute isn't in Settings) keeps its own.
+	const catalog = useProductAttributes();
+	const settingOf = (label: string) => catalog.list.find(a => keyOf(a.name) === keyOf(label));
+	const settingsImageAttr = catalog.list.find(a => a.ownImages);
+	const effImageAttr = settingsImageAttr ? keyOf(settingsImageAttr.name) : imageAttr;
+	const [attrsTouched, setAttrsTouched] = useState(false);
+	const editAttrs = (fn: (r: Attr[]) => Attr[]) => {
+		setAttrsTouched(true);
+		setAttrs(fn);
+	};
+	// A new product starts with every attribute from Settings, no values ticked (rows left empty are ignored).
+	useEffect(() => {
+		if (!source && !attrsTouched && catalog.list.length) setAttrs(catalog.list.map(a => ({ label: a.name, values: '' })));
+	}, [source, attrsTouched, catalog.list]);
 	const imageAttrValues = useMemo(() => {
-		const a = attrs.find(x => x.label.trim() && keyOf(x.label) === imageAttr);
+		const a = attrs.find(x => x.label.trim() && keyOf(x.label) === effImageAttr);
 		return a ? split(a.values) : [];
-	}, [attrs, imageAttr]);
+	}, [attrs, effImageAttr]);
+	const imageAttrLabel = attrs.find(x => x.label.trim() && keyOf(x.label) === effImageAttr)?.label.trim() || '';
+	const imageAttrName = settingOf(imageAttrLabel)?.name || imageAttrLabel;
+	/** A value as Settings spells it ("red" saved on an older product shows as Red). */
+	const shownValue = (label: string, value: string) => settingOf(label)?.values.find(o => same(o, value)) || value;
+	/** Tick or untick one value; the row keeps Settings' order, then any values only this product has. */
+	const toggleValue = (i: number, value: string) =>
+		editAttrs(r =>
+			r.map((x, j) => {
+				if (j !== i) return x;
+				// Values match without case: a product saved with "red" ticks Settings' "Red" and keeps its own spelling.
+				const cur = split(x.values);
+				const next = cur.some(v => same(v, value)) ? cur.filter(v => !same(v, value)) : [...cur, value];
+				const order = (settingOf(x.label)?.values || []).map(v => v.toLowerCase());
+				const rank = (v: string) => (order.indexOf(v.toLowerCase()) < 0 ? 1e9 : order.indexOf(v.toLowerCase()));
+				next.sort((p, q) => rank(p) - rank(q));
+				return { ...x, values: next.join(', ') };
+			})
+		);
 
 	useEffect(() => {
 		const d = doc.data;
@@ -318,15 +353,15 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 			const used = attrs.filter(a => a.label.trim() && split(a.values).length);
 			body.attributes = used.map(a => keyOf(a.label));
 			body.customAttributes = Object.fromEntries(used.map(a => [keyOf(a.label), split(a.values)]));
-			const imgAttr = used.find(a => keyOf(a.label) === imageAttr);
+			const imgAttr = used.find(a => keyOf(a.label) === effImageAttr);
 			// Sent only when the product uses per-value images (or did, to clear them), so other saves don't depend on the backend knowing these fields.
 			if (imgAttr || (editing && doc.data?.imageAttribute)) {
-				body.imageAttribute = imgAttr ? imageAttr : '';
+				body.imageAttribute = imgAttr ? effImageAttr : '';
 				body.attributeImages = imgAttr ? split(imgAttr.values).map(value => ({ value, images: valueImages[value] || [] })) : [];
 			}
 			body.variant = variants.map(v => {
 				// Images set on an attribute value (every Red variant) replace the variant's own.
-				const shared = imgAttr ? valueImages[v.attributes.find(a => keyOf(a.label) === imageAttr)?.value || ''] : undefined;
+				const shared = imgAttr ? valueImages[v.attributes.find(a => keyOf(a.label) === effImageAttr)?.value || ''] : undefined;
 				const colour = v.attributes.find(a => /colou?r/i.test(a.label))?.value;
 				const size = v.attributes.find(a => /size/i.test(a.label))?.value;
 				const opening = whs.map(w => ({ warehouse: String(w._id), stock: num(v.stock[String(w._id)]) })).filter(r => r.stock > 0);
@@ -644,47 +679,125 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 
 						{hasVariant ? (
 							<>
-								<Flex
-									direction='column'
-									gap={2}>
-									{attrs.map((a, i) => (
-										<Flex
-											key={i}
-											gap={2}>
-											<Input
-												size='sm'
-												maxW='180px'
-												placeholder='Attribute (Colour)'
-												value={a.label}
-												onChange={e => setAttrs(r => r.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
-											/>
-											<Input
-												size='sm'
-												placeholder='Values, comma separated (Red, Blue)'
-												value={a.values}
-												onChange={e => setAttrs(r => r.map((x, j) => (j === i ? { ...x, values: e.target.value } : x)))}
-											/>
-											<Switch.Root
-												size='sm'
-												flexShrink={0}
-												checked={!!a.label.trim() && imageAttr === keyOf(a.label)}
-												disabled={!a.label.trim()}
-												onCheckedChange={e => setImageAttr(e.checked ? keyOf(a.label) : '')}>
-												<Switch.HiddenInput aria-label={`Different images per ${a.label || 'value'}`} />
-												<Switch.Control />
-												<Switch.Label whiteSpace='nowrap'>Own images</Switch.Label>
-											</Switch.Root>
-											<Button
-												size='sm'
-												variant='ghost'
-												colorPalette='red'
-												aria-label='Remove attribute'
-												onClick={() => setAttrs(r => r.filter((_, j) => j !== i))}>
-												<Trash2 size={15} />
-											</Button>
-										</Flex>
-									))}
-								</Flex>
+									{catalog.list.length === 0 && !catalog.isLoading && (
+										<Text fontSize='xs' color='fg.muted' mb={2}>
+											No attributes are set up yet. Add Colour, Size and their values in{' '}
+											<Box asChild color='fg' textDecoration='underline'><a href='/accounting-settings?tab=attributes'>Settings → Product Attributes</a></Box>{' '}
+											to pick them here; until then type them below.
+										</Text>
+									)}
+									<Flex
+										direction='column'
+										gap={3}>
+										{attrs.map((a, i) => {
+											const setting = settingOf(a.label);
+											const chosen = split(a.values);
+											const options = setting ? [...setting.values, ...chosen.filter(v => !setting.values.some(o => same(o, v)))] : [];
+											const isOn = (v: string) => chosen.some(c => same(c, v));
+											const allOn = options.every(isOn);
+											const taken = attrs.filter((_, j) => j !== i).map(x => keyOf(x.label));
+											const names = [
+												...catalog.list.filter(c => !taken.includes(keyOf(c.name))).map(c => ({ value: c.name, label: c.name })),
+												...(a.label.trim() && !setting ? [{ value: a.label, label: `${a.label} (not in Settings)` }] : []),
+											];
+											return (
+												<Box
+													key={i}
+													borderWidth='1px'
+													borderColor='border.muted'
+													rounded='md'
+													p={3}>
+													<Flex
+														gap={2}
+														align='center'>
+														{catalog.list.length ? (
+															<Box w='220px'>
+																<Dropdown
+																	size='sm'
+																	placeholder='Pick an attribute'
+																	value={setting?.name || a.label}
+																	items={names}
+																	onChange={v => editAttrs(r => r.map((x, j) => (j === i ? { label: v, values: '' } : x)))}
+																/>
+															</Box>
+														) : (
+															<Input
+																size='sm'
+																maxW='180px'
+																placeholder='Attribute (Colour)'
+																value={a.label}
+																onChange={e => editAttrs(r => r.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+															/>
+														)}
+														{a.label.trim() && keyOf(a.label) === effImageAttr && (
+															<Flex
+																align='center'
+																gap={1}
+																fontSize='xs'
+																color='fg.muted'>
+																<ImageIcon size={13} /> Own images
+															</Flex>
+														)}
+														<Box flex={1} />
+														{setting && options.length > 0 && (
+															<Button
+																size='xs'
+																variant='ghost'
+																onClick={() => editAttrs(r => r.map((x, j) => (j === i ? { ...x, values: (allOn ? [] : [...chosen, ...options.filter(v => !isOn(v))]).join(', ') } : x)))}>
+																{allOn ? 'Clear' : 'Select all'}
+															</Button>
+														)}
+														<Button
+															size='sm'
+															variant='ghost'
+															colorPalette='red'
+															aria-label='Remove attribute'
+															onClick={() => editAttrs(r => r.filter((_, j) => j !== i))}>
+															<Trash2 size={15} />
+														</Button>
+													</Flex>
+													{setting ? (
+														options.length ? (
+															<Flex
+																mt={3}
+																gap={1.5}
+																wrap='wrap'>
+																{options.map(v => {
+																	const on = isOn(v);
+																	return (
+																		<Button
+																			key={v}
+																			size='xs'
+																			variant={on ? 'solid' : 'outline'}
+																			aria-pressed={on}
+																			onClick={() => toggleValue(i, v)}>
+																			{on && <Check size={12} />}
+																			{v}
+																		</Button>
+																	);
+																})}
+															</Flex>
+														) : (
+															<Text
+																mt={2}
+																fontSize='xs'
+																color='fg.muted'>
+																{setting.name} has no values yet. Add them in Settings → Product Attributes.
+															</Text>
+														)
+													) : (
+														<Input
+															mt={3}
+															size='sm'
+															placeholder='Values, comma separated (Red, Blue)'
+															value={a.values}
+															onChange={e => editAttrs(r => r.map((x, j) => (j === i ? { ...x, values: e.target.value } : x)))}
+														/>
+													)}
+												</Box>
+											);
+										})}
+									</Flex>
 								{imageAttrValues.length > 0 && (
 									<Box
 										mt={4}
@@ -692,7 +805,7 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 										borderColor='border.muted'
 										rounded='md'
 										p={3}>
-										<Text fontWeight={500}>Images for each {attrs.find(a => a.label.trim() && keyOf(a.label) === imageAttr)?.label.trim()}</Text>
+										<Text fontWeight={500}>Images for each {imageAttrName}</Text>
 										<Text
 											fontSize='xs'
 											color='fg.muted'
@@ -704,7 +817,7 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 											gap={4}>
 											{imageAttrValues.map(value => (
 												<Box key={value}>
-													<Label>{value}</Label>
+													<Label>{shownValue(imageAttrLabel, value)}</Label>
 													<VImageArray
 														value={valueImages[value] || []}
 														onChange={(payload: any, action?: string) => {
@@ -724,13 +837,23 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 									<Button
 										size='xs'
 										variant='outline'
-										onClick={() => setAttrs(r => [...r, { label: '', values: '' }])}>
+										disabled={catalog.list.length > 0 && catalog.list.every(c => attrs.some(x => keyOf(x.label) === keyOf(c.name)))}
+										onClick={() => editAttrs(r => [...r, { label: catalog.list.find(c => !r.some(x => keyOf(x.label) === keyOf(c.name)))?.name || '', values: '' }])}>
 										<Plus size={14} /> Add attribute
 									</Button>
 									<Button
 										size='xs'
 										onClick={generate}>
 										<Sparkles size={14} /> Generate variants
+									</Button>
+									<Box flex={1} />
+									<Button
+										asChild
+										size='xs'
+										variant='ghost'>
+										<a href='/accounting-settings?tab=attributes'>
+											<Settings2 size={14} /> Manage attributes
+										</a>
 									</Button>
 								</Flex>
 
