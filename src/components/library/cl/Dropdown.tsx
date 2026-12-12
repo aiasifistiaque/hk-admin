@@ -28,7 +28,8 @@ import { ChevronDown, Search } from 'lucide-react';
  * the dialog's focus trap would keep the keyboard out of the list.
  */
 
-export type DropdownItem = { value: string; label: ReactNode; disabled?: boolean; group?: string };
+/** `details`: short lines shown under the label in the list only (a customer's code, then phone); search matches them too. */
+export type DropdownItem = { value: string; label: ReactNode; disabled?: boolean; group?: string; details?: string[] };
 
 export type DropdownProps = Omit<Select.RootProps, 'collection' | 'value' | 'onValueChange' | 'onChange' | 'children'> & {
 	value: string | number | null | undefined;
@@ -115,7 +116,7 @@ const Dropdown = ({
 	const shown = useMemo(() => {
 		const q = query.trim().toLowerCase();
 		if (!withSearch || !q) return items;
-		return items.filter(i => plainText(i.label).toLowerCase().includes(q) || i.value.toLowerCase().includes(q) || (i.group || '').toLowerCase().includes(q));
+		return items.filter(i => plainText(i.label).toLowerCase().includes(q) || i.value.toLowerCase().includes(q) || (i.group || '').toLowerCase().includes(q) || (i.details || []).some(d => d.toLowerCase().includes(q)));
 	}, [items, query, withSearch]);
 	const collection = useMemo(() => createListCollection({ items: shown }), [shown]);
 	const pickable = shown.filter(i => !i.disabled);
@@ -213,7 +214,26 @@ const Dropdown = ({
 							key={item.value}
 							data-dd={`${idBase}-${item.value}`}
 							item={item}>
-							<Select.ItemText>{item.label}</Select.ItemText>
+							{item.details?.some(Boolean) ? (
+								<Box
+									flex='1'
+									minW={0}>
+									<Select.ItemText>{item.label}</Select.ItemText>
+									{item.details.filter(Boolean).map((d, n) => (
+										<Text
+											key={n}
+											display='block'
+											fontSize='11px'
+											lineHeight='1.4'
+											color='fg.muted'
+											truncate>
+											{d}
+										</Text>
+									))}
+								</Box>
+							) : (
+								<Select.ItemText>{item.label}</Select.ItemText>
+							)}
 							<Select.ItemIndicator />
 						</Select.Item>
 					));

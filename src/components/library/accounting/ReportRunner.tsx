@@ -66,7 +66,7 @@ const Picker: FC<{ f: AccReportFilter; value: string; onChange: (v: string) => v
 	const filters = f.kind === 'trader' ? {} : f.where || {};
 	const { data } = useGetAllQuery({ path, limit: 1000, sort: 'name', filters }, { skip: !path });
 	const items = useMemo(
-		() => [{ value: '', label: f.required ? `Choose ${f.label}` : `All ${f.label}` }, ...(f.options || (data?.doc || []).map((d: any) => ({ value: d._id, label: d.name || d.title || d.code || d._id })))],
+		() => [{ value: '', label: f.required ? `Choose ${f.label}` : `All ${f.label}` }, ...(f.options || (data?.doc || []).map((d: any) => ({ value: d._id, label: d.name || d.title || d.code || d._id, details: path === 'customers' ? [d.code, d.phone] : undefined })))],
 		[data, f]
 	);
 	return (

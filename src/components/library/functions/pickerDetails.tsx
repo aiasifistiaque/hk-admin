@@ -44,8 +44,18 @@ export const detailText = (doc: any, key: string, schema?: any): string => {
 export type PickerDetailsLayout = 'inline' | 'stacked';
 
 /** The picker's detail line(s) for a record, or null when none is set or the record has none filled. */
+/** HK: every customer picker shows the customer's code, then phone, each on its own line under the name. */
+const DEFAULT_DETAILS: Record<string, { keys: string[]; layout: PickerDetailsLayout }> = {
+	customers: { keys: ['code', 'phone'], layout: 'stacked' },
+};
+
 export const usePickerDetails = (model: string | undefined, keys: unknown, layout?: PickerDetailsLayout) => {
-	const list: string[] = Array.isArray(keys) ? keys.filter(k => typeof k === 'string' && k) : [];
+	let list: string[] = Array.isArray(keys) ? keys.filter(k => typeof k === 'string' && k) : [];
+	const fallback = DEFAULT_DETAILS[String(model || '').replace(/^\/+/, '')];
+	if (!list.length && fallback) {
+		list = fallback.keys;
+		layout = layout || fallback.layout;
+	}
 	// The linked page's config turns stored values into words (choice names).
 	const { data } = useGetConfigQuery(model || '', { skip: !model || !list.length });
 	const schema = data?.schema || {};

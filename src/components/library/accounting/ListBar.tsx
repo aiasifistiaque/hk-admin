@@ -132,7 +132,7 @@ const SearchBox = ({ label }: { label: string }) => {
 
 const RefBox = ({ box, value, set }: { box: Extract<ListBox, { kind: 'ref' }>; value: string; set: (k: string, v: string) => void }) => {
 	const { data } = useGetAllQuery({ path: box.model, limit: 500, sort: 'name', filters: box.filters || {} });
-	const items = [{ value: '', label: `Any ${box.label.toLowerCase()}` }, ...(data?.doc || []).map((d: any) => ({ value: d._id, label: d.name || d.code || d._id }))];
+	const items = [{ value: '', label: `Any ${box.label.toLowerCase()}` }, ...(data?.doc || []).map((d: any) => ({ value: d._id, label: d.name || d.code || d._id, details: box.model === 'customers' ? [d.code, d.phone] : undefined }))];
 	return (
 		<Flex
 			direction='column'
