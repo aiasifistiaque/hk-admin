@@ -15,6 +15,7 @@ import { useGetAllQuery, useGetByIdQuery, usePostMutation, useUpdateByIdMutation
 import { toaster } from '@/components/ui/toaster';
 import { flatImages } from './catalog';
 import { idOf, num } from './productTools';
+import ServiceForm from './ServiceForm';
 
 /**
  * HK Accounting's product / service page (HK-23): DiziCashier's fields plus HK's website fields, the Show on site
@@ -159,7 +160,7 @@ const QuickAdd: FC<{ kind: 'brands' | 'categories' | 'collections'; onClose: () 
 	);
 };
 
-const ProductForm: FC<{ id?: string }> = ({ id }) => {
+const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 	const router = useRouter();
 	const params = useSearchParams();
 	const editing = !!id;
@@ -450,7 +451,7 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 							<Dropdown
 								size='sm'
 								value={f.kind}
-								onChange={v => set('kind', v)}
+								onChange={v => (v === 'service' && !editing ? router.replace('/product-form?kind=service') : set('kind', v))}
 								items={[
 									{ value: 'product', label: 'Product' },
 									{ value: 'service', label: 'Service' },
@@ -894,6 +895,24 @@ const ProductForm: FC<{ id?: string }> = ({ id }) => {
 				/>
 			)}
 		</Layout>
+	);
+};
+
+/** A service gets DiziCashier's short service page; a product the full product page. */
+const ProductForm: FC<{ id?: string }> = ({ id }) => {
+	const params = useSearchParams();
+	const copyId = !id ? params.get('copy') : null;
+	const source = id || copyId;
+	const doc = useGetByIdQuery({ path: 'items', id: source! }, { skip: !source });
+	if (source && !doc.data?._id && doc.isLoading) return null;
+	const service = source ? doc.data?.kind === 'service' : params.get('kind') === 'service';
+	return service ? (
+		<ServiceForm
+			id={id}
+			copyId={copyId}
+		/>
+	) : (
+		<ProductEditor id={id} />
 	);
 };
 

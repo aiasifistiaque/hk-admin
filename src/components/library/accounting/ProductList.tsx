@@ -116,7 +116,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 	};
 
 	const heading = isService ? 'Service List' : 'Product List';
-	const cols = 10;
+	const cols = isService ? 4 : 10;
 
 	return (
 		<Layout
@@ -178,16 +178,26 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 							<Table.Row
 								bg='bg.muted'
 								css={HEAD_CSS}>
-								<Table.ColumnHeader w='36px' />
-								<Table.ColumnHeader w='60px'>Image</Table.ColumnHeader>
-								<Table.ColumnHeader>{isService ? 'Service' : 'Product'} Name</Table.ColumnHeader>
-								<Table.ColumnHeader>Barcode</Table.ColumnHeader>
-								<Table.ColumnHeader>Category</Table.ColumnHeader>
-								<Table.ColumnHeader textAlign='right'>Selling Price</Table.ColumnHeader>
-								<Table.ColumnHeader>Tax</Table.ColumnHeader>
-								{!isService && <Table.ColumnHeader textAlign='right'>In Stock</Table.ColumnHeader>}
-								<Table.ColumnHeader>Show on site</Table.ColumnHeader>
-								<Table.ColumnHeader>Status</Table.ColumnHeader>
+								{isService ? (
+									<>
+										<Table.ColumnHeader>Service Name</Table.ColumnHeader>
+										<Table.ColumnHeader>Tax Category</Table.ColumnHeader>
+										<Table.ColumnHeader textAlign='right'>Price</Table.ColumnHeader>
+									</>
+								) : (
+									<>
+										<Table.ColumnHeader w='36px' />
+										<Table.ColumnHeader w='60px'>Image</Table.ColumnHeader>
+										<Table.ColumnHeader>Product Name</Table.ColumnHeader>
+										<Table.ColumnHeader>Barcode</Table.ColumnHeader>
+										<Table.ColumnHeader>Category</Table.ColumnHeader>
+										<Table.ColumnHeader textAlign='right'>Selling Price</Table.ColumnHeader>
+										<Table.ColumnHeader>Tax</Table.ColumnHeader>
+										<Table.ColumnHeader textAlign='right'>In Stock</Table.ColumnHeader>
+										<Table.ColumnHeader>Show on site</Table.ColumnHeader>
+										<Table.ColumnHeader>Status</Table.ColumnHeader>
+									</>
+								)}
 								<Table.ColumnHeader textAlign='right'>Action</Table.ColumnHeader>
 							</Table.Row>
 						</Table.Header>
@@ -212,6 +222,16 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 								return (
 									<Fragment key={p._id}>
 										<Table.Row _hover={{ bg: 'bg.subtle' }}>
+											{isService ? (
+												<>
+													<Table.Cell>
+														<Text fontWeight='500' cursor='pointer' _hover={{ textDecoration: 'underline' }} onClick={() => router.push(`/product-form/${p._id}`)}>{p.name}</Text>
+													</Table.Cell>
+													<Table.Cell>{taxName.get(p.saleTax) || '--'}</Table.Cell>
+													<Table.Cell textAlign='right' fontVariantNumeric='tabular-nums'>{money(p.price)}</Table.Cell>
+												</>
+											) : (
+												<>
 											<Table.Cell>
 												{p.hasVariant && (
 													<Box
@@ -251,6 +271,8 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 												</Switch.Root>
 											</Table.Cell>
 											<Table.Cell><StatusTag status={p.status} /></Table.Cell>
+												</>
+											)}
 											<Table.Cell textAlign='right'>
 												<Menu.Root positioning={{ placement: 'bottom-end' }}>
 													<Menu.Trigger asChild>
