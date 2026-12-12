@@ -109,16 +109,18 @@ const QUICK: Record<string, { title: string; label: string }> = {
 	brands: { title: 'Add brand', label: 'Brand name' },
 	categories: { title: 'Add category', label: 'Category name' },
 	collections: { title: 'Add collection', label: 'Collection name' },
+	units: { title: 'Add unit', label: 'Unit name' },
 };
 
 /** Adds a brand, category or collection without leaving the product page; the new one is picked for the product. */
-const QuickAdd: FC<{ kind: 'brands' | 'categories' | 'collections'; onClose: () => void; onAdded: (doc: any) => void }> = ({ kind, onClose, onAdded }) => {
+const QuickAdd: FC<{ kind: 'brands' | 'categories' | 'collections' | 'units'; onClose: () => void; onAdded: (doc: any) => void }> = ({ kind, onClose, onAdded }) => {
 	const [name, setName] = useState('');
+	const [symbol, setSymbol] = useState('');
 	const [post, { isLoading }] = usePostMutation();
 	const q = QUICK[kind];
 	const save = async () => {
 		if (!name.trim()) return toaster.create({ title: `Enter the ${q.label.toLowerCase()}`, type: 'error' });
-		const res: any = await post({ path: kind, body: { name: name.trim() } });
+		const res: any = await post({ path: kind, body: kind === 'units' ? { name: name.trim(), symbol: symbol.trim() || undefined } : { name: name.trim() } });
 		if (res?.error) return toaster.create({ title: 'Not added', description: res.error?.data?.message || 'Try again.', type: 'error' });
 		const doc = res.data?.doc && !Array.isArray(res.data.doc) ? res.data.doc : res.data;
 		if (!doc?._id) return toaster.create({ title: 'Added', description: 'Reload the list to see it.', type: 'success' });
@@ -141,6 +143,18 @@ const QuickAdd: FC<{ kind: 'brands' | 'categories' | 'collections'; onClose: () 
 					onChange={e => setName(e.target.value)}
 					onKeyDown={e => e.key === 'Enter' && save()}
 				/>
+				{kind === 'units' && (
+					<Box mt={3}>
+						<Label>Symbol</Label>
+						<Input
+							size='sm'
+							value={symbol}
+							placeholder='e.g. kg, pc, m'
+							onChange={e => setSymbol(e.target.value)}
+							onKeyDown={e => e.key === 'Enter' && save()}
+						/>
+					</Box>
+				)}
 			</DialogBody>
 			<DialogFooter>
 				<DiscardButton
@@ -523,13 +537,13 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 
 	// Brands, categories and collections added from this page; merged in until the lists refetch.
 	const [added, setAdded] = useState<Record<string, any[]>>({});
-	const [adding, setAdding] = useState<null | 'brands' | 'categories' | 'collections'>(null);
+	const [adding, setAdding] = useState<null | 'brands' | 'categories' | 'collections' | 'units'>(null);
 	const withAdded = (kind: string, docs: any[] | undefined) => {
 		const have = new Set((docs || []).map(d => String(d._id)));
 		return [...(docs || []), ...(added[kind] || []).filter(d => !have.has(String(d._id)))];
 	};
 	const opt = (docs: any[] | undefined, label = (d: any) => d.name) => [{ value: '', label: 'None' }, ...(docs || []).map(d => ({ value: String(d._id), label: label(d) }))];
-	const addButton = (kind: 'brands' | 'categories' | 'collections', label: string) => (
+	const addButton = (kind: 'brands' | 'categories' | 'collections' | 'units', label: string) => (
 		<Button
 			size='xs'
 			variant='outline'
@@ -580,9 +594,10 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 		</Flex>
 	);
 
-	const onAdded = (kind: 'brands' | 'categories' | 'collections', doc: any) => {
+	const onAdded = (kind: 'brands' | 'categories' | 'collections' | 'units', doc: any) => {
 		setAdded(a => ({ ...a, [kind]: [...(a[kind] || []), doc] }));
 		if (kind === 'brands') set('brand', String(doc._id));
+		if (kind === 'units') set('unit', String(doc._id));
 		if (kind === 'categories') setCats(c => [...c, String(doc._id)]);
 		if (kind === 'collections') setCols(c => [...c, String(doc._id)]);
 		setAdding(null);
@@ -630,12 +645,17 @@ const ProductEditor: FC<{ id?: string }> = ({ id }) => {
 						{text('sku', 'SKU')}
 						<Box>
 							<Label>Unit</Label>
-							<Dropdown
-								size='sm'
-								value={f.unit}
-								onChange={v => set('unit', v)}
-								items={opt(units.data?.doc, d => d.symbol || d.name)}
-							/>
+							<Flex gap={2}>
+								<Box flex={1}>
+									<Dropdown
+										size='sm'
+										value={f.unit}
+										onChange={v => set('unit', v)}
+										items={opt(withAdded('units', units.data?.doc), d => d.symbol || d.name)}
+									/>
+								</Box>
+								{addButton('units', 'Add')}
+							</Flex>
 						</Box>
 						<Box>
 							<Label>Brand</Label>
