@@ -222,7 +222,7 @@ const ProductsTab: FC<{ lines: any[]; ids: string[]; products: Map<string, Produ
 									</Table.Row>
 								</Table.Header>
 								<Table.Body>
-									{(p.hasVariant ? p.variants : p.variants.slice(0, 1)).map(v => {
+									{(p.hasVariant ? (p.variants.some(v => qtyFor(v) > 0) ? p.variants.filter(v => qtyFor(v) > 0) : p.variants) : p.variants.slice(0, 1)).map(v => {
 										const q = qtyFor(v);
 										return (
 											<Table.Row
