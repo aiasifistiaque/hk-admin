@@ -130,7 +130,7 @@ const CourierBox: FC<{ card: HkCourierCard }> = ({ card }) => {
 							gap={1.5}
 							mt={1}
 							fontSize='sm'
-							color={conn.test.ok ? 'green.600' : 'red.500'}>
+							color={conn.test.ok ? 'fg.success' : 'red.500'}>
 							{conn.test.ok ? <CircleCheck size={14} /> : <CircleAlert size={14} />}
 							<Text>{conn.test.message}</Text>
 						</Flex>

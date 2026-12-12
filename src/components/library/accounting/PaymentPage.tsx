@@ -242,7 +242,7 @@ const PaymentPage: FC<{ mode: 'receive' | 'give' }> = ({ mode }) => {
 									<Text
 										fontVariantNumeric='tabular-nums'
 										fontWeight={600}
-										color={balance === 0 ? 'fg' : balance > 0 ? (give ? 'green.600' : 'red.500') : give ? 'red.500' : 'green.600'}>
+										color={balance === 0 ? 'fg' : balance > 0 ? (give ? 'fg.success' : 'red.500') : give ? 'red.500' : 'fg.success'}>
 										{money(Math.abs(balance))} {balance === 0 ? '' : balance > 0 ? (give ? 'advance' : 'due') : give ? 'due' : 'advance'}
 									</Text>
 								</>

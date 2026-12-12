@@ -535,7 +535,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 									<Text color='fg.muted'>Balance:</Text>
 									<Text
 										fontVariantNumeric='tabular-nums'
-										color={num(trader.balance) > 0 ? 'red.500' : 'green.600'}>
+										color={num(trader.balance) > 0 ? 'red.500' : 'fg.success'}>
 										{currency} {money(Math.abs(num(trader.balance)))} {num(trader.balance) > 0 ? (sale ? 'due' : 'advance') : sale ? 'advance' : 'due'}
 									</Text>
 								</>

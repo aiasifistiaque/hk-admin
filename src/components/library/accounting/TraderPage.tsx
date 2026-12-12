@@ -162,7 +162,7 @@ const TraderPage: FC<{ kind: 'customers' | 'suppliers'; id: string }> = ({ kind,
 							fontSize='2xl'
 							fontWeight={600}
 							fontVariantNumeric='tabular-nums'
-							color={balance === 0 ? 'fg' : owes ? 'red.500' : 'green.600'}>
+							color={balance === 0 ? 'fg' : owes ? 'red.500' : 'fg.success'}>
 							{money(Math.abs(balance))}
 						</Text>
 						<Text

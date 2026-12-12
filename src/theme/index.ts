@@ -116,6 +116,9 @@ export const system = createSystem(defaultConfig, {
 					muted: { value: { _light: '{colors.neutral.500}', _dark: '#8f8f8f' } },
 					subtle: { value: { _light: '{colors.neutral.400}', _dark: '#6b6b6b' } },
 					inverted: { value: { _light: '#fafafa', _dark: '#0a0a0a' } },
+					// `green` is collapsed to black in colors.theme.ts, so Chakra's own
+					// fg.success would be black-on-black at night. Same emerald as tones.ts.
+					success: { value: { _light: '#059669', _dark: '#34d399' } },
 				},
 				border: {
 					DEFAULT: { value: { _light: '{colors.border.light}', _dark: '{colors.border.dark}' } },
