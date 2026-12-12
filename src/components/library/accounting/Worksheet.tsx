@@ -23,7 +23,7 @@ import { invoicePrintPath } from '../config/lib/constants/panel';
  * Mobile Banking, then any more. The books work out stock, cost, status and the journal when it is saved.
  */
 
-export type WorksheetMode = 'sale' | 'purchase';
+export type WorksheetMode = 'sale' | 'purchase' | 'quotation';
 
 /** One worksheet row: an item (or one variant of it), the stock row a purchase adds to, and what is typed. */
 type Line = {
@@ -205,8 +205,10 @@ const QuickTrader: FC<{ kind: 'customer' | 'supplier'; open: boolean; onClose: (
 
 /** With `id`, the worksheet opens that sale or purchase and saves it back (the books undo and re-post it). */
 const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
-	const sale = mode === 'sale';
-	const route = sale ? 'sales' : 'purchases';
+	// A quotation is a sale's worksheet with no payments, shipping or stock: it is only an offer to the customer.
+	const quote = mode === 'quotation';
+	const sale = mode === 'sale' || quote;
+	const route = quote ? 'quotations' : sale ? 'sales' : 'purchases';
 	const traderKind = sale ? 'customer' : 'supplier';
 	const traderRoute = sale ? 'customers' : 'suppliers';
 	const router = useRouter();
@@ -271,7 +273,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 	useEffect(() => {
 		const d = record.data;
 		if (!editing || loaded || !d || !methods.data) return;
-		setDate(String(d.orderDate || '').slice(0, 10) || today());
+		setDate(String(d.orderDate || d.quotationDate || '').slice(0, 10) || today());
 		if (d.warehouse) setWarehouse(idOf(d.warehouse));
 		setInvoiceNo(d.supplierInvoiceNo || '');
 		setTrader(traderRef && typeof traderRef === 'object' ? traderRef : traderId ? { _id: traderId } : null);
@@ -418,8 +420,8 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 		});
 		const payments = pays.filter(p => num(p.amount) > 0).map(p => ({ account: p.id, methodName: p.name, amount: num(p.amount), ...(p.type === 'cheque' ? { chequeNo: p.chequeNo?.trim(), bankName: p.bankName?.trim(), branchName: p.branchName?.trim() } : {}) }));
 		const common = {
-			orderDate: date,
-			warehouse: warehouse || undefined,
+			[quote ? 'quotationDate' : 'orderDate']: date,
+			...(quote ? {} : { warehouse: warehouse || undefined }),
 			items,
 			subTotal: grand,
 			total: net,
@@ -432,7 +434,9 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 			note,
 			attachments,
 		};
-		const body: Record<string, any> = sale
+		const body: Record<string, any> = quote
+			? { quotationDate: date, items, subTotal: grand, total: net, discount: discountAmount, note, customer: trader._id, phone: trader.phone || '', address: trader.addresses?.[0]?.address || trader.address || '' }
+			: sale
 			? {
 					...common,
 					customer: trader._id,
@@ -445,15 +449,15 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 		// Save & Print: the tab opens now, while the click still counts, and gets the invoice's address once saved.
 		const tab = then === 'print' ? window.open('', '_blank') : null;
 		setSaving(then);
-		const invalidate = ['customers', 'suppliers', 'items', 'accounts', 'stocks'];
+		const invalidate = quote ? ['quotations'] : ['customers', 'suppliers', 'items', 'accounts', 'stocks'];
 		const res: any = editing ? await update({ path: route, id: id!, body, invalidate }) : await post({ path: route, body, invalidate });
 		setSaving('');
 		if (res?.error) {
 			tab?.close();
-			toaster.create({ title: `${sale ? 'Sale' : 'Purchase'} not saved`, description: res.error?.data?.message || 'Try again.', type: 'error' });
+			toaster.create({ title: `${quote ? 'Quotation' : sale ? 'Sale' : 'Purchase'} not saved`, description: res.error?.data?.message || 'Try again.', type: 'error' });
 			return;
 		}
-		toaster.create({ title: editing ? (sale ? 'Invoice updated' : 'Purchase updated') : sale ? 'Invoice created' : 'Purchase created', type: 'success' });
+		toaster.create({ title: editing ? (quote ? 'Quotation updated' : sale ? 'Invoice updated' : 'Purchase updated') : quote ? 'Quotation created' : sale ? 'Invoice created' : 'Purchase created', type: 'success' });
 		if (tab) {
 			const saved = res?.data?._id || res?.data?.doc?._id || id;
 			if (saved) tab.location.href = invoicePrintPath(route, String(saved));
@@ -468,7 +472,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 
 	return (
 		<Layout
-			title={editing ? `Edit ${sale ? 'Sale' : 'Purchase'}${record.data?.code ? ` ${record.data.code}` : ''}` : sale ? 'Create New Sale' : 'Create New Purchase'}
+			title={editing ? `Edit ${quote ? 'Quotation' : sale ? 'Sale' : 'Purchase'}${record.data?.code ? ` ${record.data.code}` : ''}` : quote ? 'Make Quotation' : sale ? 'Create New Sale' : 'Create New Purchase'}
 			path={editing ? `${route}/edit/${id}` : `${route}/new`}>
 			<Flex
 				direction='column'
@@ -541,6 +545,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 					<Flex
 						direction='column'
 						gap={4}>
+						{!quote && (
 						<Box maxW='360px'>
 							<Label>Warehouse</Label>
 							<Dropdown
@@ -551,6 +556,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 								items={warehouseItems}
 							/>
 						</Box>
+						)}
 						{sale ? null : (
 							<>
 								<Box maxW='360px'>
@@ -624,7 +630,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 										<Table.Cell color='fg.muted'>{i + 1}.</Table.Cell>
 										<Table.Cell minW='240px'>
 											<LinePicker
-												kind={mode}
+												kind={sale ? 'sale' : 'purchase'}
 												warehouse={warehouse}
 												value={lineName(l)}
 												onPick={line => pickProduct(i, line)}
@@ -730,7 +736,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 								</Button>
 							</Flex>
 						</SumRow>
-						{sale && (
+						{sale && !quote && (
 							<>
 								<SumRow label={`Round-Up Discount (${currency})`}>
 									<NumBox
@@ -754,21 +760,24 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 							pt={2}>
 							<SumRow
 								strong
-								label={`${sale ? 'Net Receivable' : 'Net Payable'} (${currency})`}>
+								label={`${quote ? 'Total' : sale ? 'Net Receivable' : 'Net Payable'} (${currency})`}>
 								{money(net)}
 							</SumRow>
-							<SumRow
-								strong
-								label={`Due Amount (${currency})`}>
-								<Text
-									as='span'
-									color={due > 0 ? 'red.500' : undefined}>
-									{money(due)}
-								</Text>
-							</SumRow>
+							{!quote && (
+								<SumRow
+									strong
+									label={`Due Amount (${currency})`}>
+									<Text
+										as='span'
+										color={due > 0 ? 'red.500' : undefined}>
+										{money(due)}
+									</Text>
+								</SumRow>
+							)}
 						</Box>
 					</Flex>
 
+					{!quote && (
 					<Box
 						borderWidth='1px'
 						borderRadius='md'
@@ -881,6 +890,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 							</Text>
 						</Flex>
 					</Box>
+					)}
 				</Grid>
 
 				<Box>
@@ -893,14 +903,16 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 					/>
 				</Box>
 
-				<Box>
-					<Label>Attachments</Label>
-					<VFiles
-						value={attachments}
-						onChange={(e: any) => setAttachments(e.target.value)}
-						folder='attachments'
-					/>
-				</Box>
+				{!quote && (
+					<Box>
+						<Label>Attachments</Label>
+						<VFiles
+							value={attachments}
+							onChange={(e: any) => setAttachments(e.target.value)}
+							folder='attachments'
+						/>
+					</Box>
+				)}
 
 				<Flex
 					gap={3}
@@ -925,7 +937,7 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 						Save & New
 					</Button>
 					)}
-					{sale && (
+					{sale && !quote && (
 						<Button
 							size='sm'
 							variant='outline'

@@ -170,6 +170,8 @@ export const PROJECT_PAGES = new Set([
 	'purchase-new',
 	'sale-edit',
 	'purchase-edit',
+	'quotation-new',
+	'quotation-edit',
 	'sale-print',
 	'sale',
 	'accounting-reports',
@@ -304,6 +306,8 @@ const ACCOUNTING_PAGES: Record<string, string> = {
 	// DiziCashier's Make Sale / Make Purchase worksheets (AC-07 / AC-09), not the stepped add form.
 	'sales/new': '/sale-new',
 	'purchases/new': '/purchase-new',
+	// Make Quotation: the sale worksheet without payments or stock.
+	'quotations/new': '/quotation-new',
 	// The product / service page with its variants and opening stock (HK-08).
 	'items/new': '/product-form',
 	'items/add': '/product-form',
@@ -329,6 +333,7 @@ export const accountingPagePath = (segments: string[]): string | null => {
 	// A sale's or purchase's Edit opens the worksheet with it loaded (AC-07 / AC-09).
 	if ((segments[0] === 'sales' || segments[0] === 'purchases') && segments[1] === 'edit' && segments.length === 3)
 		return `/${segments[0] === 'sales' ? 'sale' : 'purchase'}-edit/${segments[2]}`;
+	if (segments[0] === 'quotations' && segments[1] === 'edit' && segments.length === 3) return `/quotation-edit/${segments[2]}`;
 	// A product's or service's Edit opens the full edit page in DiziCashier's form layout, not the drawer.
 	if ((segments[0] === 'items' || segments[0] === 'products' || segments[0] === 'services') && segments[1] === 'edit' && segments.length === 3)
 		return `/product-form/${segments[2]}`;
