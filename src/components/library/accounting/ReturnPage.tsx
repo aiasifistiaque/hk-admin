@@ -1,65 +1,40 @@
 'use client';
 
 import { FC, useEffect, useState } from 'react';
-import { Box, Button, Flex, Grid, Input, Table, Text, Textarea } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Input, Text, Textarea } from '@chakra-ui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Layout } from '@/components/library';
 import { Dropdown } from '@/components/library/cl';
 import { toaster } from '@/components/ui/toaster';
-import mainApi from '../store/services/mainApi';
 import { useGetDepositAccountsQuery } from '../store/services/paymentsApi';
-import { dmy } from './orderUi';
 import { money, num } from './productTools';
+import { Label, NumBox, Pick, ReturnTable, ShowBox, SumRow, chosen, prepLines, returnTotals, useCurrency, useFindSlipMutation, useSaveReturnMutation } from './returnKit';
 
 /**
- * Return sold product / Return purchased product (HK-21), as DiziCashier: type the slip no, press Go, the slip's
- * lines come with what can still be returned, tick the quantities, say why and how it is refunded, Save.
+ * Return sold product / Purchase Return (HK-21), in DiziCashier's layout: type the slip no and press Go; then Date,
+ * Customer and Sales Slip No across the top, "Return All", the lines to return (Product, Returned Quantity, Available
+ * Quantity to Return, Price Per Unit, Sub Total) with +Add, the worked-out totals on the left (Discount Revert, Return
+ * Grand Total, Return Tax Amount, Round-Up Discount, Returned Amount inc. Tax, Sales Paid Amount, Net Payable), the
+ * Payments box with the account it is paid from on the right, Note, Save / Cancel.
  * Backend: GET /sales/:id/return-prep (purchases/:id/return-prep) and POST /salereturns (purchasereturns).
  */
-
-const api = mainApi.injectEndpoints({
-	overrideExisting: true,
-	endpoints: b => ({
-		findSlip: b.mutation<any, { route: 'sales' | 'purchases'; invoice: string }>({
-			async queryFn({ route, invoice }, _a, _e, baseQuery) {
-				const found: any = await baseQuery({ url: route, params: { search: invoice, limit: 20 } });
-				if (found.error) return { error: found.error };
-				const hit = ((found.data?.doc || []) as any[]).find(d => String(d.invoice).toLowerCase() === invoice.toLowerCase());
-				if (!hit) return { error: { status: 404, data: { message: `No slip ${invoice}` } } as any };
-				const prep: any = await baseQuery({ url: `${route}/${hit._id}/return-prep` });
-				return prep.error ? { error: prep.error } : { data: prep.data?.doc || prep.data };
-			},
-		}),
-		saveReturn: b.mutation<any, { route: 'salereturns' | 'purchasereturns'; body: any }>({
-			query: ({ route, body }) => ({ url: route, method: 'POST', body }),
-		}),
-	}),
-});
-const { useFindSlipMutation, useSaveReturnMutation } = api as any;
-
-const REASONS = ['damaged', 'defective', 'wrong-item', 'not-as-described', 'change-of-mind', 'other'];
-const CONDITIONS = ['unopened', 'opened', 'used', 'damaged'];
-const REFUNDS = ['cash', 'original-payment', 'store-credit', 'bank-transfer'];
-const words = (v: string) => v.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
-const opts = (a: string[]) => a.map(v => ({ value: v, label: words(v) }));
-
 const ReturnPage: FC<{ mode: 'sale' | 'purchase' }> = ({ mode }) => {
 	const sale = mode === 'sale';
 	const router = useRouter();
 	const params = useSearchParams();
-	const [slip, setSlip] = useState(params.get(sale ? 'sale' : 'purchase') || '');
+	const currency = useCurrency();
+	const [slip, setSlip] = useState(params.get(sale ? 'sale' : 'purchase') || params.get('invoice') || '');
 	const [prep, setPrep] = useState<any>(null);
-	const [qty, setQty] = useState<Record<string, string>>({});
-	const [reason, setReason] = useState('other');
-	const [condition, setCondition] = useState('unopened');
-	const [refund, setRefund] = useState('cash');
+	const [picks, setPicks] = useState<Pick[]>([{ key: '', qty: '' }]);
+	const [roundUp, setRoundUp] = useState<number | ''>('');
 	const [account, setAccount] = useState('');
 	const [note, setNote] = useState('');
 	const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
 	const [find, finding] = useFindSlipMutation();
 	const [save, saving] = useSaveReturnMutation();
 	const accounts = useGetDepositAccountsQuery(undefined).data || [];
-	const keyOf = (l: any) => l[sale ? 'saleItemKey' : 'purchaseItemKey'];
+	const list = sale ? '/salereturns' : '/purchasereturns';
+	const trader = sale ? 'Customer' : 'Supplier';
 
 	const go = async (invoice = slip) => {
 		if (!invoice.trim()) return;
@@ -70,27 +45,34 @@ const ReturnPage: FC<{ mode: 'sale' | 'purchase' }> = ({ mode }) => {
 			return;
 		}
 		setPrep(res.data);
-		setQty({});
+		setPicks([{ key: '', qty: '' }]);
 	};
 	useEffect(() => {
 		if (slip) go(slip);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	const lines: any[] = prep?.items || [];
-	const picked = lines.filter(l => num(qty[keyOf(l)]) > 0);
-	const total = picked.reduce((s, l) => s + num(qty[keyOf(l)]) * num(l.unitPrice), 0);
-	const over = picked.some(l => num(qty[keyOf(l)]) > num(l.availableQty));
+	const lines = prepLines(prep, sale);
+	const lineOf = (p: Pick) => lines.find(l => l.key === p.key);
+	const rows = chosen(picks, lineOf);
+	const over = rows.some(r => r.qty > r.line.availableQty);
+	const t = returnTotals(rows, roundUp);
+	const paid = num(prep?.paidAmount);
+	// What is paid back: the return first clears what the slip still owes, the rest goes back to the customer.
+	const netPayable = Math.max(0, t.total - num(prep?.dueAmount));
+
+	const returnAll = () => {
+		const open = lines.filter(l => l.availableQty > 0).map(l => ({ key: l.key, qty: l.availableQty as number | '' }));
+		setPicks(open.length ? open : [{ key: '', qty: '' }]);
+	};
 
 	const submit = async () => {
-		if (!prep || !picked.length || over) return;
+		if (!prep || !rows.length || over) return;
 		const body: any = {
 			[sale ? 'sale' : 'purchase']: prep._id,
 			[sale ? 'customer' : 'supplier']: (sale ? prep.customer : prep.supplier)?._id,
-			items: picked.map(l => ({ [sale ? 'saleItemKey' : 'purchaseItemKey']: keyOf(l), qty: num(qty[keyOf(l)]) })),
-			reason,
-			condition,
-			refundMethod: refund,
+			items: rows.map(r => ({ [sale ? 'saleItemKey' : 'purchaseItemKey']: r.line.key, qty: r.qty })),
+			roundingDiscount: num(roundUp) || undefined,
 			account: account || undefined,
 			returnDate: date,
 			note,
@@ -101,97 +83,217 @@ const ReturnPage: FC<{ mode: 'sale' | 'purchase' }> = ({ mode }) => {
 			return;
 		}
 		toaster.create({ title: 'Return saved', type: 'success' });
-		router.push(sale ? '/salereturns' : '/purchasereturns');
+		router.push(list);
 	};
 
-	const field = (label: string, el: any) => (
-		<Box>
-			<Text fontSize='xs' color='fg.muted' mb={1}>
-				{label}
-			</Text>
-			{el}
-		</Box>
-	);
+	const who = sale ? prep?.customer : prep?.supplier;
 
 	return (
-		<Layout title={sale ? 'Return Sold Product' : 'Return Purchased Product'} path={sale ? 'salereturns/new' : 'purchasereturns/new'}>
-			<Flex direction='column' gap={5} pb={10} maxW='1100px'>
-				<Flex gap={2} align='flex-end' wrap='wrap'>
-					<Box w={{ base: 'full', md: '280px' }}>
-						{field(sale ? 'Sale slip no' : 'Purchase slip no', <Input size='sm' value={slip} onChange={e => setSlip(e.target.value)} onKeyDown={e => e.key === 'Enter' && go()} />)}
-					</Box>
-					<Button size='sm' loading={finding.isLoading} onClick={() => go()}>
-						Go
-					</Button>
-				</Flex>
-
-				{prep && (
+		<Layout
+			title={sale ? 'Create New Sales Return' : 'Create New Purchase Return'}
+			path={sale ? 'salereturns/new' : 'purchasereturns/new'}>
+			<Flex
+				direction='column'
+				gap={6}
+				pb={10}>
+				{!prep ? (
+					<Flex
+						gap={3}
+						align='flex-end'
+						wrap='wrap'>
+						<Box w={{ base: 'full', md: '240px' }}>
+							<Label>{sale ? 'Sales Slip No' : 'Purchase Slip No'}</Label>
+							<Input
+								size='sm'
+								autoFocus
+								value={slip}
+								onChange={e => setSlip(e.target.value)}
+								onKeyDown={e => e.key === 'Enter' && go()}
+							/>
+						</Box>
+						<Button
+							size='sm'
+							loading={finding.isLoading}
+							onClick={() => go()}>
+							Go
+						</Button>
+					</Flex>
+				) : (
 					<>
-						<Box borderWidth='1px' borderColor='border' rounded='md' p={4} fontSize='sm'>
-							<Text fontWeight={600}>
-								#{prep.invoice} · {(sale ? prep.customer : prep.supplier)?.name || 'Walk-in'}
-							</Text>
-							<Text color='fg.muted'>
-								{dmy(prep.orderDate)} · Total {money(prep.total)} · Paid {money(prep.paidAmount)} · Due {money(prep.dueAmount)}
-							</Text>
-						</Box>
-						<Box borderWidth='1px' borderColor='border' rounded='md' overflowX='auto'>
-							<Table.Root size='sm' minW='560px'>
-								<Table.Header>
-									<Table.Row>
-										<Table.ColumnHeader>Product</Table.ColumnHeader>
-										<Table.ColumnHeader textAlign='end'>Price</Table.ColumnHeader>
-										<Table.ColumnHeader textAlign='end'>Sold</Table.ColumnHeader>
-										<Table.ColumnHeader textAlign='end'>Returnable</Table.ColumnHeader>
-										<Table.ColumnHeader w='120px'>Return qty</Table.ColumnHeader>
-									</Table.Row>
-								</Table.Header>
-								<Table.Body>
-									{lines.map(l => {
-										const bad = num(qty[keyOf(l)]) > num(l.availableQty);
-										return (
-											<Table.Row key={keyOf(l)}>
-												<Table.Cell>{l.name}</Table.Cell>
-												<Table.Cell textAlign='end'>{money(l.unitPrice)}</Table.Cell>
-												<Table.Cell textAlign='end'>{l.qty}</Table.Cell>
-												<Table.Cell textAlign='end'>{l.availableQty}</Table.Cell>
-												<Table.Cell>
-													<Input
-														size='xs'
-														type='number'
-														min={0}
-														max={l.availableQty}
-														aria-label={`Return qty ${l.name}`}
-														disabled={!num(l.availableQty)}
-														borderColor={bad ? 'red.500' : undefined}
-														value={qty[keyOf(l)] || ''}
-														onChange={e => setQty(q => ({ ...q, [keyOf(l)]: e.target.value }))}
-													/>
-												</Table.Cell>
-											</Table.Row>
-										);
-									})}
-								</Table.Body>
-							</Table.Root>
-						</Box>
-						<Grid templateColumns={{ base: '1fr', md: 'repeat(3, 1fr)' }} gap={4}>
-							{field('Date', <Input size='sm' type='date' value={date} onChange={e => setDate(e.target.value)} />)}
-							{field('Reason', <Dropdown size='sm' value={reason} onChange={setReason} items={opts(REASONS)} />)}
-							{field('Condition', <Dropdown size='sm' value={condition} onChange={setCondition} items={opts(CONDITIONS)} />)}
-							{field(sale ? 'Refund method' : 'Refund received by', <Dropdown size='sm' value={refund} onChange={setRefund} items={opts(REFUNDS)} />)}
-							{field(sale ? 'Refund from account' : 'Deposit to account', <Dropdown size='sm' value={account} onChange={setAccount} placeholder='Choose account' items={accounts.map((a: any) => ({ value: String(a._id), label: a.name }))} />)}
+						<Grid
+							templateColumns={{ base: '1fr', md: '200px 1fr 1fr' }}
+							gap={5}
+							alignItems='end'>
+							<Box>
+								<Label>Date</Label>
+								<Input
+									size='sm'
+									type='date'
+									value={date}
+									onChange={e => setDate(e.target.value)}
+								/>
+							</Box>
+							<Box>
+								<Label>{trader}</Label>
+								<ShowBox w='full'>
+									<Text
+										w='full'
+										textAlign='left'>
+										{who?.name || 'Walk-in'}
+									</Text>
+								</ShowBox>
+							</Box>
+							<Box>
+								<Label>{sale ? 'Sales Slip No' : 'Purchase Slip No'}</Label>
+								<Flex
+									gap={2}
+									align='center'>
+									<ShowBox w='full'>
+										<Text
+											w='full'
+											textAlign='left'>
+											{prep.invoice}
+										</Text>
+									</ShowBox>
+									<Button
+										size='sm'
+										variant='ghost'
+										onClick={() => setPrep(null)}>
+										Change
+									</Button>
+								</Flex>
+							</Box>
 						</Grid>
-						{field('Note', <Textarea size='sm' rows={2} value={note} onChange={e => setNote(e.target.value)} />)}
-						<Flex justify='space-between' align='center' wrap='wrap' gap={3}>
-							<Text fontWeight={600}>Return total: {money(total)}</Text>
-							<Flex gap={2}>
-								<Button size='sm' variant='outline' onClick={() => router.push(sale ? '/salereturns' : '/purchasereturns')}>
-									Cancel
-								</Button>
-								<Button size='sm' disabled={!picked.length || over} loading={saving.isLoading} onClick={submit}>
-									Save
+
+						<Box>
+							<Flex
+								justify='flex-end'
+								mb={2}>
+								<Button
+									size='sm'
+									onClick={returnAll}>
+									Return All
 								</Button>
 							</Flex>
+							<ReturnTable
+								lines={lines}
+								picks={picks}
+								setPicks={setPicks}
+								currency={currency}
+							/>
+						</Box>
+
+						<Grid
+							templateColumns={{ base: '1fr', lg: '1fr 1fr' }}
+							gap={8}
+							alignItems='start'>
+							<Flex
+								direction='column'
+								gap={1}
+								maxW='460px'>
+								<SumRow label='Discount Revert'>
+									<Flex justify='flex-end'>
+										<ShowBox>{money(t.revert)}</ShowBox>
+									</Flex>
+								</SumRow>
+								<SumRow label={`Return Grand Total (${currency})`}>
+									<Flex justify='flex-end'>
+										<ShowBox>{money(t.grand)}</ShowBox>
+									</Flex>
+								</SumRow>
+								<SumRow label={`Return Tax Amount (${currency})`}>
+									<Flex justify='flex-end'>
+										<ShowBox>{money(t.tax)}</ShowBox>
+									</Flex>
+								</SumRow>
+								<SumRow label={`Round-Up Discount (${currency})`}>
+									<NumBox
+										label='Round-up discount'
+										value={roundUp}
+										onChange={setRoundUp}
+									/>
+								</SumRow>
+								<SumRow label={`Returned Amount inc. Tax (${currency})`}>
+									<Flex justify='flex-end'>
+										<ShowBox>{money(t.total)}</ShowBox>
+									</Flex>
+								</SumRow>
+								<SumRow label={`${sale ? 'Sales' : 'Purchase'} Paid Amount (${currency})`}>
+									<Flex justify='flex-end'>
+										<ShowBox>{money(paid)}</ShowBox>
+									</Flex>
+								</SumRow>
+								<SumRow
+									label={`${sale ? 'Net Payable' : 'Net Receivable'} (${currency})`}
+									strong>
+									<Flex justify='flex-end'>
+										<ShowBox>{money(netPayable)}</ShowBox>
+									</Flex>
+								</SumRow>
+							</Flex>
+							<Box
+								borderWidth='1px'
+								rounded='md'
+								p={4}
+								maxW='480px'
+								w='full'
+								justifySelf={{ lg: 'end' }}>
+								<Text
+									fontWeight={600}
+									mb={3}>
+									Payments
+								</Text>
+								<Flex
+									gap={3}
+									align='center'
+									wrap='wrap'>
+									<Text
+										fontSize='sm'
+										color='fg.muted'
+										minW='110px'>
+										{sale ? 'Payable Account' : 'Receivable Account'}
+									</Text>
+									<Box flex='1'>
+										<Dropdown
+											size='sm'
+											value={account}
+											onChange={setAccount}
+											placeholder={sale ? 'Payable Account' : 'Receivable Account'}
+											items={accounts.map((a: any) => ({ value: String(a._id), label: a.name }))}
+										/>
+									</Box>
+									<ShowBox w='120px'>{money(netPayable)}</ShowBox>
+								</Flex>
+							</Box>
+						</Grid>
+
+						<Box>
+							<Label>Note</Label>
+							<Textarea
+								size='sm'
+								rows={2}
+								value={note}
+								onChange={e => setNote(e.target.value)}
+							/>
+						</Box>
+						<Flex
+							gap={3}
+							borderTopWidth='1px'
+							pt={4}>
+							<Button
+								size='sm'
+								disabled={!rows.length || over}
+								loading={saving.isLoading}
+								onClick={submit}>
+								Save
+							</Button>
+							<Button
+								size='sm'
+								variant='outline'
+								colorPalette='red'
+								onClick={() => router.push(list)}>
+								Cancel
+							</Button>
 						</Flex>
 					</>
 				)}

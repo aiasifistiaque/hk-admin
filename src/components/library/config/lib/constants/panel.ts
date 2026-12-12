@@ -182,6 +182,8 @@ export const PROJECT_PAGES = new Set([
 	'trader',
 	'sale-return-new',
 	'purchase-return-new',
+	'product-return-new',
+	'sale-exchange-new',
 ]);
 
 // Every top-level page folder (next.config.mjs); any other first segment is a project.
@@ -279,6 +281,14 @@ const ACCOUNTING_ALIASES: Record<string, string> = {
 	'payment-methods': 'paymentmethods',
 };
 const ACCOUNTING_SOON = new Set(['traders/import']);
+/** The route an older backend add button's address names (models' config.ts `button.path`). */
+const OLD_ADD_ROUTES: Record<string, string> = {
+	'sale-returns': 'salereturns',
+	'product-return': 'productreturns',
+	'product-returns': 'productreturns',
+	'sale-exchanges': 'saleexchanges',
+	exchanges: 'saleexchanges',
+};
 /** DiziCashier's product tools: their own pages, not a model's table. */
 const ACCOUNTING_PAGES: Record<string, string> = {
 	'items/prices': '/product-prices',
@@ -323,8 +333,13 @@ export const accountingPagePath = (segments: string[]): string | null => {
 	// Receive Payment / Give Payment: one page each, with the customer / supplier and sale / purchase asked for in the address.
 	if (path === 'customerpayments/new' || path === 'payments/customer/new') return '/receive-payment';
 	if (path === 'supplierpayments/new' || path === 'payments/supplier/new') return '/give-payment';
+	// The backend's older add buttons (/sale-returns/add, /product-return/add, /sale-exchanges/add) open the same
+	// add page as <route>/new, not a record called "add".
+	if (segments.length === 2 && segments[1] === 'add' && OLD_ADD_ROUTES[segments[0]]) return accountingPagePath([OLD_ADD_ROUTES[segments[0]], 'new']);
 	// Return sold / purchased product (HK-21): slip no, Go, pick the lines.
-	if (path === 'salereturns/new' || path === 'productreturns/new') return '/sale-return-new';
+	if (path === 'salereturns/new') return '/sale-return-new';
+	if (path === 'productreturns/new') return '/product-return-new';
+	if (path === 'saleexchanges/new') return '/sale-exchange-new';
 	if (path === 'purchasereturns/new') return '/purchase-return-new';
 	// A trader's page (HK-22): ledger, sales / purchases, payments, products bought.
 	if ((segments[0] === 'customers' || segments[0] === 'suppliers') && segments.length === 2 && /^[a-f0-9]{24}$/.test(segments[1]))
