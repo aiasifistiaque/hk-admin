@@ -27,7 +27,13 @@ const TYPES = [
 
 const useAccounts = (kind?: string) => {
 	const { data } = useGetAllQuery({ path: 'accounting/accounts', limit: 1000, ...(kind ? { filters: { kind } } : {}) } as any);
-	return ((data?.doc as any[]) || []).map(a => ({ value: String(a._id), label: `${a.name}` }));
+	// Money accounts (cash, bank, wallet) show their balance on a second row; expense / income heads have none worth showing.
+	const withBalance = !kind || kind === 'deposit';
+	return ((data?.doc as any[]) || []).map(a => ({
+		value: String(a._id),
+		label: `${a.name}`,
+		...(withBalance && { details: [`bal. BDT ${money(num(a.balance))}`] }),
+	}));
 };
 
 const Field: FC<{ label: string; children: any; w?: string }> = ({ label, children, w }) => (
