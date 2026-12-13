@@ -47,7 +47,7 @@ const Price: FC<{ price: number; sale?: number | null; pct?: number }> = ({ pric
 		{sale != null && Number(pct) > 0 ? (
 			<>
 				<Text as='span' color='fg.muted' textDecoration='line-through' fontSize='xs'>{money(price)}</Text>
-				<Text>{money(sale)} <Text as='span' color='green.600' fontSize='xs'>−{Number(pct)}%</Text></Text>
+				<Text>{money(sale)} <Text as='span' color='green.fg' fontSize='xs'>−{Number(pct)}%</Text></Text>
 			</>
 		) : (
 			money(price)
