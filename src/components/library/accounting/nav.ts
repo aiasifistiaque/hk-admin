@@ -24,6 +24,7 @@ const ONLINE_ORDERS: Entry[] = [
 	['Pending Orders', '/online-orders?status=pending', 'clock', 'online-orders-pending'],
 	['Custom Orders', '/custom-order', 'clipboard-pen'],
 	['Coupons', '/coupons', 'ticket'],
+	['Discounts', '/discounts', 'percent'],
 	['Couriers', '/couriers', 'truck'],
 ];
 

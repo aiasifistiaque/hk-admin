@@ -350,7 +350,8 @@ const Worksheet: FC<{ mode: WorksheetMode; id?: string }> = ({ mode, id }) => {
 			stockId: line.stockId || '',
 			unit: line.unit || '',
 			quantity: 1,
-			price: num(sale ? line.price : line.buyPrice),
+			// A sale charges the discounted price while a discount is live; it stays editable.
+			price: num(sale ? (line.salePrice != null ? line.salePrice : line.price) : line.buyPrice),
 			taxRate: rate,
 			sellingPrice: sale ? undefined : num(line.price) || '',
 		});

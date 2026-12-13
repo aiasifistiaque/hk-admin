@@ -95,6 +95,7 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 			['barcode', 'Barcode'],
 			['categories.name', 'Category'],
 			['price', 'Selling Price'],
+			['salePrice', 'Discounted Price'],
 			['buyPrice', 'Buying Price'],
 			['status', 'Status'],
 		],
@@ -115,7 +116,17 @@ export const LIST_SPECS: Record<string, ListSpec> = {
 		],
 		boxes: [{ kind: 'search', label: 'Service name' }],
 	},
-	categories: { title: 'Product Category List', add: 'Add', noun: 'Categories', columns: [['name', 'Name']] },
+	categories: {
+		title: 'Product Category List',
+		add: 'Add',
+		noun: 'Categories',
+		columns: [
+			['name', 'Name'],
+			// The best live discount reaching it (backend lib/discounts/engine.ts).
+			['discount.name', 'Applied Discount'],
+			['discountPercent', 'Discount %'],
+		],
+	},
 	units: {
 		title: 'Measurement Unit List',
 		add: 'Add',

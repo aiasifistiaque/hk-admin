@@ -108,6 +108,8 @@ export type AccLine = {
 	unit?: string;
 	price: number;
 	buyPrice: number;
+	/** The live discount's price, or null (backend lib/discounts/engine.ts). */
+	salePrice?: number | null;
 	saleTax?: any;
 	buyTax?: any;
 	inStock: number;

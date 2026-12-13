@@ -62,6 +62,10 @@ const ProductDetail: FC<{ id: string }> = ({ id }) => {
 	const d = doc.data;
 	const isService = p?.kind === 'service';
 	const images = useMemo(() => flatImages(d?.images), [d]);
+	// The best live discount the backend worked out (lib/discounts/engine.ts): price stays the price typed.
+	const disc = d?.discount && Number(d?.discountPercent) > 0 ? (d.discount as any) : null;
+	const discEnds = disc?.endDate ? new Date(disc.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+	const variantSale = (id: string | null) => ((d?.variant || []) as any[]).find(x => String(x?._id) === String(id))?.salePrice;
 	const catNames = useMemo(() => {
 		const all = (cats.data?.doc as any[]) || [];
 		return ((d?.categories || []) as any[]).map(c => all.find(x => String(x._id) === String(c?._id || c))?.name).filter(Boolean).join(', ');
@@ -146,6 +150,13 @@ const ProductDetail: FC<{ id: string }> = ({ id }) => {
 										templateColumns={{ base: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }}
 										gap={5}>
 										<Fact label='Selling price'>{money(p.price)}</Fact>
+										{disc && (
+											<Fact label='Discount'>
+												{disc.name || 'Discount'} −{Number(d.discountPercent)}%
+												{discEnds ? <Text as='span' color='fg.muted'>{` · ends ${discEnds}`}</Text> : null}
+											</Fact>
+										)}
+										{disc && d?.salePrice != null && <Fact label='Discounted price'>{money(num(d.salePrice))}</Fact>}
 										<Fact label='Buying price'>{p.buyPrice ? money(p.buyPrice) : ''}</Fact>
 										<Fact label='Wholesale price'>{d?.wholesalePrice ? money(num(d.wholesalePrice)) : ''}</Fact>
 										{!isService && <Fact label='In stock'>{stock.isLoading ? '…' : money(p.inStock)}</Fact>}
@@ -219,6 +230,7 @@ const ProductDetail: FC<{ id: string }> = ({ id }) => {
 														<Table.ColumnHeader>Barcode</Table.ColumnHeader>
 														<Table.ColumnHeader textAlign='right'>Buying Price</Table.ColumnHeader>
 														<Table.ColumnHeader textAlign='right'>Selling Price</Table.ColumnHeader>
+														{disc && <Table.ColumnHeader textAlign='right'>Discounted</Table.ColumnHeader>}
 														<Table.ColumnHeader textAlign='right'>In Stock</Table.ColumnHeader>
 														<Table.ColumnHeader>By warehouse</Table.ColumnHeader>
 													</Table.Row>
@@ -245,6 +257,13 @@ const ProductDetail: FC<{ id: string }> = ({ id }) => {
 																fontVariantNumeric='tabular-nums'>
 																{money(v.price)}
 															</Table.Cell>
+															{disc && (
+																<Table.Cell
+																	textAlign='right'
+																	fontVariantNumeric='tabular-nums'>
+																	{variantSale(v.id) != null ? money(num(variantSale(v.id))) : '--'}
+																</Table.Cell>
+															)}
 															<Table.Cell
 																textAlign='right'
 																fontVariantNumeric='tabular-nums'>

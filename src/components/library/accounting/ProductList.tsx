@@ -41,6 +41,20 @@ const Thumb: FC<{ src?: string; size?: number }> = ({ src, size = 36 }) =>
 		/>
 	);
 
+/** The price, with the live discount's price under it (backend lib/discounts/engine.ts). */
+const Price: FC<{ price: number; sale?: number | null; pct?: number }> = ({ price, sale, pct }) => (
+	<Table.Cell textAlign='right' fontVariantNumeric='tabular-nums'>
+		{sale != null && Number(pct) > 0 ? (
+			<>
+				<Text as='span' color='fg.muted' textDecoration='line-through' fontSize='xs'>{money(price)}</Text>
+				<Text>{money(sale)} <Text as='span' color='green.600' fontSize='xs'>−{Number(pct)}%</Text></Text>
+			</>
+		) : (
+			money(price)
+		)}
+	</Table.Cell>
+);
+
 const StatusTag: FC<{ status: string }> = ({ status }) => (
 	<Text
 		as='span'
@@ -228,7 +242,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 														<Text fontWeight='500' cursor='pointer' _hover={{ textDecoration: 'underline' }} onClick={() => router.push(`/product-form/${p._id}`)}>{p.name}</Text>
 													</Table.Cell>
 													<Table.Cell>{taxName.get(p.saleTax) || '--'}</Table.Cell>
-													<Table.Cell textAlign='right' fontVariantNumeric='tabular-nums'>{money(p.price)}</Table.Cell>
+													<Price price={p.price} sale={p.raw?.salePrice} pct={p.raw?.discountPercent} />
 												</>
 											) : (
 												<>
@@ -253,7 +267,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 											</Table.Cell>
 											<Table.Cell>{p.barcode || '--'}</Table.Cell>
 											<Table.Cell>{p.categories.map(c => catName.get(c)).filter(Boolean).join(', ') || '--'}</Table.Cell>
-											<Table.Cell textAlign='right' fontVariantNumeric='tabular-nums'>{money(p.price)}</Table.Cell>
+											<Price price={p.price} sale={p.raw?.salePrice} pct={p.raw?.discountPercent} />
 											<Table.Cell>{taxName.get(p.saleTax) || '--'}</Table.Cell>
 											{!isService && (
 												<Table.Cell textAlign='right' fontVariantNumeric='tabular-nums'>
@@ -317,7 +331,7 @@ const ProductList: FC<{ service?: boolean }> = ({ service }) => {
 													</Table.Cell>
 													<Table.Cell>{v.barcode || '--'}</Table.Cell>
 													<Table.Cell />
-													<Table.Cell textAlign='right' fontVariantNumeric='tabular-nums'>{money(v.price)}</Table.Cell>
+													<Price price={v.price} sale={v.raw?.salePrice} pct={p.raw?.discountPercent} />
 													<Table.Cell />
 													{!isService && <Table.Cell textAlign='right' fontVariantNumeric='tabular-nums'>{money(v.inStock)}</Table.Cell>}
 													<Table.Cell colSpan={3} />

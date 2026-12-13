@@ -140,7 +140,12 @@ const LinePicker: FC<{ kind: 'sale' | 'purchase'; warehouse?: string; value: str
 									<Text
 										fontSize='sm'
 										fontVariantNumeric='tabular-nums'>
-										{kind === 'sale' ? r.price : r.buyPrice}
+										{kind === 'sale' && r.salePrice != null ? (
+											<>
+												<Text as='span' color='fg.muted' textDecoration='line-through' mr={1.5}>{r.price}</Text>
+												{r.salePrice}
+											</>
+										) : kind === 'sale' ? r.price : r.buyPrice}
 									</Text>
 									<Text
 										fontSize='xs'
