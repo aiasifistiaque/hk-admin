@@ -81,7 +81,8 @@ const TransactionForm: FC<{ kind: Kind }> = ({ kind }) => {
 				for (const r of used) {
 					const body: any =
 						kind === 'expense'
-							? { date, from, to: r.head, amount: num(r.amount), type: 'expense', outlet, note: r.note || note, name: heads.find(h => h.value === r.head)?.label }
+							? // No `type`: /expensetransactions adds type 'expense' itself and its validation refuses one sent in.
+							  { date, from, to: r.head, amount: num(r.amount), outlet, note: r.note || note, name: heads.find(h => h.value === r.head)?.label }
 							: { date, account: from, name: r.head, amount: num(r.amount), note: r.note || note };
 					if (kind === 'expense' && !outlet) return err('No outlet found');
 					await post({ path: route, body }).unwrap();
